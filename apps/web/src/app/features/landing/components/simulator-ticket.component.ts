@@ -188,5 +188,3 @@ export class SimulatorTicketComponent {
 
   readonly registerClick = output();
 }
-
-export { SimulatorTicketComponent as LandingSimulatorTicketComponent };

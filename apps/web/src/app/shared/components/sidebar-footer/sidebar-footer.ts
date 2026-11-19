@@ -25,7 +25,7 @@ import { APP_TEXTS } from "@shared/constants/app-texts.constant";
 
 import { UserMenu } from "../user-menu/user-menu";
 
-export const SEDE_SWITCHER_OVERLAY_POSITIONS: ConnectedPosition[] = [
+const SEDE_SWITCHER_OVERLAY_POSITIONS: ConnectedPosition[] = [
   {
     offsetY: -8,
     originX: "start",

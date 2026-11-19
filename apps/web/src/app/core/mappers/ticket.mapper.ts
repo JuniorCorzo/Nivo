@@ -78,7 +78,7 @@ export const mapToCheckOutCommand = (
   };
 };
 
-export const mapPriceLine = (dto: PriceLine): PriceLineModel => ({
+const mapPriceLine = (dto: PriceLine): PriceLineModel => ({
   amount: dto.amount ?? 0,
   concept: dto.concept ?? "",
 });

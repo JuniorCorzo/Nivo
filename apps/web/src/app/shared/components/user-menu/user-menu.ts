@@ -18,7 +18,7 @@ import { APP_TEXTS } from "@shared/constants/app-texts.constant";
 import { LogoutButton } from "../logout-button/logout-button";
 import { ThemeButton } from "../theme-button/theme-button";
 
-export const USER_MENU_OVERLAY_POSITIONS: ConnectedPosition[] = [
+const USER_MENU_OVERLAY_POSITIONS: ConnectedPosition[] = [
   {
     offsetY: -8,
     originX: "start",

@@ -33,8 +33,7 @@ export interface UpdateSlotGroupPayload {
   parkingId: string;
 }
 
-export const slotGroupKey = (g: SlotGroupOption): string =>
-  `${g.zone}:::${g.prefix}`;
+const slotGroupKey = (g: SlotGroupOption): string => `${g.zone}:::${g.prefix}`;
 
 export const displaySlotGroup = (g: SlotGroupOption): string => {
   const zoneLabel = g.zone ? `Zona ${g.zone}` : "Sin zona";
