@@ -15,7 +15,7 @@ import { SlotService } from "@core/services/slot-service";
 import { TicketService } from "@core/services/ticket-service";
 import { ButtonComponent, ToastService } from "@nivo-sass/design-system";
 import { PageHeaderComponent } from "@shared/components/page-header/page-header";
-import { BehaviorSubject, of, Subject, throwError } from "rxjs";
+import { BehaviorSubject, NEVER, of, Subject, throwError } from "rxjs";
 
 import { OperationsPageComponent } from "./operations-page";
 
@@ -144,7 +144,7 @@ describe("OperationsPageComponent", () => {
     };
 
     ticketServiceSpy = {
-      calculatePrice: vi.fn(),
+      calculatePrice: vi.fn().mockReturnValue(NEVER),
       checkOutVehicle: vi.fn(),
       createTicket: vi.fn().mockReturnValue(of({ id: "t-mock" })),
       getActiveTicketBySlot: vi.fn(),

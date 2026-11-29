@@ -147,30 +147,31 @@ describe("PhotoCaptureComponent", () => {
     }
     vi.stubGlobal("FileReader", MockFileReader);
 
-    const MockImage = vi.fn().mockImplementation(() => {
-      const listeners: Record<string, (() => void)[]> = {};
-      let currentSrc = "";
-      return {
-        addEventListener(event: string, listener: () => void) {
-          (listeners[event] ??= []).push(listener);
-        },
-        height: 600,
-        onload: null,
-        get src(): string {
-          return currentSrc;
-        },
-        set src(val: string) {
-          currentSrc = val;
-          setTimeout(() => {
-            this.onload?.();
-            for (const listener of listeners["load"] ?? []) {
-              listener();
-            }
-          }, 10);
-        },
-        width: 800,
-      };
-    });
+    class MockImage {
+      private listeners: Record<string, (() => void)[]> = {};
+      private currentSrc = "";
+      height = 600;
+      onload: (() => void) | null = null;
+      width = 800;
+
+      addEventListener(event: string, listener: () => void) {
+        (this.listeners[event] ??= []).push(listener);
+      }
+
+      get src(): string {
+        return this.currentSrc;
+      }
+
+      set src(val: string) {
+        this.currentSrc = val;
+        setTimeout(() => {
+          this.onload?.();
+          for (const listener of this.listeners["load"] ?? []) {
+            listener();
+          }
+        }, 10);
+      }
+    }
     vi.stubGlobal("Image", MockImage);
 
     const input = document.createElement("input");
