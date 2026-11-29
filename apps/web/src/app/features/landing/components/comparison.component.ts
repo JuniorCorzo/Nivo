@@ -35,5 +35,3 @@ import { APP_TEXTS } from "@shared/constants/app-texts.constant";
 export class ComparisonComponent {
   protected readonly texts = APP_TEXTS.landing.comparison;
 }
-
-export { ComparisonComponent as LandingComparisonComponent };

@@ -27,5 +27,3 @@ export class PricingComponent {
 
   readonly registerClick = output();
 }
-
-export { PricingComponent as LandingPricingComponent };

@@ -23,5 +23,3 @@ export class NavbarComponent {
   readonly loginClick = output();
   readonly registerClick = output();
 }
-
-export { NavbarComponent as LandingNavbarComponent };
