@@ -7,6 +7,7 @@ import type {
 } from "@core/api/generated/models";
 import {
   ParkingLotsService,
+  PublicSimulatorService,
   RatesService,
   TenantsService,
 } from "@core/api/generated/services";
@@ -14,6 +15,8 @@ import { AUTHORIZED } from "@core/http/context/auth.token";
 import {
   mapToCreateRateDto,
   mapToRateModel,
+  mapToSimulateRateRequest,
+  mapToSimulateRateResult,
   mapToSpecialPolicyModel,
   mapToUpdateRateDto,
 } from "@core/mappers/rate.mapper";
@@ -21,6 +24,8 @@ import type { CreateSpecialPolicyModel } from "@core/models/parking-policy.model
 import type {
   CreateRateModel,
   RateModel,
+  SimulateRateParams,
+  SimulateRateResult,
   SpecialPolicyModel,
   UpdateRateModel,
 } from "@core/models/rate.model";
@@ -40,6 +45,7 @@ interface ScopeSnapshot {
 })
 export class RateService {
   private parkingLotsService = inject(ParkingLotsService);
+  private publicSimulatorService = inject(PublicSimulatorService);
   private ratesService = inject(RatesService);
   private tenantsService = inject(TenantsService);
   private authService = inject(AuthService);
@@ -291,5 +297,12 @@ export class RateService {
           ]);
         })
       );
+  }
+
+  simulateRate(params: SimulateRateParams): Observable<SimulateRateResult> {
+    const body = mapToSimulateRateRequest(params);
+    return this.publicSimulatorService
+      .calculate({ body })
+      .pipe(map((response) => mapToSimulateRateResult(response)));
   }
 }
