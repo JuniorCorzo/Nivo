@@ -1,7 +1,7 @@
 services:
   postgis-e2e:
     container_name: nivo_e2e_database
-    image: postgis/postgis:16-3.4
+    image: postgis/postgis:18-3.7
     restart: unless-stopped
     environment:
       - POSTGRES_USER=postgres
