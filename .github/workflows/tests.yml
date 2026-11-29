@@ -46,7 +46,7 @@ jobs:
           openssl rsa -in apps/api/src/main/resources/keys/private.pem -pubout -out apps/api/src/main/resources/keys/public.pem
 
       - name: Pre-pull PostgreSQL Testcontainers image
-        run: docker pull postgis/postgis:16-3.4
+        run: docker pull postgis/postgis:18-3.7
 
       - name: Validate Database Migrations (Pre-Flight)
         env:
@@ -66,6 +66,7 @@ jobs:
           path: |
             apps/api/build/reports/jacoco.xml
             apps/api/build/classes/java/main
+            apps/api/build/classes/java/test
           retention-days: 1
 
   test-frontend:
@@ -81,7 +82,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
         with:
-          node-version: 22
+          node-version: 26
           cache: 'pnpm'
 
       - name: Install dependencies
@@ -111,7 +112,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@1d0ff469b7ec7b3cb9d8673fde0c81c44821de2a # v4.2.0
         with:
-          node-version: 22
+          node-version: 26
           cache: 'pnpm'
 
       - name: Install dependencies
@@ -278,6 +279,7 @@ jobs:
         run: |
           echo "=== Checking SonarCloud input files ==="
           ls -ld apps/api/build/classes/java/main || true
+          ls -ld apps/api/build/classes/java/test || true
           ls -l apps/api/build/reports/jacoco.xml || true
           ls -l apps/web/coverage/web/lcov.info || true
           ls -l libs/design-system/coverage/design-system/lcov.info || true
