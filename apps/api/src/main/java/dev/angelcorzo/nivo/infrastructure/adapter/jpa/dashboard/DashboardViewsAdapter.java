@@ -46,45 +46,6 @@ public class DashboardViewsAdapter implements DailySummaryGateway, HourlyOccupan
   }
 
   @Override
-  public List<DailySummaryModel> findByParkingLotIdAndSummaryDates(final UUID parkingLotId,
-    final List<LocalDate> summaryDates) {
-    return dailySummaryRepository.findByParkingLotIdAndSummaryDateIn(parkingLotId, summaryDates)
-      .stream()
-      .map(this::toModel)
-      .toList();
-  }
-
-  @Override
-  public List<DailySummaryModel> findAllByTenantIdAndSummaryDate(final UUID tenantId, final LocalDate summaryDate) {
-    return dailySummaryRepository.findAllByTenantIdAndSummaryDate(tenantId, summaryDate)
-      .stream()
-      .map(this::toModel)
-      .toList();
-  }
-
-  @Override
-  public List<DailySummaryModel> findAllByTenantIdAndSummaryDates(final UUID tenantId,
-    final List<LocalDate> summaryDates) {
-    return dailySummaryRepository.findAllByTenantIdAndSummaryDateIn(tenantId, summaryDates)
-      .stream()
-      .map(this::toModel)
-      .toList();
-  }
-
-  @Override
-  public List<DailySummaryModel> findAllByTenantId(final UUID tenantId) {
-    return dailySummaryRepository.findAllByTenantId(tenantId).stream().map(this::toModel).toList();
-  }
-
-  @Override
-  public List<DailySummaryModel> findAllByTenantIdAndParkingLotId(final UUID tenantId, final UUID parkingLotId) {
-    return dailySummaryRepository.findAllByTenantIdAndParkingLotId(tenantId, parkingLotId)
-      .stream()
-      .map(this::toModel)
-      .toList();
-  }
-
-  @Override
   public List<HourlyOccupancyModel> findByParkingLotId(final UUID parkingLotId) {
     return hourlyOccupancyRepository.findByParkingLotId(parkingLotId).stream().map(this::toModel).toList();
   }

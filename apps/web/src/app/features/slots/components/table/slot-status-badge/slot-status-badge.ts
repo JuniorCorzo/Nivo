@@ -12,9 +12,8 @@ import {
   SLOT_STATUS_VARIANTS,
 } from "../../../shared/parking-slot-presentations";
 
-export const isParkingSlotStatus = (
-  status: string
-): status is ParkingSlotStatus => status in SLOT_STATUS_LABELS;
+const isParkingSlotStatus = (status: string): status is ParkingSlotStatus =>
+  status in SLOT_STATUS_LABELS;
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,

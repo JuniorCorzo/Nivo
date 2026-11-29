@@ -46,7 +46,7 @@ const VALID_ROLES = new Set<string>([
   "AUDITOR",
 ]);
 
-export const isRole = (val: unknown): val is Role =>
+const isRole = (val: unknown): val is Role =>
   typeof val === "string" && VALID_ROLES.has(val);
 
 const displayRoleOption = (item: RoleOption): string => item.label;
