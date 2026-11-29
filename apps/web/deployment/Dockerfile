@@ -1,7 +1,7 @@
 # ── Stage 1: Build ──────────────────────────────────────────────────────────
 FROM node:26-alpine AS builder
 
-RUN corepack enable && corepack prepare pnpm@12.23.0 --activate
+RUN npm install -g pnpm@12.23.0
 
 WORKDIR /workspace
 
