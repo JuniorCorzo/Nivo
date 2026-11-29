@@ -9,7 +9,8 @@
       ],
       "project": ["src/**/*.ts", "e2e/**/*.ts"],
       "ignore": [
-        "src/app/core/api/generated/**"
+        "src/app/core/api/generated/**",
+        "**/*.spec.ts"
       ]
     },
     "libs/design-system": {

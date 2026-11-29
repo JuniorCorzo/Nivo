@@ -28,7 +28,7 @@
       size="sm"
       (click)="activeTab.set('calculator')"
     >
-      Calculadora & simulador
+      {{ calculatorTabLabel }}
     </nv-button>
     <nv-button
       type="button"
@@ -43,9 +43,16 @@
   @if (activeTab() === "rates") {
   <app-rates-list [parkingId]="parkingId()" />
   } @if (activeTab() === "calculator") {
-  <app-rate-calculator />
+  <app-rate-calculator
+    [parkingId]="parkingId()"
+    [parking]="p"
+    [rates]="allRates()"
+  />
   } @if (activeTab() === "policies") {
-  <app-special-policies-config />
+  <app-special-policies-config
+    [parkingId]="parkingId()"
+    [parking]="parking()"
+  />
   }
 </div>
 }

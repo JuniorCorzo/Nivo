@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "ng": "ng",
+    "vitest": "node vitest-runner.mjs",
     "start": "ng serve",
     "build": "ng build",
     "generated:api": "ng-openapi-gen --config ng-openapi-gen.json",

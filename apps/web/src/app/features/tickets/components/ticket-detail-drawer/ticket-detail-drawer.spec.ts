@@ -65,13 +65,23 @@ describe("TicketDetailDrawerComponent", () => {
     expect(closed).toBe(true);
   });
 
-  it("should emit reprintReceipt output with current ticket", () => {
+  it("should emit reprintReceipt output when reprint button is clicked", () => {
     let emittedTicket: TicketSummary | null = null;
     component.reprintReceipt.subscribe((t) => {
       emittedTicket = t;
     });
 
-    component.reprintReceipt.emit(mockOpenTicket);
+    /* SAFETY: nativeElement is guaranteed to be an HTMLElement in test environment */
+    const compiled = fixture.nativeElement as HTMLElement;
+    const buttons = [...compiled.querySelectorAll("nv-button")];
+    const printBtn = buttons.find((b) =>
+      b.getAttribute("title")?.includes(component.actionTexts.reprintReceipt)
+    );
+    expect(printBtn).toBeDefined();
+
+    const innerBtn = printBtn?.querySelector("button");
+    innerBtn?.click();
+
     expect(emittedTicket).toEqual(mockOpenTicket);
   });
 
@@ -154,7 +164,7 @@ describe("TicketDetailDrawerComponent", () => {
 
     /* SAFETY: nativeElement is guaranteed to be an HTMLElement in test environment */
     const compiled = fixture.nativeElement as HTMLElement;
-    const buttons = Array.from(compiled.querySelectorAll("nv-button"));
+    const buttons = [...compiled.querySelectorAll("nv-button")];
     const checkoutBtn = buttons.find((b) =>
       b.textContent?.includes("Cerrar en Taquilla")
     );
@@ -177,10 +187,21 @@ describe("TicketDetailDrawerComponent", () => {
 
     /* SAFETY: nativeElement is guaranteed to be an HTMLElement in test environment */
     const compiled = fixture.nativeElement as HTMLElement;
-    const buttons = Array.from(compiled.querySelectorAll("nv-button"));
+    const buttons = [...compiled.querySelectorAll("nv-button")];
     const checkoutBtn = buttons.find((b) =>
       b.textContent?.includes("Cerrar en Taquilla")
     );
     expect(checkoutBtn).toBeUndefined();
+  });
+
+  it("should render embedded ticket-delivery-card in drawer body", () => {
+    fixture.componentRef.setInput("isOpen", true);
+    fixture.componentRef.setInput("ticket", mockOpenTicket);
+    fixture.detectChanges();
+
+    const deliveryCard = fixture.nativeElement.querySelector(
+      "app-ticket-delivery-card"
+    );
+    expect(deliveryCard).not.toBeNull();
   });
 });

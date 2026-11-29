@@ -2,19 +2,14 @@ import { AUTH_TEXTS } from "./auth.texts";
 import { DATA_TABLE_TEXTS, SERVER_TEXTS } from "./common.texts";
 import { DASHBOARD_TEXTS } from "./dashboard.texts";
 import { LANDING_TEXTS } from "./landing.texts";
-import {
-  SIDEBAR_TEXTS,
-  type SidebarNavGroup,
-  type SidebarNavItem,
-  sidebarNav,
-  sidebarNavGroups,
-} from "./navigation.texts";
+import { SIDEBAR_TEXTS } from "./navigation.texts";
 import {
   CHECK_IN_TEXTS,
   OPERATIONS_TEXTS,
   PHOTO_CAPTURE_TEXTS,
 } from "./operations.texts";
 import { PARKING_TEXTS } from "./parking.texts";
+import { RATES_TEXTS } from "./rates.texts";
 import { SLOTS_TEXTS } from "./slots.texts";
 import {
   PUBLIC_TICKET_TEXTS,
@@ -30,6 +25,7 @@ export * from "./landing.texts";
 export * from "./navigation.texts";
 export * from "./operations.texts";
 export * from "./parking.texts";
+export * from "./rates.texts";
 export * from "./slots.texts";
 export * from "./tickets.texts";
 export * from "./users.texts";
@@ -44,6 +40,7 @@ export const APP_TEXTS = {
   parking: PARKING_TEXTS,
   photoCapture: PHOTO_CAPTURE_TEXTS,
   publicTicket: PUBLIC_TICKET_TEXTS,
+  rates: RATES_TEXTS,
   server: SERVER_TEXTS,
   sidebar: SIDEBAR_TEXTS,
   slots: SLOTS_TEXTS,
