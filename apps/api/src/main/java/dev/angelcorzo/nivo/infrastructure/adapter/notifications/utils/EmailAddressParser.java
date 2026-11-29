@@ -23,22 +23,36 @@ public final class EmailAddressParser {
     }
 
     final String trimmed = input.trim();
-    if (trimmed.endsWith(">")) {
-      final int openAngle = trimmed.indexOf('<');
-      if (openAngle >= 0) {
-        final String emailPart = trimmed.substring(openAngle + 1, trimmed.length() - 1).trim();
-        if (emailPart.contains("@") && !emailPart.contains(" ") && !emailPart.contains("<")
-          && !emailPart.contains(">")) {
-          String namePart = trimmed.substring(0, openAngle).trim();
-          if (namePart.startsWith("\"") && namePart.endsWith("\"") && namePart.length() >= 2) {
-            namePart = namePart.substring(1, namePart.length() - 1).trim();
-          }
-          final String name = namePart.isEmpty() ? null : namePart;
-          return new ParsedEmailAddress(name, emailPart);
-        }
-      }
+    if (!trimmed.endsWith(">")) {
+      return new ParsedEmailAddress(null, trimmed);
     }
 
-    return new ParsedEmailAddress(null, trimmed);
+    final int openAngle = trimmed.lastIndexOf('<');
+    if (openAngle < 0) {
+      return new ParsedEmailAddress(null, trimmed);
+    }
+
+    final String emailPart = trimmed.substring(openAngle + 1, trimmed.length() - 1).trim();
+    if (!isValidBracketedEmail(emailPart)) {
+      return new ParsedEmailAddress(null, trimmed);
+    }
+
+    final String name = extractDisplayName(trimmed.substring(0, openAngle));
+    return new ParsedEmailAddress(name, emailPart);
+  }
+
+  private static boolean isValidBracketedEmail(final String email) {
+    return email.contains("@")
+      && email.indexOf('<') < 0
+      && email.indexOf('>') < 0
+      && email.chars().noneMatch(Character::isWhitespace);
+  }
+
+  private static String extractDisplayName(final String rawName) {
+    String name = rawName.trim();
+    if (name.startsWith("\"") && name.endsWith("\"") && name.length() >= 2) {
+      name = name.substring(1, name.length() - 1).trim();
+    }
+    return name.isEmpty() ? null : name;
   }
 }
