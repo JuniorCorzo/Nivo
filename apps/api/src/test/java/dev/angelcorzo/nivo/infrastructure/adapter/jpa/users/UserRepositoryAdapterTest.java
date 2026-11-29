@@ -170,6 +170,26 @@ class UserRepositoryAdapterTest extends AbstractPostgresIntegrationTest {
   }
 
   @Test
+  @DisplayName("Should return 0 when assigning tenant to a soft-deleted user")
+  void shouldReturnZeroWhenAssigningTenantToSoftDeletedUser() {
+    UsersData user = createPersistedUser("Deleted Staff", "deleted_staff@alpha.com", Roles.OPERATOR, tenantA);
+    adapter.deleteById(user.getId());
+    entityManager.flush();
+    entityManager.clear();
+
+    int updatedRows = adapter.assignTenant(user.getId(), tenantB.getId());
+    assertThat(updatedRows).isZero();
+
+    entityManager.clear();
+
+    Object persistedTenantId = entityManager
+      .createNativeQuery("SELECT tenant_id FROM nivo.users WHERE id = :id")
+      .setParameter("id", user.getId())
+      .getSingleResult();
+    assertThat(persistedTenantId).isEqualTo(tenantA.getId());
+  }
+
+  @Test
   @DisplayName("Should delete user by ID respecting soft delete in PostgreSQL")
   void shouldDeleteById() {
     UsersData user = createPersistedUser("To Delete", "delete_me@alpha.com", Roles.DRIVER, tenantA);
