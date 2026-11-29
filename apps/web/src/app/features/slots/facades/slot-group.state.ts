@@ -13,7 +13,7 @@ export interface UpdateSlotGroupPayload {
   parkingId: string;
 }
 
-export const availableGroups = (slots: SlotSummary[]): SlotGroupOption[] => {
+const availableGroups = (slots: SlotSummary[]): SlotGroupOption[] => {
   const map = new Map<string, SlotGroupOption>();
   for (const slot of slots) {
     const zone = slot.zone ?? "";

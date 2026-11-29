@@ -1,7 +1,6 @@
 package dev.angelcorzo.nivo.infrastructure.adapter.jpa.dashboard.repository;
 
 import dev.angelcorzo.nivo.infrastructure.adapter.jpa.dashboard.OperationalReportViewEntity;
-import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -21,10 +20,4 @@ public interface OperationalReportViewRepository
 
   Page<OperationalReportViewEntity> findAllByTenantIdAndParkingLotId(UUID tenantId, UUID parkingLotId,
     Pageable pageable);
-
-  List<OperationalReportViewEntity> findAllByTenantIdAndEntryTimeBetweenOrderByEntryTimeDesc(UUID tenantId,
-    OffsetDateTime start, OffsetDateTime end);
-
-  List<OperationalReportViewEntity> findAllByTenantIdAndParkingLotIdAndEntryTimeBetweenOrderByEntryTimeDesc(
-    UUID tenantId, UUID parkingLotId, OffsetDateTime start, OffsetDateTime end);
 }
