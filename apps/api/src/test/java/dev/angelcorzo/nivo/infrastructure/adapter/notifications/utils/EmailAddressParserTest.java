@@ -80,4 +80,24 @@ class EmailAddressParserTest {
     assertThat(result.name()).isNull();
     assertThat(result.email()).isEmpty();
   }
+
+  @Test
+  @DisplayName("Should parse quoted display name containing angle bracket")
+  void shouldParseQuotedNameContainingAngleBracket() {
+    final EmailAddressParser.ParsedEmailAddress result = EmailAddressParser
+      .parse("\"A < B\" <a@b.com>");
+
+    assertThat(result.name()).isEqualTo("A < B");
+    assertThat(result.email()).isEqualTo("a@b.com");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"Name <user\t@example.com>", "Name <user\n@example.com>"})
+  @DisplayName("Should not treat bracketed address with whitespace characters as valid email")
+  void shouldRejectWhitespaceInBracketedEmail(String input) {
+    final EmailAddressParser.ParsedEmailAddress result = EmailAddressParser.parse(input);
+
+    assertThat(result.name()).isNull();
+    assertThat(result.email()).isEqualTo(input.trim());
+  }
 }
