@@ -98,7 +98,7 @@ public interface UserRepositoryData extends JpaRepository<UsersData, UUID> {
    * @return The number of rows affected by the update.
    */
   @Modifying(clearAutomatically = true, flushAutomatically = true)
-  @Query(value = "UPDATE UsersData u SET u.tenant.id = :tenantId WHERE u.id = :userId")
+  @Query(value = "UPDATE nivo.users SET tenant_id = :tenantId WHERE id = :userId AND deleted_at IS NULL", nativeQuery = true)
   int assignTenant(@Param("userId") UUID userId, @Param("tenantId") UUID tenantId);
 
   /**
