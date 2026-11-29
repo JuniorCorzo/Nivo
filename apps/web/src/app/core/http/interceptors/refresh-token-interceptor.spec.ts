@@ -7,7 +7,12 @@ import {
   HttpResponse,
 } from "@angular/common/http";
 import { Injector, runInInjectionContext } from "@angular/core";
+import { TestBed } from "@angular/core/testing";
+import { Router } from "@angular/router";
+import { AuthenticationService } from "@core/api/generated/services";
 import { AuthService } from "@core/services/auth-service";
+import { UserService } from "@core/services/user/user-service";
+import { APP_ROUTES } from "@shared/constants/app-routes.constant";
 import type { Observable } from "rxjs";
 import { Subject, firstValueFrom, of, throwError } from "rxjs";
 
@@ -380,4 +385,135 @@ describe("refreshTokenInterceptor", () => {
       expect(authServiceMock.refreshSession).toHaveBeenCalledTimes(2);
     }
   );
+
+  it("should invoke logout and propagate error when retried request still returns 401 after refresh", async () => {
+    const req = new HttpRequest("GET", "/api/protected", {
+      context: new HttpContext().set(AUTHORIZED, true),
+    });
+    const initial401 = new HttpErrorResponse({
+      status: 401,
+      statusText: "Unauthorized",
+    });
+    const retry401 = new HttpErrorResponse({
+      status: 401,
+      statusText: "Still Unauthorized",
+    });
+    let calls = 0;
+    const next = vi.fn<HttpHandlerFn>(() => {
+      calls += 1;
+      return throwError(() => (calls === 1 ? initial401 : retry401));
+    });
+    authServiceMock.refreshSession.mockReturnValue(of("fresh-token"));
+
+    await expect(firstValueFrom(runInterceptor(req, next))).rejects.toBe(
+      retry401
+    );
+    expect(next).toHaveBeenCalledTimes(2);
+    expect(authServiceMock.refreshSession).toHaveBeenCalledTimes(1);
+    expect(authServiceMock.logout).toHaveBeenCalledTimes(1);
+  });
+
+  it("should invoke logout and propagate error when a queued retried request returns 401 after refresh", async () => {
+    const req1 = new HttpRequest("GET", "/api/resource-1", {
+      context: new HttpContext().set(AUTHORIZED, true),
+    });
+    const req2 = new HttpRequest("GET", "/api/resource-2", {
+      context: new HttpContext().set(AUTHORIZED, true),
+    });
+    const initial401 = new HttpErrorResponse({
+      status: 401,
+      statusText: "Unauthorized",
+    });
+    const retry401 = new HttpErrorResponse({
+      status: 401,
+      statusText: "Queued Retry Unauthorized",
+    });
+    const refreshSubject = new Subject<string>();
+    authServiceMock.refreshSession.mockReturnValue(
+      refreshSubject.asObservable()
+    );
+
+    let req1Calls = 0;
+    const next1 = vi.fn<HttpHandlerFn>(() => {
+      req1Calls += 1;
+      return req1Calls === 1
+        ? throwError(() => initial401)
+        : of(new HttpResponse({ body: "ok", status: 200 }));
+    });
+
+    let req2Calls = 0;
+    const next2 = vi.fn<HttpHandlerFn>(() => {
+      req2Calls += 1;
+      return throwError(() => (req2Calls === 1 ? initial401 : retry401));
+    });
+
+    const p1 = firstValueFrom(runInterceptor(req1, next1));
+    const p2 = firstValueFrom(runInterceptor(req2, next2));
+
+    refreshSubject.next("queued-fresh-token");
+    refreshSubject.complete();
+
+    await expect(p1).resolves.toBeInstanceOf(HttpResponse);
+    await expect(p2).rejects.toBe(retry401);
+    expect(authServiceMock.logout).toHaveBeenCalledTimes(1);
+  });
+
+  it("should clear token and user state and invoke logout when retry returns 401 with real AuthService", async () => {
+    const authControllerSpy = {
+      login: vi.fn(),
+      logout: vi.fn().mockReturnValue(of(undefined)),
+      refreshSession: vi
+        .fn()
+        .mockReturnValue(of({ data: { accessToken: "fresh-token" } })),
+    };
+    const routerSpy = {
+      navigate: vi.fn(),
+    };
+    const userServiceSpy = {
+      clearCurrentUser: vi.fn(),
+      loadCurrentUser: vi.fn().mockReturnValue(of(null)),
+    };
+
+    TestBed.configureTestingModule({
+      providers: [
+        AuthService,
+        { provide: AuthenticationService, useValue: authControllerSpy },
+        { provide: Router, useValue: routerSpy },
+        { provide: UserService, useValue: userServiceSpy },
+      ],
+    });
+
+    const authService = TestBed.inject(AuthService);
+    const logoutSpy = vi.spyOn(authService, "logout");
+
+    const req = new HttpRequest("GET", "/api/protected", {
+      context: new HttpContext().set(AUTHORIZED, true),
+    });
+    const initial401 = new HttpErrorResponse({
+      status: 401,
+      statusText: "Unauthorized",
+    });
+    const retry401 = new HttpErrorResponse({
+      status: 401,
+      statusText: "Still Unauthorized",
+    });
+    let calls = 0;
+    const next = vi.fn<HttpHandlerFn>(() => {
+      calls += 1;
+      return throwError(() => (calls === 1 ? initial401 : retry401));
+    });
+
+    await expect(
+      firstValueFrom(
+        TestBed.runInInjectionContext(() => refreshTokenInterceptor(req, next))
+      )
+    ).rejects.toBe(retry401);
+
+    expect(logoutSpy).toHaveBeenCalledTimes(1);
+    expect(authControllerSpy.logout).toHaveBeenCalledTimes(1);
+    expect(authService.accessTokenSignal()).toBeNull();
+    expect(authService.isAuthenticate()).toBe(false);
+    expect(userServiceSpy.clearCurrentUser).toHaveBeenCalled();
+    expect(routerSpy.navigate).toHaveBeenCalledWith([APP_ROUTES.auth.login]);
+  });
 });

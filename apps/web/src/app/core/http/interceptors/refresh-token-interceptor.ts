@@ -1,9 +1,9 @@
 import type {
-  HttpErrorResponse,
   HttpHandlerFn,
   HttpInterceptorFn,
   HttpRequest,
 } from "@angular/common/http";
+import { HttpErrorResponse } from "@angular/common/http";
 import { inject } from "@angular/core";
 import { AuthService } from "@core/services/auth-service";
 import {
@@ -46,6 +46,24 @@ const withToken = (req: HttpRequest<unknown>, token: string) =>
     },
   });
 
+const retryWithToken = (
+  req: HttpRequest<unknown>,
+  next: HttpHandlerFn,
+  token: string,
+  authService: AuthService
+) =>
+  next(withToken(req, token)).pipe(
+    catchError((retryError: unknown) => {
+      if (
+        retryError instanceof HttpErrorResponse &&
+        retryError.status === 401
+      ) {
+        authService.logout();
+      }
+      return throwError(() => retryError);
+    })
+  );
+
 const refreshToken = (
   req: HttpRequest<unknown>,
   next: HttpHandlerFn,
@@ -77,7 +95,7 @@ const refreshToken = (
     }),
     switchMap((result) =>
       "token" in result
-        ? next(withToken(req, result.token))
+        ? retryWithToken(req, next, result.token, authService)
         : throwError(() => result.error)
     )
   );
@@ -98,7 +116,7 @@ const handleUnauthorized = (
     mergeMap((result) =>
       "error" in result
         ? throwError(() => result.error)
-        : next(withToken(req, result.token))
+        : retryWithToken(req, next, result.token, authService)
     )
   );
 };
