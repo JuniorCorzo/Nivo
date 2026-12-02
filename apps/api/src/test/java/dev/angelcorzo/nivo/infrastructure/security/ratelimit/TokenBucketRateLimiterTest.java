@@ -41,6 +41,20 @@ class TokenBucketRateLimiterTest {
   }
 
   @Test
+  @DisplayName("Token Bucket: saturación de claves no evicta ni reinicia buckets agotados")
+  void shouldNotResetExhaustedBucketWhenCacheIsFull() {
+    final TokenBucketRateLimiter limiter = new TokenBucketRateLimiter(2, 2, 2);
+    assertThat(limiter.tryConsume("attacker-1")).isTrue();
+    assertThat(limiter.tryConsume("attacker-1")).isTrue();
+    assertThat(limiter.tryConsume("attacker-1")).isFalse();
+
+    assertThat(limiter.tryConsume("other-ip")).isTrue();
+    // Cache is now at maxBuckets=2; new distinct key must be rejected instead of evicting attacker-1
+    assertThat(limiter.tryConsume("churn-ip")).isFalse();
+    assertThat(limiter.tryConsume("attacker-1")).isFalse();
+  }
+
+  @Test
   @DisplayName("Token Bucket: acceso concurrente sin bloqueos de monitor global")
   void shouldHandleConcurrentRequestsSafely() throws InterruptedException {
     final TokenBucketRateLimiter limiter = new TokenBucketRateLimiter(100, 100);

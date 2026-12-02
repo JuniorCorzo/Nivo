@@ -1,5 +1,7 @@
 package dev.angelcorzo.nivo.domain.usecase.ticket;
 
+import dev.angelcorzo.nivo.domain.model.authentication.gateway.AuthenticationContextGateway;
+import dev.angelcorzo.nivo.domain.model.commons.utils.TenantOwnershipValidator;
 import dev.angelcorzo.nivo.domain.model.parkingtickets.ParkingTickets;
 import dev.angelcorzo.nivo.domain.model.parkingtickets.enums.ParkingTicketStatus;
 import dev.angelcorzo.nivo.domain.model.parkingtickets.gateways.ParkingTicketsRepository;
@@ -18,16 +20,22 @@ public class CheckOutVehicleUseCase {
   private final ProcessPaymentUseCase processPayment;
   private final CalculateRateUseCase calculateRateUseCase;
   private final ParkingTicketsRepository parkingTicketsRepository;
+  private final AuthenticationContextGateway authenticationContext;
 
   public Payments execute(CheckOut command) {
     final UUID ticketId = command.ticketId();
     final ParkingTickets ticket = this.parkingTicketsRepository.findById(ticketId)
       .orElseThrow(() -> new ProcessPaymentException(new PaymentError.TicketNotFound(ticketId)));
 
-    if (command.tenantId() != null && ticket.getTenant() != null
-      && !command.tenantId().equals(ticket.getTenant().id())) {
-      throw new ProcessPaymentException(new PaymentError.TicketNotFound(ticketId));
-    }
+    final UUID currentTenantId = this.authenticationContext != null
+      && this.authenticationContext.getCurrentTenantId() != null
+        ? this.authenticationContext.getCurrentTenantId()
+        : command.tenantId();
+
+    TenantOwnershipValidator.validate(
+      currentTenantId,
+      ticket.getTenant(),
+      () -> new ProcessPaymentException(new PaymentError.TicketNotFound(ticketId)));
 
     if (ticket.getStatus() != ParkingTicketStatus.OPEN) {
       throw new ProcessPaymentException(new PaymentError.Duplicate(ticketId));

@@ -1,109 +1,116 @@
 package dev.angelcorzo.nivo.infrastructure.entrypoint.rest.reports;
 
-import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import dev.angelcorzo.nivo.domain.usecase.dashboard.GetOperationalReportUseCase;
-import dev.angelcorzo.nivo.domain.usecase.dashboard.dtos.OperationalReportDTO;
-import dev.angelcorzo.nivo.infrastructure.adapter.metrics.BackendOperationsMetricsManager;
-import java.math.BigDecimal;
-import java.time.OffsetDateTime;
+import dev.angelcorzo.nivo.domain.model.users.enums.Roles;
+import dev.angelcorzo.nivo.infrastructure.entrypoint.rest.security.config.CustomJwtAuthenticationConverter;
+import dev.angelcorzo.nivo.infrastructure.entrypoint.rest.security.config.SecurityChain;
+import java.security.interfaces.RSAPublicKey;
 import java.util.List;
-import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.authorization.AuthorizationDeniedException;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @ActiveProfiles("test")
 @WebMvcTest(ReportsController.class)
 @AutoConfigureMockMvc(addFilters = false)
-@ContextConfiguration(classes = ReportsController.class)
-@ExtendWith(MockitoExtension.class)
+@ContextConfiguration(classes = {ReportsController.class, ReportsControllerTest.SecurityExceptionAdvice.class})
+@Import(SecurityChain.class)
+@EnableMethodSecurity
+@DisplayName("ReportsController Role Authorization Tests")
 class ReportsControllerTest {
 
   @Autowired
   private MockMvc mockMvc;
 
   @MockitoBean
-  private GetOperationalReportUseCase reportUseCase;
+  private OperationalReportsService operationalReportsService;
 
   @MockitoBean
-  private BackendOperationsMetricsManager metricsManager;
+  private CustomJwtAuthenticationConverter customJwtAuthenticationConverter;
 
-  @Test
-  @DisplayName("GET /reports/operational debe retornar página de reporte operacional")
-  void shouldReturnPaginatedOperationalReport() throws Exception {
-    final OperationalReportDTO sampleReport = OperationalReportDTO.builder()
-      .ticketId(UUID.randomUUID())
-      .licensePlate("ABC-123")
-      .slotNumber("10")
-      .slotType("CAR")
-      .entryTime(OffsetDateTime.now())
-      .durationMinutes(30.0)
-      .ticketStatus("ACTIVE")
-      .parkingName("Sede Centro")
-      .build();
+  @MockitoBean
+  private RSAPublicKey rsaPublicKey;
 
-    final dev.angelcorzo.nivo.domain.model.dashboard.PageResult<OperationalReportDTO> pageResult = dev.angelcorzo.nivo.domain.model.dashboard.PageResult
-      .<OperationalReportDTO>builder()
-      .content(List.of(sampleReport))
-      .totalElements(1L)
-      .pageNumber(0)
-      .pageSize(20)
-      .totalPages(1)
-      .build();
+  @AfterEach
+  void clearSecurityContext() {
+    SecurityContextHolder.clearContext();
+  }
 
-    when(reportUseCase.execute(any(), eq(0), eq(20))).thenReturn(pageResult);
-
-    mockMvc.perform(get("/reports/operational")).andExpect(status().isOk());
-
-    verify(reportUseCase).execute(any(), eq(0), eq(20));
+  private void authenticateAs(final Roles role) {
+    final var auth = new UsernamePasswordAuthenticationToken(
+      "user", "n/a", List.of(new SimpleGrantedAuthority("ROLE_" + role.name())));
+    SecurityContextHolder.getContext().setAuthentication(auth);
   }
 
   @Test
-  @DisplayName("GET /reports/operational/csv debe emitir stream CSV con cabeceras correctas y columnas requeridas")
-  void shouldStreamCsvWithCorrectHeadersAndFormat() throws Exception {
-    final OperationalReportDTO sampleReport = OperationalReportDTO.builder()
-      .ticketId(UUID.randomUUID())
-      .licensePlate("ABC-123")
-      .slotNumber("10")
-      .slotType("CAR")
-      .entryTime(OffsetDateTime.now())
-      .exitTime(OffsetDateTime.now())
-      .durationMinutes(60.0)
-      .ticketStatus("CLOSED")
-      .totalToCharge(new BigDecimal("10000"))
-      .paymentMethod("EFFECTIVE")
-      .parkingName("Sede Centro")
-      .build();
+  @DisplayName("Should allow OWNER, MANAGER, and AUDITOR to access operational report")
+  void shouldAllowAuthorizedRolesForOperationalReport() throws Exception {
+    when(operationalReportsService.getOperationalReport(any(), any()))
+      .thenReturn(new PageImpl<>(List.of()));
 
-    when(reportUseCase.executeForExport(any())).thenReturn(List.of(sampleReport));
+    for (final Roles role : List.of(Roles.OWNER, Roles.MANAGER, Roles.AUDITOR)) {
+      authenticateAs(role);
+      mockMvc.perform(get("/reports/operational")).andExpect(status().isOk());
+    }
+  }
 
-    mockMvc.perform(get("/reports/operational/csv"))
-      .andExpect(status().isOk())
-      .andExpect(header().string("Content-Type", "text/csv;charset=UTF-8"))
-      .andExpect(
-        header().string("Content-Disposition", containsString("attachment; filename=\"operational-report-")))
-      .andExpect(content().string(
-        containsString("Ticket ID,Placa,Plaza,Tipo,Entrada,Salida,Minutos,Estado,Total,Metodo Pago,Sede")))
-      .andExpect(content().string(containsString("ABC-123")))
-      .andExpect(content().string(containsString("Sede Centro")));
+  @Test
+  @DisplayName("Should forbid OPERATOR and DRIVER from accessing operational report despite role hierarchy")
+  void shouldForbidOperatorAndDriverForOperationalReport() throws Exception {
+    for (final Roles role : List.of(Roles.OPERATOR, Roles.DRIVER)) {
+      authenticateAs(role);
+      mockMvc.perform(get("/reports/operational")).andExpect(status().isForbidden());
+    }
+  }
 
-    verify(reportUseCase).executeForExport(any());
+  @Test
+  @DisplayName("Should allow OWNER, MANAGER, and AUDITOR to export operational CSV")
+  void shouldAllowAuthorizedRolesForCsvExport() throws Exception {
+    doNothing().when(operationalReportsService).exportOperationalReportCsv(any(), any());
+
+    for (final Roles role : List.of(Roles.OWNER, Roles.MANAGER, Roles.AUDITOR)) {
+      authenticateAs(role);
+      mockMvc.perform(get("/reports/operational/csv")).andExpect(status().isOk());
+    }
+  }
+
+  @Test
+  @DisplayName("Should forbid OPERATOR and DRIVER from exporting operational CSV despite role hierarchy")
+  void shouldForbidOperatorAndDriverForCsvExport() throws Exception {
+    for (final Roles role : List.of(Roles.OPERATOR, Roles.DRIVER)) {
+      authenticateAs(role);
+      mockMvc.perform(get("/reports/operational/csv")).andExpect(status().isForbidden());
+    }
+  }
+
+  @RestControllerAdvice
+  static class SecurityExceptionAdvice {
+    @ExceptionHandler(AuthorizationDeniedException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    void handleAuthorizationDenied() {
+    }
   }
 }

@@ -34,8 +34,10 @@ public class NotificationsLoggerService {
   /**
    * Registers a successful notification delivery log with status {@link NotificationLogsStatus#SENT}.
    *
-   * @param template notification template used for delivery
-   * @param to recipient address or identifier
+   * @param template
+   *          notification template used for delivery
+   * @param to
+   *          recipient address or identifier
    */
   public void registerLog(NotificationTemplates template, String to) {
     this.registerLog(template, to, NotificationLogsStatus.SENT, null);
@@ -44,9 +46,12 @@ public class NotificationsLoggerService {
   /**
    * Registers a failed notification delivery log with status {@link NotificationLogsStatus#FAILED}.
    *
-   * @param template notification template used for delivery
-   * @param to recipient address or identifier
-   * @param errorMessage failure reason returned by the delivery provider
+   * @param template
+   *          notification template used for delivery
+   * @param to
+   *          recipient address or identifier
+   * @param errorMessage
+   *          failure reason returned by the delivery provider
    */
   public void registerLog(NotificationTemplates template, String to, String errorMessage) {
     this.registerLog(template, to, NotificationLogsStatus.FAILED, errorMessage);
@@ -55,10 +60,14 @@ public class NotificationsLoggerService {
   /**
    * Registers a notification delivery log with an explicit {@link NotificationLogsStatus}.
    *
-   * @param template notification template used for delivery
-   * @param to recipient address or identifier
-   * @param status resulting delivery status
-   * @param errorMessage optional error message when {@code status} represents a failure
+   * @param template
+   *          notification template used for delivery
+   * @param to
+   *          recipient address or identifier
+   * @param status
+   *          resulting delivery status
+   * @param errorMessage
+   *          optional error message when {@code status} represents a failure
    */
   public void registerLog(NotificationTemplates template, String to, NotificationLogsStatus status,
     String errorMessage) {

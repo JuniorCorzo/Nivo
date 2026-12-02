@@ -18,6 +18,8 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Caching decorator for {@link SlotsRepository}.
@@ -73,14 +75,16 @@ public class CachedSlotsRepositoryAdapter implements SlotsRepository {
 
   @Override
   public void batchDelete(final List<UUID> ids) {
-    evictSlotSummariesForIds(ids);
+    final List<UUID> parkingIds = resolveParkingIds(ids);
     this.delegate.batchDelete(ids);
+    evictParkingIdsAfterCommit(parkingIds);
   }
 
   @Override
   public void batchDelete(final List<UUID> ids, final UUID tenantId) {
-    evictSlotSummariesForIds(ids);
+    final List<UUID> parkingIds = resolveParkingIds(ids);
     this.delegate.batchDelete(ids, tenantId);
+    evictParkingIdsAfterCommit(parkingIds);
   }
 
   @Override
@@ -127,18 +131,34 @@ public class CachedSlotsRepositoryAdapter implements SlotsRepository {
       .forEach(this::evictSlotSummary);
   }
 
-  private void evictSlotSummariesForIds(final List<UUID> ids) {
+  private List<UUID> resolveParkingIds(final List<UUID> ids) {
     if (ids == null || ids.isEmpty()) {
-      return;
+      return List.of();
     }
-    this.delegate.findAllById(ids)
+    return this.delegate.findAllById(ids)
       .stream()
       .map(Slots::getParking)
       .filter(Objects::nonNull)
       .map(ParkingLotsReference::id)
       .filter(Objects::nonNull)
       .distinct()
-      .forEach(this::evictSlotSummary);
+      .toList();
+  }
+
+  private void evictParkingIdsAfterCommit(final List<UUID> parkingIds) {
+    if (parkingIds.isEmpty()) {
+      return;
+    }
+    if (TransactionSynchronizationManager.isSynchronizationActive()) {
+      TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+        @Override
+        public void afterCommit() {
+          parkingIds.forEach(CachedSlotsRepositoryAdapter.this::evictSlotSummary);
+        }
+      });
+    } else {
+      parkingIds.forEach(this::evictSlotSummary);
+    }
   }
 
   private void evictSlotSummary(final UUID parkingLotId) {

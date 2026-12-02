@@ -40,15 +40,12 @@ class RefreshSessionUseCaseTest {
   @InjectMocks
   private RefreshSessionUseCase refreshSessionUseCase;
 
-
-private static Map<String, String> createTokenClaims(UUID userId, UUID tenantId, String purpose) {
+  private static Map<String, String> createTokenClaims(UUID userId, UUID tenantId, String purpose) {
     return Map.of(
       "sub", userId.toString(),
       "tenantId", tenantId.toString(),
       "purpose", purpose);
   }
-
-
 
   @Nested
   @DisplayName("Happy Path - Successful Refresh")
