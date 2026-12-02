@@ -26,6 +26,7 @@ import dev.angelcorzo.nivo.domain.model.users.gateways.UsersRepository;
 import dev.angelcorzo.nivo.domain.model.users.valueobject.UserReference;
 import dev.angelcorzo.nivo.domain.usecase.notification.notifier.TicketNotifier;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.UUID;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;
@@ -51,7 +52,7 @@ public class CheckinVehicleUseCase {
     if (slot.getStatus() != SlotStatus.AVAILABLE || !slot.isActive()) {
       throw new SlotCannotBeModifiedException(
         "Slot cannot be used for check-in because it is not available: " + slot.getId(),
-        java.util.List.of(slot.getId()));
+        List.of(slot.getId()));
     }
 
     this.validate(command);
@@ -115,9 +116,7 @@ public class CheckinVehicleUseCase {
       return null;
     }
 
-    return this.usersRepository.findByEmail(email)
-      .filter(u -> u.getTenant() == null || tenantId.equals(u.getTenant().id()))
-      .orElse(null);
+    return this.usersRepository.findByEmailAndTenantId(email, tenantId).orElse(null);
   }
 
   @Builder(toBuilder = true)

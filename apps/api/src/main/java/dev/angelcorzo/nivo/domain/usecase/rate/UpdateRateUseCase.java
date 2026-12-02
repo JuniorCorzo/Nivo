@@ -1,6 +1,7 @@
 package dev.angelcorzo.nivo.domain.usecase.rate;
 
 import dev.angelcorzo.nivo.domain.model.authentication.gateway.AuthenticationContextGateway;
+import dev.angelcorzo.nivo.domain.model.commons.utils.TenantOwnershipValidator;
 import dev.angelcorzo.nivo.domain.model.rates.Rates;
 import dev.angelcorzo.nivo.domain.model.rates.enums.TimeUnitsRate;
 import dev.angelcorzo.nivo.domain.model.rates.enums.VehicleType;
@@ -18,19 +19,15 @@ public class UpdateRateUseCase {
   private final AuthenticationContextGateway authenticationContext;
 
   public Rates execute(UpdateRate updateRate) {
-    final UUID currentTenantId = this.authenticationContext != null
+    final UUID tenantId = this.authenticationContext != null
       ? this.authenticationContext.getCurrentTenantId()
       : null;
-    return this.execute(updateRate, currentTenantId);
-  }
 
-  public Rates execute(UpdateRate updateRate, UUID tenantId) {
     final Rates existingRate = this.ratesRepository.findById(updateRate.id())
       .orElseThrow(() -> new RateNotFoundException(updateRate.id()));
 
-    if (tenantId != null && existingRate.getTenant() != null && !tenantId.equals(existingRate.getTenant().id())) {
-      throw new RateNotFoundException(updateRate.id());
-    }
+    TenantOwnershipValidator.validate(tenantId, existingRate.getTenant(),
+      () -> new RateNotFoundException(updateRate.id()));
 
     final Rates rate = existingRate.toBuilder()
       .name(updateRate.name())

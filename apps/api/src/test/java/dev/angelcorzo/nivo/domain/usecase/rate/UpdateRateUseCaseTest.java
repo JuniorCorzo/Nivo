@@ -11,6 +11,8 @@ import dev.angelcorzo.nivo.domain.model.rates.enums.TimeUnitsRate;
 import dev.angelcorzo.nivo.domain.model.rates.enums.VehicleType;
 import dev.angelcorzo.nivo.domain.model.rates.exceptions.RateNotFoundException;
 import dev.angelcorzo.nivo.domain.model.rates.gateways.RatesRepository;
+import dev.angelcorzo.nivo.domain.model.tenants.Tenants;
+import dev.angelcorzo.nivo.domain.model.tenants.valueobject.TenantReference;
 import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,14 +24,14 @@ import org.junit.jupiter.api.Test;
 class UpdateRateUseCaseTest {
 
   private RatesRepository ratesRepository;
-  private dev.angelcorzo.nivo.domain.model.authentication.gateway.AuthenticationContextGateway authenticationContext;
+  private AuthenticationContextGateway authenticationContext;
   private UpdateRateUseCase useCase;
 
   @BeforeEach
   void setUp() {
     ratesRepository = mock(RatesRepository.class);
     authenticationContext = mock(
-      dev.angelcorzo.nivo.domain.model.authentication.gateway.AuthenticationContextGateway.class);
+      AuthenticationContextGateway.class);
     useCase = new UpdateRateUseCase(ratesRepository, authenticationContext);
   }
 
@@ -95,13 +97,14 @@ class UpdateRateUseCaseTest {
       .id(rateId)
       .name("Old Name")
       .pricePerUnit(BigDecimal.valueOf(5000))
-      .tenant(dev.angelcorzo.nivo.domain.model.tenants.valueobject.TenantReference.of(
-        dev.angelcorzo.nivo.domain.model.tenants.Tenants.builder().id(tenantB).build()))
+      .tenant(TenantReference.of(
+        Tenants.builder().id(tenantB).build()))
       .build();
 
     when(ratesRepository.findById(rateId)).thenReturn(Optional.of(existing));
+    when(authenticationContext.getCurrentTenantId()).thenReturn(tenantA);
 
-    assertThatThrownBy(() -> useCase.execute(command, tenantA))
+    assertThatThrownBy(() -> useCase.execute(command))
       .isInstanceOf(RateNotFoundException.class);
   }
 }

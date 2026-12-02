@@ -13,6 +13,7 @@ import dev.angelcorzo.nivo.domain.model.authentication.AuthResponse;
 import dev.angelcorzo.nivo.domain.model.authentication.exceptions.TokenInvalidException;
 import dev.angelcorzo.nivo.domain.model.authentication.gateway.AuthenticationGateway;
 import dev.angelcorzo.nivo.domain.model.tenants.valueobject.TenantReference;
+import dev.angelcorzo.nivo.domain.model.users.enums.Roles;
 import dev.angelcorzo.nivo.domain.model.users.Users;
 import dev.angelcorzo.nivo.domain.model.users.exceptions.UserNotExistsInTenantException;
 import dev.angelcorzo.nivo.domain.model.users.gateways.UsersRepository;
@@ -39,6 +40,16 @@ class RefreshSessionUseCaseTest {
   @InjectMocks
   private RefreshSessionUseCase refreshSessionUseCase;
 
+
+private static Map<String, String> createTokenClaims(UUID userId, UUID tenantId, String purpose) {
+    return Map.of(
+      "sub", userId.toString(),
+      "tenantId", tenantId.toString(),
+      "purpose", purpose);
+  }
+
+
+
   @Nested
   @DisplayName("Happy Path - Successful Refresh")
   class HappyPath {
@@ -51,16 +62,13 @@ class RefreshSessionUseCaseTest {
       UUID userId = UUID.randomUUID();
       UUID tenantId = UUID.randomUUID();
 
-      Map<String, String> claims = Map.of(
-        "sub", userId.toString(),
-        "tenantId", tenantId.toString(),
-        "purpose", "refresh-token");
+      Map<String, String> claims = createTokenClaims(userId, tenantId, "refresh-token");
 
       Users mockUser = Users.builder()
         .id(userId)
         .email("user@example.com")
         .fullName("Test User")
-        .role(dev.angelcorzo.nivo.domain.model.users.enums.Roles.OWNER)
+        .role(Roles.OWNER)
         .tenant(TenantReference.builder().id(tenantId).companyName("test company").build())
         .build();
 
@@ -111,10 +119,7 @@ class RefreshSessionUseCaseTest {
       String validTokenWithNonExistentUser = "valid-token-non-existent-user";
       UUID userId = UUID.randomUUID();
       UUID tenantId = UUID.randomUUID();
-      Map<String, String> claims = Map.of(
-        "sub", userId.toString(),
-        "tenantId", tenantId.toString(),
-        "purpose", "refresh-token");
+      Map<String, String> claims = createTokenClaims(userId, tenantId, "refresh-token");
 
       doNothing().when(authenticationGateway).validateToken(validTokenWithNonExistentUser);
       when(authenticationGateway.extractTokenClaims(validTokenWithNonExistentUser)).thenReturn(claims);
@@ -132,13 +137,9 @@ class RefreshSessionUseCaseTest {
     @DisplayName("Should throw TokenInvalidException when presented token is an access token")
     void shouldThrowExceptionWhenTokenIsAccessToken() {
       String accessToken = "valid-access-token";
-      Map<String, String> claims = Map.of(
-        "sub", UUID.randomUUID().toString(),
-        "tenantId", UUID.randomUUID().toString(),
-        "purpose", "access-token");
-
+      Map<String, String> accessTokenClaims = createTokenClaims(UUID.randomUUID(), UUID.randomUUID(), "access-token");
       doNothing().when(authenticationGateway).validateToken(accessToken);
-      when(authenticationGateway.extractTokenClaims(accessToken)).thenReturn(claims);
+      when(authenticationGateway.extractTokenClaims(accessToken)).thenReturn(accessTokenClaims);
 
       assertThatThrownBy(() -> refreshSessionUseCase.refreshAccessToken(accessToken))
         .isInstanceOf(TokenInvalidException.class)

@@ -1,8 +1,10 @@
 package dev.angelcorzo.nivo.infrastructure.adapter.jpa.slot;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
+import dev.angelcorzo.nivo.domain.model.commons.exceptions.InvalidDomainException;
 import dev.angelcorzo.nivo.domain.model.slots.Slots;
 import dev.angelcorzo.nivo.domain.model.slots.valueobject.SlotSummary;
 import dev.angelcorzo.nivo.infrastructure.adapter.jpa.slot.mappers.SlotSummaryDataMapper;
@@ -113,13 +115,13 @@ class SlotsRepositoryAdapterTest {
   }
 
   @Test
-  @DisplayName("Should fallback to softDeleteByIds when tenantId is null")
-  void shouldBatchDeleteFallbackWhenTenantIdIsNull() {
+  @DisplayName("Should throw InvalidDomainException when tenantId is null")
+  void shouldThrowWhenTenantIdIsNull() {
     final List<UUID> ids = List.of(UUID.randomUUID());
 
-    adapter.batchDelete(ids, null);
-
-    verify(repository).softDeleteByIds(ids);
+    assertThatThrownBy(() -> adapter.batchDelete(ids, null))
+      .isInstanceOf(InvalidDomainException.class);
+    verifyNoInteractions(repository);
   }
 
   @Test

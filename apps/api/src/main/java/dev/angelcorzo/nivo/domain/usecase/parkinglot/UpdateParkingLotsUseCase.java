@@ -1,6 +1,7 @@
 package dev.angelcorzo.nivo.domain.usecase.parkinglot;
 
 import dev.angelcorzo.nivo.domain.model.authentication.gateway.AuthenticationContextGateway;
+import dev.angelcorzo.nivo.domain.model.commons.utils.TenantOwnershipValidator;
 import dev.angelcorzo.nivo.domain.model.parkinglots.ParkingLotPolicy;
 import dev.angelcorzo.nivo.domain.model.parkinglots.ParkingLots;
 import dev.angelcorzo.nivo.domain.model.parkinglots.dto.UpsertParkingLotsDTO;
@@ -20,22 +21,15 @@ public class UpdateParkingLotsUseCase {
     final ParkingLots existing = this.parkingLotsRepository.findById(command.id())
       .orElseThrow(() -> new ParkingNotExistsException(command.id()));
 
+    // TODO(tech-debt): Migrate null-check on AuthenticationContextGateway to Result pattern.
     final UUID currentTenantId = this.authenticationContext != null
       ? this.authenticationContext.getCurrentTenantId()
       : null;
-    if (existing.getTenant() != null && currentTenantId != null && !currentTenantId.equals(existing.getTenant().id())) {
-      throw new ParkingNotExistsException(command.id());
-    }
 
-    ParkingLots parking = existing.toBuilder()
-      .address(command.address())
-      .coordinates(command.coordinates())
-      .currency(command.currency())
-      .name(command.name())
-      .timezone(command.timezone())
-      .operatingHours(command.operatingHours())
-      .policy(command.policy() != null ? command.policy() : ParkingLotPolicy.defaults())
-      .build();
+    TenantOwnershipValidator.validate(currentTenantId, existing.getTenant(),
+      () -> new ParkingNotExistsException(command.id()));
+
+    ParkingLots parking = this.buildParkingLot(command, existing);
 
     parking = this.parkingLotsRepository.save(parking);
 
@@ -48,9 +42,13 @@ public class UpdateParkingLotsUseCase {
   }
 
   public ParkingLots buildParkingLot(UpsertParkingLotsDTO parking) {
-    return this.parkingLotsRepository.findById(parking.id())
-      .orElseThrow(() -> new ParkingNotExistsException(parking.id()))
-      .toBuilder()
+    final ParkingLots existing = this.parkingLotsRepository.findById(parking.id())
+      .orElseThrow(() -> new ParkingNotExistsException(parking.id()));
+    return this.buildParkingLot(parking, existing);
+  }
+
+  private ParkingLots buildParkingLot(UpsertParkingLotsDTO parking, ParkingLots existing) {
+    return existing.toBuilder()
       .address(parking.address())
       .coordinates(parking.coordinates())
       .currency(parking.currency())

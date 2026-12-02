@@ -1,6 +1,7 @@
 package dev.angelcorzo.nivo.domain.usecase.slot;
 
 import dev.angelcorzo.nivo.domain.model.authentication.gateway.AuthenticationContextGateway;
+import dev.angelcorzo.nivo.domain.model.commons.utils.TenantOwnershipValidator;
 import dev.angelcorzo.nivo.domain.model.slots.Slots;
 import dev.angelcorzo.nivo.domain.model.slots.enums.SlotStatus;
 import dev.angelcorzo.nivo.domain.model.slots.enums.SlotType;
@@ -28,9 +29,8 @@ public class EditSlotUseCase {
     final Slots existing = this.slotsRepository.findById(command.id())
       .orElseThrow(() -> new SlotNotFoundException(command.id()));
 
-    if (tenantId != null && existing.getTenant() != null && !tenantId.equals(existing.getTenant().id())) {
-      throw new SlotNotFoundException(command.id());
-    }
+    TenantOwnershipValidator.validate(tenantId, existing.getTenant(),
+      () -> new SlotNotFoundException(command.id()));
 
     if (existing.getStatus() == SlotStatus.OCCUPIED) {
       throw new SlotCannotBeModifiedException(

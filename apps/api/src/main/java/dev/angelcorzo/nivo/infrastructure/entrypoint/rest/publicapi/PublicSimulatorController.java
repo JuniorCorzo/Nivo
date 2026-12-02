@@ -14,6 +14,8 @@ import java.util.Optional;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
+import dev.angelcorzo.nivo.domain.model.commons.exceptions.ErrorMessagesModel;
+import dev.angelcorzo.nivo.domain.model.commons.exceptions.InvalidDomainException;
 import dev.angelcorzo.nivo.domain.usecase.rate.SimulateRateUseCase;
 import dev.angelcorzo.nivo.domain.usecase.rate.dtos.PriceDetailed;
 import dev.angelcorzo.nivo.domain.usecase.rate.dtos.SimulateRateCommand;
@@ -36,7 +38,7 @@ public class PublicSimulatorController {
     @Valid @RequestBody final SimulateRateRequest request) {
     final SimulateRateCommand command = Optional.ofNullable(request)
       .map(SimulateRateRequest::toCommand)
-      .orElseThrow(() -> new IllegalArgumentException("Request body cannot be null"));
+      .orElseThrow(() -> new InvalidDomainException(ErrorMessagesModel.REQUEST_BODY_REQUIRED.format()));
     final PriceDetailed priceDetailed = this.simulateRateUseCase.execute(command);
     return ResponseEntity.ok(SimulateRateResponse.from(priceDetailed));
   }

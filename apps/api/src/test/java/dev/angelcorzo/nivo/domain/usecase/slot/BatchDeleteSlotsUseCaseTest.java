@@ -1,7 +1,10 @@
 package dev.angelcorzo.nivo.domain.usecase.slot;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
+import dev.angelcorzo.nivo.domain.model.authentication.gateway.AuthenticationContextGateway;
+import dev.angelcorzo.nivo.domain.model.commons.exceptions.InvalidDomainException;
 import dev.angelcorzo.nivo.domain.model.slots.gateways.SlotsRepository;
 import java.util.List;
 import java.util.UUID;
@@ -13,25 +16,25 @@ import org.junit.jupiter.api.Test;
 class BatchDeleteSlotsUseCaseTest {
 
   private SlotsRepository slotsRepository;
-  private dev.angelcorzo.nivo.domain.model.authentication.gateway.AuthenticationContextGateway authenticationContext;
+  private AuthenticationContextGateway authenticationContext;
   private BatchDeleteSlotsUseCase useCase;
 
   @BeforeEach
   void setUp() {
     slotsRepository = mock(SlotsRepository.class);
-    authenticationContext = mock(
-      dev.angelcorzo.nivo.domain.model.authentication.gateway.AuthenticationContextGateway.class);
+    authenticationContext = mock(AuthenticationContextGateway.class);
     useCase = new BatchDeleteSlotsUseCase(slotsRepository, authenticationContext);
   }
 
   @Test
-  @DisplayName("Should batch delete slots by ids")
-  void shouldBatchDeleteSlots() {
+  @DisplayName("Should throw InvalidDomainException when tenantId is null")
+  void shouldThrowWhenTenantIdIsNull() {
     List<UUID> slotIds = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
 
-    useCase.execute(slotIds);
+    assertThatThrownBy(() -> useCase.execute(slotIds))
+      .isInstanceOf(InvalidDomainException.class);
 
-    verify(slotsRepository).batchDelete(slotIds);
+    verifyNoInteractions(slotsRepository);
   }
 
   @Test
@@ -40,7 +43,9 @@ class BatchDeleteSlotsUseCaseTest {
     List<UUID> slotIds = List.of(UUID.randomUUID(), UUID.randomUUID());
     UUID tenantId = UUID.randomUUID();
 
-    useCase.execute(slotIds, tenantId);
+    when(authenticationContext.getCurrentTenantId()).thenReturn(tenantId);
+
+    useCase.execute(slotIds);
 
     verify(slotsRepository).batchDelete(slotIds, tenantId);
   }

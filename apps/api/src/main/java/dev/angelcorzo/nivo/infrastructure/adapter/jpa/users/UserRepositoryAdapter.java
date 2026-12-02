@@ -64,6 +64,11 @@ public class UserRepositoryAdapter extends AdapterOperations<Users, UsersData, U
     return this.repository.findByEmail(email).map(super::toEntity);
   }
 
+  @Override
+  public Optional<Users> findByEmailAndTenantId(String email, UUID tenantId) {
+    return this.repository.findByEmailAndTenantId(email, tenantId).map(super::toEntity);
+  }
+
   /**
    * Finds a user by their unique identifier, eagerly fetching their associated tenant.
    *

@@ -10,6 +10,7 @@ import dev.angelcorzo.nivo.domain.model.tenants.Tenants;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 
@@ -22,7 +23,7 @@ public class BatchUpsertSlotsUseCase {
     Map<GroupKey, List<Slots>> existingByGroup = this.loadExistingGroups(parking);
     this.createNewGroups(incoming, existingByGroup, parking, tenant);
     this.expandGroups(incoming, existingByGroup, parking, tenant);
-    this.shrinkGroups(incoming, existingByGroup);
+    this.shrinkGroups(incoming, existingByGroup, tenant);
   }
 
   private Map<GroupKey, List<Slots>> loadExistingGroups(ParkingLots parking) {
@@ -66,10 +67,10 @@ public class BatchUpsertSlotsUseCase {
     return new CreatedSlots(s.prefix(), s.zone(), s.slotType(), s.numberSlots() - current, current);
   }
 
-  private void shrinkGroups(List<CreatedSlots> incoming, Map<GroupKey, List<Slots>> existingByGroup) {
+  private void shrinkGroups(List<CreatedSlots> incoming, Map<GroupKey, List<Slots>> existingByGroup, Tenants tenant) {
     incoming.stream()
       .filter(s -> this.groupNeedsShrink(s, existingByGroup))
-      .forEach(s -> this.deleteExcessSlots(s, existingByGroup));
+      .forEach(s -> this.deleteExcessSlots(s, existingByGroup, tenant));
   }
 
   private boolean groupNeedsShrink(CreatedSlots s, Map<GroupKey, List<Slots>> existingByGroup) {
@@ -77,13 +78,18 @@ public class BatchUpsertSlotsUseCase {
     return group != null && s.numberSlots() < group.size();
   }
 
-  private void deleteExcessSlots(CreatedSlots s, Map<GroupKey, List<Slots>> existingByGroup) {
+  private void deleteExcessSlots(CreatedSlots s, Map<GroupKey, List<Slots>> existingByGroup, Tenants tenant) {
     List<Slots> group = existingByGroup.get(GroupKey.of(s));
     int excess = group.size() - s.numberSlots();
-    group.stream()
+    List<UUID> excessIds = group.stream()
       .sorted((a, b) -> b.getCreatedAt().compareTo(a.getCreatedAt()))
       .limit(excess)
-      .forEach(slot -> this.slotsRepository.deleteById(slot.getId()));
+      .map(Slots::getId)
+      .toList();
+
+    if (!excessIds.isEmpty()) {
+      this.slotsRepository.batchDelete(excessIds, tenant.getId());
+    }
   }
 
   private record GroupKey(SlotType type, String prefix, String zone) {

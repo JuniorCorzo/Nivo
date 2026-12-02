@@ -1,5 +1,7 @@
 package dev.angelcorzo.nivo.infrastructure.adapter.jpa.slot;
 
+import dev.angelcorzo.nivo.domain.model.commons.exceptions.ErrorMessagesModel;
+import dev.angelcorzo.nivo.domain.model.commons.exceptions.InvalidDomainException;
 import dev.angelcorzo.nivo.domain.model.slots.Slots;
 import dev.angelcorzo.nivo.domain.model.slots.gateways.SlotsRepository;
 import dev.angelcorzo.nivo.domain.model.slots.valueobject.SlotSummary;
@@ -81,11 +83,6 @@ public class SlotsRepositoryAdapter extends AdapterOperations<Slots, SlotsData, 
   }
 
   @Override
-  public void deleteById(final UUID id) {
-    super.repository.deleteById(id);
-  }
-
-  @Override
   public int softDeleteByParkingLotsId(final UUID parkingLotsId) {
     return super.repository.softDeleteByParkingLotsId(parkingLotsId);
   }
@@ -103,10 +100,9 @@ public class SlotsRepositoryAdapter extends AdapterOperations<Slots, SlotsData, 
     if (ids == null || ids.isEmpty()) {
       return;
     }
-    if (tenantId != null) {
-      super.repository.softDeleteByIdsAndTenantId(ids, tenantId);
-    } else {
-      this.batchDelete(ids);
+    if (tenantId == null) {
+      throw new InvalidDomainException(ErrorMessagesModel.TENANT_CONTEXT_REQUIRED.format());
     }
+    super.repository.softDeleteByIdsAndTenantId(ids, tenantId);
   }
 }

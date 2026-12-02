@@ -12,6 +12,8 @@ import dev.angelcorzo.nivo.domain.model.parkinglots.OperatingHours;
 import dev.angelcorzo.nivo.domain.model.parkinglots.ParkingLots;
 import dev.angelcorzo.nivo.domain.model.parkinglots.dto.UpsertParkingLotsDTO;
 import dev.angelcorzo.nivo.domain.model.parkinglots.exceptions.ParkingNotExistsException;
+import dev.angelcorzo.nivo.domain.model.tenants.Tenants;
+import dev.angelcorzo.nivo.domain.model.tenants.valueobject.TenantReference;
 import dev.angelcorzo.nivo.domain.model.parkinglots.gateways.ParkingLotsRepository;
 import dev.angelcorzo.nivo.domain.usecase.slot.BatchUpsertSlotsUseCase;
 import java.time.OffsetTime;
@@ -92,8 +94,8 @@ class UpdateParkingLotsUseCaseTest {
     ParkingLots existing = ParkingLots.builder()
       .id(parkingId)
       .name("Old Lot")
-      .tenant(dev.angelcorzo.nivo.domain.model.tenants.valueobject.TenantReference.of(
-        dev.angelcorzo.nivo.domain.model.tenants.Tenants.builder().id(tenantB).build()))
+      .tenant(TenantReference.of(
+        Tenants.builder().id(tenantB).build()))
       .build();
 
     when(parkingLotsRepository.findById(parkingId)).thenReturn(Optional.of(existing));

@@ -31,18 +31,41 @@ public class NotificationsLoggerService {
   private final TenantsRepository tenantsRepository;
   private final UsersRepository usersRepository;
 
+  /**
+   * Registers a successful notification delivery log with status {@link NotificationLogsStatus#SENT}.
+   *
+   * @param template notification template used for delivery
+   * @param to recipient address or identifier
+   */
   public void registerLog(NotificationTemplates template, String to) {
-    Objects.requireNonNull(template, "Notification template is required to register log");
-    final NotificationLogs log = this.buildNotificationLogsBuilder(template, to, NotificationLogsStatus.SENT)
-      .build();
-
-    this.notificationLogsRepository.save(log);
+    this.registerLog(template, to, NotificationLogsStatus.SENT, null);
   }
 
+  /**
+   * Registers a failed notification delivery log with status {@link NotificationLogsStatus#FAILED}.
+   *
+   * @param template notification template used for delivery
+   * @param to recipient address or identifier
+   * @param errorMessage failure reason returned by the delivery provider
+   */
   public void registerLog(NotificationTemplates template, String to, String errorMessage) {
-    Objects.requireNonNull(template, "Notification template is required to register failed log");
+    this.registerLog(template, to, NotificationLogsStatus.FAILED, errorMessage);
+  }
+
+  /**
+   * Registers a notification delivery log with an explicit {@link NotificationLogsStatus}.
+   *
+   * @param template notification template used for delivery
+   * @param to recipient address or identifier
+   * @param status resulting delivery status
+   * @param errorMessage optional error message when {@code status} represents a failure
+   */
+  public void registerLog(NotificationTemplates template, String to, NotificationLogsStatus status,
+    String errorMessage) {
+    Objects.requireNonNull(template, "Notification template is required to register log");
+    Objects.requireNonNull(status, "Notification status is required to register log");
     final NotificationLogs notificationLogs = this
-      .buildNotificationLogsBuilder(template, to, NotificationLogsStatus.FAILED)
+      .buildNotificationLogsBuilder(template, to, status)
       .errorMessage(errorMessage)
       .build();
 

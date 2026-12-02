@@ -212,40 +212,6 @@ class CachedSlotsRepositoryAdapterTest {
   }
 
   @Test
-  @DisplayName("Should delete by ID and evict slot summary cache")
-  void shouldDeleteAndEvictSlotSummary() {
-    final UUID slotId = UUID.randomUUID();
-    final UUID parkingId = UUID.randomUUID();
-    final Slots existing = Slots.builder()
-      .id(slotId)
-      .parking(ParkingLotsReference.builder().id(parkingId).build())
-      .build();
-
-    when(delegate.findById(slotId)).thenReturn(Optional.of(existing));
-    when(cacheManager.getCache(CacheNames.SLOT_SUMMARY.getCacheName())).thenReturn(cache);
-    when(keyGenerator.buildKey(parkingId)).thenReturn("tenant:T1:" + parkingId);
-
-    cachedAdapter.deleteById(slotId);
-
-    verify(delegate).deleteById(slotId);
-    verify(cache).evict("tenant:T1:" + parkingId);
-  }
-
-  @Test
-  @DisplayName("Should delete by ID without parking and skip eviction")
-  void shouldDeleteWithoutParking() {
-    final UUID slotId = UUID.randomUUID();
-    final Slots existing = Slots.builder().id(slotId).build();
-
-    when(delegate.findById(slotId)).thenReturn(Optional.of(existing));
-
-    cachedAdapter.deleteById(slotId);
-
-    verify(delegate).deleteById(slotId);
-    verifyNoInteractions(cacheManager);
-  }
-
-  @Test
   @DisplayName("Should soft delete by parking lot ID")
   void shouldSoftDelete() {
     final UUID parkingLotId = UUID.randomUUID();

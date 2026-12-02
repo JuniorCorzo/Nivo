@@ -84,7 +84,7 @@ class CheckinVehicleUseCaseTest {
         .thenAnswer(invocation -> invocation.getArgument(0));
       when(tenantsRepository.getReferenceById(tenantId)).thenReturn(mockTenant);
       when(ratesRepository.getReferenceById(rateId)).thenReturn(mockRate);
-      when(usersRepository.findByEmail(email)).thenReturn(Optional.of(mockUser));
+      when(usersRepository.findByEmailAndTenantId(email, tenantId)).thenReturn(Optional.of(mockUser));
 
       when(parkingTicketsRepository.save(any(ParkingTickets.class)))
         .thenAnswer(invocation -> invocation.getArgument(0));

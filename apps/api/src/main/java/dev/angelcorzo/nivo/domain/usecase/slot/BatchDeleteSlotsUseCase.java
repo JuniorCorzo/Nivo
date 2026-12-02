@@ -1,6 +1,8 @@
 package dev.angelcorzo.nivo.domain.usecase.slot;
 
 import dev.angelcorzo.nivo.domain.model.authentication.gateway.AuthenticationContextGateway;
+import dev.angelcorzo.nivo.domain.model.commons.exceptions.ErrorMessagesModel;
+import dev.angelcorzo.nivo.domain.model.commons.exceptions.InvalidDomainException;
 import dev.angelcorzo.nivo.domain.model.slots.gateways.SlotsRepository;
 import java.util.List;
 import java.util.UUID;
@@ -12,20 +14,15 @@ public class BatchDeleteSlotsUseCase {
   private final AuthenticationContextGateway authenticationContext;
 
   public void execute(List<UUID> slotIds) {
-    final UUID currentTenantId = this.authenticationContext != null
-      ? this.authenticationContext.getCurrentTenantId()
-      : null;
-    this.execute(slotIds, currentTenantId);
-  }
-
-  public void execute(List<UUID> slotIds, UUID tenantId) {
     if (slotIds == null || slotIds.isEmpty()) {
       return;
     }
-    if (tenantId != null) {
-      this.slotRepository.batchDelete(slotIds, tenantId);
-    } else {
-      this.slotRepository.batchDelete(slotIds);
+    final UUID tenantId = this.authenticationContext != null
+      ? this.authenticationContext.getCurrentTenantId()
+      : null;
+    if (tenantId == null) {
+      throw new InvalidDomainException(ErrorMessagesModel.TENANT_CONTEXT_REQUIRED.format());
     }
+    this.slotRepository.batchDelete(slotIds, tenantId);
   }
 }

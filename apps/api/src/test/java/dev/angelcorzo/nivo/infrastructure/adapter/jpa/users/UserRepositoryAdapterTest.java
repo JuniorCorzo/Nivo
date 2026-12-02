@@ -295,4 +295,16 @@ class UserRepositoryAdapterTest extends AbstractPostgresIntegrationTest {
     Optional<Users> notFound = adapter.findById(user.getId());
     assertThat(notFound).isEmpty();
   }
+
+  @Test
+  @DisplayName("Should find user by email strictly scoped to tenant")
+  void shouldFindByEmailAndTenantId() {
+    createPersistedUser("Alpha User", "scoped@alpha.com", Roles.DRIVER, tenantA);
+    createPersistedUser("Global User", "global@nivo.com", Roles.DRIVER, null);
+    entityManager.clear();
+
+    assertThat(adapter.findByEmailAndTenantId("scoped@alpha.com", tenantA.getId())).isPresent();
+    assertThat(adapter.findByEmailAndTenantId("scoped@alpha.com", tenantB.getId())).isEmpty();
+    assertThat(adapter.findByEmailAndTenantId("global@nivo.com", tenantB.getId())).isEmpty();
+  }
 }

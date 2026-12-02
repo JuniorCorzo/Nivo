@@ -1,6 +1,7 @@
 package dev.angelcorzo.nivo.infrastructure.security.ratelimit;
 
 import dev.angelcorzo.nivo.infrastructure.adapter.metrics.BackendOperationsMetricsManager;
+import java.util.regex.Pattern;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -18,6 +19,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)
 @RequiredArgsConstructor
 public class PublicApiRateLimitFilter extends OncePerRequestFilter {
+  private static final Pattern IP_PATTERN = Pattern.compile("^[0-9a-fA-F:.]+$");
 
   private final TokenBucketRateLimiter rateLimiter;
   private final BackendOperationsMetricsManager metricsManager;
@@ -62,8 +64,6 @@ public class PublicApiRateLimitFilter extends OncePerRequestFilter {
   private boolean isPublicApi(final String uri) {
     return uri.contains("/public/parkings/") || uri.startsWith("/public/") || uri.contains("/api/v1/public/");
   }
-
-  private static final java.util.regex.Pattern IP_PATTERN = java.util.regex.Pattern.compile("^[0-9a-fA-F:.]+$");
 
   private String resolveClientIp(final HttpServletRequest request) {
     final String cfConnectingIp = request.getHeader("CF-Connecting-IP");

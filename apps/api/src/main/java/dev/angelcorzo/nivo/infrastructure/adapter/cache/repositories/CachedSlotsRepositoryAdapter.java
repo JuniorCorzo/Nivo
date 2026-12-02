@@ -66,15 +66,6 @@ public class CachedSlotsRepositoryAdapter implements SlotsRepository {
   }
 
   @Override
-  public void deleteById(final UUID id) {
-    final Optional<Slots> existing = this.delegate.findById(id);
-    this.delegate.deleteById(id);
-    if (existing.isPresent() && existing.get().getParking() != null) {
-      evictSlotSummary(existing.get().getParking().id());
-    }
-  }
-
-  @Override
   @CacheEvict(value = CacheNames.SLOT_SUMMARY_KEY, keyGenerator = "cacheKeyGenerator")
   public int softDeleteByParkingLotsId(final UUID parkingLotsId) {
     return this.delegate.softDeleteByParkingLotsId(parkingLotsId);
