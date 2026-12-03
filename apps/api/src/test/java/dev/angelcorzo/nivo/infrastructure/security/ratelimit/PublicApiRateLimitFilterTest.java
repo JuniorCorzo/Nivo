@@ -126,4 +126,39 @@ class PublicApiRateLimitFilterTest {
     verify(metricsManager).recordPublicAvailabilityRateLimited();
     verify(filterChain, never()).doFilter(request, response);
   }
+
+  @Test
+  @DisplayName("Should ignore CF-Connecting-IP when remoteAddr is not a trusted proxy")
+  void shouldIgnoreCfConnectingIpFromUntrustedRemoteAddr() throws Exception {
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/public/parkings/1/availability");
+    request.setRemoteAddr("203.0.113.50");
+    request.addHeader("CF-Connecting-IP", "198.51.100.1");
+    MockHttpServletResponse response = new MockHttpServletResponse();
+
+    when(rateLimiter.tryConsume("203.0.113.50")).thenReturn(true);
+    when(rateLimiter.getRemainingTokens("203.0.113.50")).thenReturn(59L);
+
+    filter.doFilterInternal(request, response, filterChain);
+
+    verify(rateLimiter).tryConsume("203.0.113.50");
+    verify(rateLimiter, never()).tryConsume("198.51.100.1");
+    verify(filterChain).doFilter(request, response);
+  }
+
+  @Test
+  @DisplayName("Should trust CF-Connecting-IP when remoteAddr is a private proxy")
+  void shouldTrustCfConnectingIpFromPrivateProxyRemoteAddr() throws Exception {
+    MockHttpServletRequest request = new MockHttpServletRequest("GET", "/public/parkings/1/availability");
+    request.setRemoteAddr("10.0.0.2");
+    request.addHeader("CF-Connecting-IP", "198.51.100.1");
+    MockHttpServletResponse response = new MockHttpServletResponse();
+
+    when(rateLimiter.tryConsume("198.51.100.1")).thenReturn(true);
+    when(rateLimiter.getRemainingTokens("198.51.100.1")).thenReturn(59L);
+
+    filter.doFilterInternal(request, response, filterChain);
+
+    verify(rateLimiter).tryConsume("198.51.100.1");
+    verify(filterChain).doFilter(request, response);
+  }
 }

@@ -69,6 +69,9 @@ public class TokenBucketRateLimiter {
         if (this.buckets.size() >= this.maxBuckets) {
           evictIdleFullBuckets(now);
           if (this.buckets.size() >= this.maxBuckets) {
+            evictOldestNonExhaustedBucket(now);
+          }
+          if (this.buckets.size() >= this.maxBuckets) {
             return false;
           }
         }
@@ -99,6 +102,24 @@ public class TokenBucketRateLimiter {
       if (entry.getValue().isIdleAndFull(now, IDLE_EVICTION_MS)) {
         it.remove();
       }
+    }
+  }
+
+  private void evictOldestNonExhaustedBucket(final long now) {
+    String oldestKey = null;
+    long oldestAccess = Long.MAX_VALUE;
+    for (final Map.Entry<String, Bucket> entry : this.buckets.entrySet()) {
+      final Bucket candidate = entry.getValue();
+      if (!candidate.isExhausted(now)) {
+        final long access = candidate.getLastAccessTime();
+        if (access < oldestAccess) {
+          oldestAccess = access;
+          oldestKey = entry.getKey();
+        }
+      }
+    }
+    if (oldestKey != null) {
+      this.buckets.remove(oldestKey);
     }
   }
 
@@ -145,6 +166,15 @@ public class TokenBucketRateLimiter {
     synchronized boolean isIdleAndFull(final long now, final long idleMs) {
       refill(now);
       return (now - lastAccessTime) >= idleMs && tokens >= capacity;
+    }
+
+    synchronized boolean isExhausted(final long now) {
+      refill(now);
+      return tokens < 1.0;
+    }
+
+    synchronized long getLastAccessTime() {
+      return lastAccessTime;
     }
 
     private void refill(final long now) {

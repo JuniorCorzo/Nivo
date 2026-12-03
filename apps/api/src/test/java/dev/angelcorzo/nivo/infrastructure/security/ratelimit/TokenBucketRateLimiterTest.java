@@ -50,8 +50,8 @@ class TokenBucketRateLimiterTest {
     assertThat(limiter.tryConsume("attacker-1")).isFalse();
 
     assertThat(limiter.tryConsume("other-ip")).isTrue();
-    // Cache is now at maxBuckets=2; new distinct key must be rejected instead of evicting attacker-1
-    assertThat(limiter.tryConsume("churn-ip")).isFalse();
+    // other-ip is non-exhausted, so churn-ip evicts other-ip while attacker-1 (exhausted) remains throttled
+    assertThat(limiter.tryConsume("churn-ip")).isTrue();
     assertThat(limiter.tryConsume("attacker-1")).isFalse();
   }
 
@@ -122,12 +122,27 @@ class TokenBucketRateLimiterTest {
     assertThat(limiter.tryConsume("attacker-1")).isTrue();
     assertThat(limiter.tryConsume("attacker-1")).isTrue();
     assertThat(limiter.tryConsume("attacker-1")).isFalse();
-    assertThat(limiter.tryConsume("other-ip")).isTrue();
+    assertThat(limiter.tryConsume("attacker-2")).isTrue();
+    assertThat(limiter.tryConsume("attacker-2")).isTrue();
 
     assertThat(limiter.tryConsume("churn-ip")).isFalse();
     assertThat(limiter.getRemainingTokens("churn-ip")).isZero();
     assertThat(limiter.getSecondsUntilRefill("churn-ip")).isGreaterThan(0);
     assertThat(limiter.tryConsume("attacker-1")).isFalse();
+  }
+
+  @Test
+  @DisplayName("Token Bucket: admite cliente nuevo desalojando el bucket no agotado más antiguo")
+  void shouldAdmitNewClientWhenTableIsFullOfNonExhaustedBuckets() {
+    final AtomicLong nowMs = new AtomicLong(1_000_000L);
+    final TokenBucketRateLimiter limiter = new TokenBucketRateLimiter(60, 60, 2, nowMs::get);
+
+    assertThat(limiter.tryConsume("churn-1")).isTrue();
+    nowMs.addAndGet(1_000L);
+    assertThat(limiter.tryConsume("churn-2")).isTrue();
+    nowMs.addAndGet(10_000L);
+
+    assertThat(limiter.tryConsume("legit-client")).isTrue();
   }
 
   @Test
@@ -137,6 +152,8 @@ class TokenBucketRateLimiterTest {
     final TokenBucketRateLimiter limiter = new TokenBucketRateLimiter(2, 60, 2, nowMs::get);
 
     assertThat(limiter.tryConsume("ip-1")).isTrue();
+    assertThat(limiter.tryConsume("ip-1")).isTrue();
+    assertThat(limiter.tryConsume("ip-2")).isTrue();
     assertThat(limiter.tryConsume("ip-2")).isTrue();
     assertThat(limiter.tryConsume("ip-3")).isFalse();
 

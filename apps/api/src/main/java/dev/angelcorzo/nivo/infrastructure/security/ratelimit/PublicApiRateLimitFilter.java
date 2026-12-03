@@ -1,6 +1,8 @@
 package dev.angelcorzo.nivo.infrastructure.security.ratelimit;
 
 import dev.angelcorzo.nivo.infrastructure.adapter.metrics.BackendOperationsMetricsManager;
+import java.net.InetAddress;
+import java.net.UnknownHostException;
 import java.util.regex.Pattern;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -66,14 +68,28 @@ public class PublicApiRateLimitFilter extends OncePerRequestFilter {
   }
 
   private String resolveClientIp(final HttpServletRequest request) {
-    final String cfConnectingIp = request.getHeader("CF-Connecting-IP");
-    if (cfConnectingIp != null && !cfConnectingIp.isBlank()) {
-      final String trimmed = cfConnectingIp.trim();
-      if (trimmed.length() <= 45 && IP_PATTERN.matcher(trimmed).matches()) {
-        return trimmed;
+    final String remoteAddr = request.getRemoteAddr();
+    if (isTrustedProxy(remoteAddr)) {
+      final String cfConnectingIp = request.getHeader("CF-Connecting-IP");
+      if (cfConnectingIp != null && !cfConnectingIp.isBlank()) {
+        final String trimmed = cfConnectingIp.trim();
+        if (trimmed.length() <= 45 && IP_PATTERN.matcher(trimmed).matches()) {
+          return trimmed;
+        }
       }
     }
-    final String remoteAddr = request.getRemoteAddr();
     return remoteAddr != null && !remoteAddr.isBlank() ? remoteAddr : "unknown";
+  }
+
+  private boolean isTrustedProxy(final String remoteAddr) {
+    if (remoteAddr == null || remoteAddr.isBlank() || !IP_PATTERN.matcher(remoteAddr).matches()) {
+      return false;
+    }
+    try {
+      final InetAddress addr = InetAddress.getByName(remoteAddr);
+      return addr.isLoopbackAddress() || addr.isSiteLocalAddress() || addr.isLinkLocalAddress();
+    } catch (UnknownHostException e) {
+      return false;
+    }
   }
 }
