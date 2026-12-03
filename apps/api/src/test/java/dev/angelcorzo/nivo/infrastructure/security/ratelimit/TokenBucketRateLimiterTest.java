@@ -7,6 +7,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -84,5 +85,64 @@ class TokenBucketRateLimiterTest {
     executor.shutdown();
     assertThat(executor.awaitTermination(5, TimeUnit.SECONDS)).isTrue();
     assertThat(successfulConsumes.get()).isEqualTo(threadCount * requestsPerThread);
+  }
+
+  @Test
+  @DisplayName("Token Bucket: bucket activo/agotado no se resetea tras 2+ minutos de tráfico continuo")
+  void shouldNotResetActiveExhaustedBucketAfterTwoMinutes() {
+    final AtomicLong nowMs = new AtomicLong(1_000_000L);
+    final TokenBucketRateLimiter limiter = new TokenBucketRateLimiter(60, 60, 100, nowMs::get);
+    final String attackerIp = "203.0.113.10";
+
+    for (int i = 0; i < 60; i++) {
+      assertThat(limiter.tryConsume(attackerIp)).isTrue();
+    }
+    assertThat(limiter.tryConsume(attackerIp)).isFalse();
+
+    // Advance 150 seconds in 30s steps while continuously hitting the endpoint
+    for (int step = 0; step < 5; step++) {
+      nowMs.addAndGet(30_000L);
+      // At 60 tokens/min, 30s refills 30 tokens, never a fresh 60-token burst
+      int allowedInStep = 0;
+      for (int req = 0; req < 60; req++) {
+        if (limiter.tryConsume(attackerIp)) {
+          allowedInStep++;
+        }
+      }
+      assertThat(allowedInStep).isEqualTo(30);
+    }
+  }
+
+  @Test
+  @DisplayName("Token Bucket: métodos de lectura no evictan buckets agotados ni insertan nuevas claves")
+  void shouldNotBypassCapOrEvictOnReadMethods() {
+    final AtomicLong nowMs = new AtomicLong(1_000_000L);
+    final TokenBucketRateLimiter limiter = new TokenBucketRateLimiter(2, 2, 2, nowMs::get);
+
+    assertThat(limiter.tryConsume("attacker-1")).isTrue();
+    assertThat(limiter.tryConsume("attacker-1")).isTrue();
+    assertThat(limiter.tryConsume("attacker-1")).isFalse();
+    assertThat(limiter.tryConsume("other-ip")).isTrue();
+
+    assertThat(limiter.tryConsume("churn-ip")).isFalse();
+    assertThat(limiter.getRemainingTokens("churn-ip")).isZero();
+    assertThat(limiter.getSecondsUntilRefill("churn-ip")).isGreaterThan(0);
+    assertThat(limiter.tryConsume("attacker-1")).isFalse();
+  }
+
+  @Test
+  @DisplayName("Token Bucket: buckets inactivos y recargados por completo sí se reclaman")
+  void shouldReclaimIdleFullBucketsWhenAtCapacity() {
+    final AtomicLong nowMs = new AtomicLong(1_000_000L);
+    final TokenBucketRateLimiter limiter = new TokenBucketRateLimiter(2, 60, 2, nowMs::get);
+
+    assertThat(limiter.tryConsume("ip-1")).isTrue();
+    assertThat(limiter.tryConsume("ip-2")).isTrue();
+    assertThat(limiter.tryConsume("ip-3")).isFalse();
+
+    // Advance 5 minutes with no traffic -> buckets refill to full capacity and become idle
+    nowMs.addAndGet(TimeUnit.MINUTES.toMillis(5));
+
+    assertThat(limiter.tryConsume("ip-3")).isTrue();
   }
 }

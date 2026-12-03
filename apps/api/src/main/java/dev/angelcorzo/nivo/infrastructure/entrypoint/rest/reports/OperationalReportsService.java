@@ -97,8 +97,16 @@ public class OperationalReportsService {
     if (val == null) {
       return "";
     }
-    final String str = val.toString().replace("\"", "\"\"");
-    if (str.contains(",") || str.contains("\n") || str.contains("\"")) {
+    String raw = val.toString();
+    if (!raw.isEmpty()) {
+      final char first = raw.charAt(0);
+      if (first == '=' || first == '+' || first == '-' || first == '@' || first == '\t' || first == '\r'
+        || first == '\n') {
+        raw = "'" + raw;
+      }
+    }
+    final String str = raw.replace("\"", "\"\"");
+    if (str.contains(",") || str.contains("\n") || str.contains("\r") || str.contains("\"")) {
       return "\"" + str + "\"";
     }
     return str;
