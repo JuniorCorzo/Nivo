@@ -1,7 +1,14 @@
 package dev.angelcorzo.nivo.infrastructure.security.ratelimit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -10,6 +17,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.QueryTimeoutException;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.RedisScript;
 
 class TokenBucketRateLimiterTest {
 
@@ -39,20 +49,6 @@ class TokenBucketRateLimiterTest {
     }
     assertThat(limiter.tryConsume(ip1)).isFalse();
     assertThat(limiter.tryConsume(ip2)).isTrue();
-  }
-
-  @Test
-  @DisplayName("Token Bucket: saturación de claves no evicta ni reinicia buckets agotados")
-  void shouldNotResetExhaustedBucketWhenCacheIsFull() {
-    final TokenBucketRateLimiter limiter = new TokenBucketRateLimiter(2, 2, 2);
-    assertThat(limiter.tryConsume("attacker-1")).isTrue();
-    assertThat(limiter.tryConsume("attacker-1")).isTrue();
-    assertThat(limiter.tryConsume("attacker-1")).isFalse();
-
-    assertThat(limiter.tryConsume("other-ip")).isTrue();
-    // other-ip is non-exhausted, so churn-ip evicts other-ip while attacker-1 (exhausted) remains throttled
-    assertThat(limiter.tryConsume("churn-ip")).isTrue();
-    assertThat(limiter.tryConsume("attacker-1")).isFalse();
   }
 
   @Test
@@ -91,7 +87,7 @@ class TokenBucketRateLimiterTest {
   @DisplayName("Token Bucket: bucket activo/agotado no se resetea tras 2+ minutos de tráfico continuo")
   void shouldNotResetActiveExhaustedBucketAfterTwoMinutes() {
     final AtomicLong nowMs = new AtomicLong(1_000_000L);
-    final TokenBucketRateLimiter limiter = new TokenBucketRateLimiter(60, 60, 100, nowMs::get);
+    final TokenBucketRateLimiter limiter = new TokenBucketRateLimiter(60, 60, 16_384, null, nowMs::get);
     final String attackerIp = "203.0.113.10";
 
     for (int i = 0; i < 60; i++) {
@@ -99,10 +95,8 @@ class TokenBucketRateLimiterTest {
     }
     assertThat(limiter.tryConsume(attackerIp)).isFalse();
 
-    // Advance 150 seconds in 30s steps while continuously hitting the endpoint
     for (int step = 0; step < 5; step++) {
       nowMs.addAndGet(30_000L);
-      // At 60 tokens/min, 30s refills 30 tokens, never a fresh 60-token burst
       int allowedInStep = 0;
       for (int req = 0; req < 60; req++) {
         if (limiter.tryConsume(attackerIp)) {
@@ -114,52 +108,60 @@ class TokenBucketRateLimiterTest {
   }
 
   @Test
-  @DisplayName("Token Bucket: métodos de lectura no evictan buckets agotados ni insertan nuevas claves")
-  void shouldNotBypassCapOrEvictOnReadMethods() {
-    final AtomicLong nowMs = new AtomicLong(1_000_000L);
-    final TokenBucketRateLimiter limiter = new TokenBucketRateLimiter(2, 2, 2, nowMs::get);
+  @DisplayName("Token Bucket: ejecuta script Lua atómico en Redis para consumir e inspeccionar")
+  @SuppressWarnings("unchecked")
+  void shouldExecuteAtomicLuaScriptInRedis() {
+    final StringRedisTemplate redisTemplate = mock(StringRedisTemplate.class);
+    final TokenBucketRateLimiter limiter = new TokenBucketRateLimiter(60, 60, 16_384, redisTemplate,
+      System::currentTimeMillis);
 
-    assertThat(limiter.tryConsume("attacker-1")).isTrue();
-    assertThat(limiter.tryConsume("attacker-1")).isTrue();
-    assertThat(limiter.tryConsume("attacker-1")).isFalse();
-    assertThat(limiter.tryConsume("attacker-2")).isTrue();
-    assertThat(limiter.tryConsume("attacker-2")).isTrue();
+    when(redisTemplate.execute(any(RedisScript.class), eq(List.of("ratelimit:public:203.0.113.10")), anyString(),
+      anyString(), eq("1"), anyString())).thenReturn(List.of(1L, 59L, 0L)).thenReturn(List.of(0L, 0L, 12L));
+    when(redisTemplate.execute(any(RedisScript.class), eq(List.of("ratelimit:public:203.0.113.10")), anyString(),
+      anyString(), eq("0"), anyString())).thenReturn(List.of(0L, 0L, 12L));
 
-    assertThat(limiter.tryConsume("churn-ip")).isFalse();
-    assertThat(limiter.getRemainingTokens("churn-ip")).isZero();
-    assertThat(limiter.getSecondsUntilRefill("churn-ip")).isGreaterThan(0);
-    assertThat(limiter.tryConsume("attacker-1")).isFalse();
+    assertThat(limiter.tryConsume("203.0.113.10")).isTrue();
+    assertThat(limiter.tryConsume("203.0.113.10")).isFalse();
+    assertThat(limiter.getRemainingTokens("203.0.113.10")).isEqualTo(0L);
+    assertThat(limiter.getSecondsUntilRefill("203.0.113.10")).isEqualTo(12L);
+
+    verify(redisTemplate, org.mockito.Mockito.times(4)).execute(any(RedisScript.class),
+      eq(List.of("ratelimit:public:203.0.113.10")), anyString(), anyString(), anyString(), anyString());
   }
 
   @Test
-  @DisplayName("Token Bucket: admite cliente nuevo desalojando el bucket no agotado más antiguo")
-  void shouldAdmitNewClientWhenTableIsFullOfNonExhaustedBuckets() {
-    final AtomicLong nowMs = new AtomicLong(1_000_000L);
-    final TokenBucketRateLimiter limiter = new TokenBucketRateLimiter(60, 60, 2, nowMs::get);
+  @DisplayName("Token Bucket: hace fallback a slots fijos en memoria cuando Redis falla")
+  @SuppressWarnings("unchecked")
+  void shouldFallbackToFixedSlotsWhenRedisFails() {
+    final StringRedisTemplate redisTemplate = mock(StringRedisTemplate.class);
+    when(redisTemplate.execute(any(RedisScript.class), any(), anyString(), anyString(), anyString(), anyString()))
+      .thenThrow(new QueryTimeoutException("Redis timeout"));
 
-    assertThat(limiter.tryConsume("churn-1")).isTrue();
-    nowMs.addAndGet(1_000L);
-    assertThat(limiter.tryConsume("churn-2")).isTrue();
-    nowMs.addAndGet(10_000L);
+    final TokenBucketRateLimiter limiter = new TokenBucketRateLimiter(2, 2, 16_384, redisTemplate,
+      System::currentTimeMillis);
 
-    assertThat(limiter.tryConsume("legit-client")).isTrue();
+    assertThat(limiter.tryConsume("203.0.113.99")).isTrue();
+    assertThat(limiter.tryConsume("203.0.113.99")).isTrue();
+    assertThat(limiter.tryConsume("203.0.113.99")).isFalse();
   }
 
   @Test
-  @DisplayName("Token Bucket: buckets inactivos y recargados por completo sí se reclaman")
-  void shouldReclaimIdleFullBucketsWhenAtCapacity() {
+  @DisplayName("Token Bucket: key churn no evicta buckets agotados ni bloquea clientes legítimos")
+  void shouldNotEvictExhaustedBucketOrCauseGlobalDosUnderKeyChurn() {
     final AtomicLong nowMs = new AtomicLong(1_000_000L);
-    final TokenBucketRateLimiter limiter = new TokenBucketRateLimiter(2, 60, 2, nowMs::get);
+    final TokenBucketRateLimiter limiter = new TokenBucketRateLimiter(60, 60, 16_384, null, nowMs::get);
+    final String attackerIp = "203.0.113.200";
 
-    assertThat(limiter.tryConsume("ip-1")).isTrue();
-    assertThat(limiter.tryConsume("ip-1")).isTrue();
-    assertThat(limiter.tryConsume("ip-2")).isTrue();
-    assertThat(limiter.tryConsume("ip-2")).isTrue();
-    assertThat(limiter.tryConsume("ip-3")).isFalse();
+    for (int i = 0; i < 60; i++) {
+      assertThat(limiter.tryConsume(attackerIp)).isTrue();
+    }
+    assertThat(limiter.tryConsume(attackerIp)).isFalse();
 
-    // Advance 5 minutes with no traffic -> buckets refill to full capacity and become idle
-    nowMs.addAndGet(TimeUnit.MINUTES.toMillis(5));
+    for (int i = 0; i < 500; i++) {
+      limiter.tryConsume("198.51.100." + i);
+    }
 
-    assertThat(limiter.tryConsume("ip-3")).isTrue();
+    assertThat(limiter.tryConsume(attackerIp)).isFalse();
+    assertThat(limiter.tryConsume("192.0.2.50")).isTrue();
   }
 }
