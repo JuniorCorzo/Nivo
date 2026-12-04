@@ -112,6 +112,12 @@ nivo:
       parking-lots-list: ${CACHE_TTL_PARKING_LOTS_LIST:24h}
       special-policies: ${CACHE_TTL_SPECIAL_POLICIES:168h}
       public-availability: ${CACHE_TTL_PUBLIC_AVAILABILITY:60s}
+  ratelimit:
+    redis-enabled: ${RATELIMIT_REDIS_ENABLED:true}
+    trusted-proxies: "${RATELIMIT_TRUSTED_PROXIES:}"
+    circuit-breaker:
+      failure-threshold: ${RATELIMIT_CB_FAILURE_THRESHOLD:3}
+      open-duration-ms: ${RATELIMIT_CB_OPEN_DURATION_MS:30000}
   notification:
     email:
       provider: "${NIVO_EMAIL_PROVIDER:BREVO}"
