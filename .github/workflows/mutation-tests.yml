@@ -30,12 +30,16 @@ jobs:
         with:
           distribution: "temurin"
           java-version: "25"
-          cache: "gradle"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d # v4
 
       - name: Grant execute permission for gradlew
         run: chmod +x apps/api/gradlew
 
       - name: Run Domain Mutation Tests
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.internal.http.connectionTimeout=60000 -Dorg.gradle.internal.http.socketTimeout=60000"
         run: ./apps/api/gradlew -p apps/api pitest --no-daemon
 
       - name: Upload Mutation Test Reports

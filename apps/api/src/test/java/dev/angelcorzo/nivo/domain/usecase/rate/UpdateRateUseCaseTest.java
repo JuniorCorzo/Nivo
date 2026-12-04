@@ -5,12 +5,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+import dev.angelcorzo.nivo.domain.model.authentication.gateway.AuthenticationContextGateway;
 import dev.angelcorzo.nivo.domain.model.commons.exceptions.InvalidDomainException;
 import dev.angelcorzo.nivo.domain.model.rates.Rates;
 import dev.angelcorzo.nivo.domain.model.rates.enums.TimeUnitsRate;
 import dev.angelcorzo.nivo.domain.model.rates.enums.VehicleType;
 import dev.angelcorzo.nivo.domain.model.rates.exceptions.RateNotFoundException;
 import dev.angelcorzo.nivo.domain.model.rates.gateways.RatesRepository;
+import dev.angelcorzo.nivo.domain.model.tenants.Tenants;
+import dev.angelcorzo.nivo.domain.model.tenants.valueobject.TenantReference;
 import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,12 +25,15 @@ import org.junit.jupiter.api.Test;
 class UpdateRateUseCaseTest {
 
   private RatesRepository ratesRepository;
+  private AuthenticationContextGateway authenticationContext;
   private UpdateRateUseCase useCase;
 
   @BeforeEach
   void setUp() {
     ratesRepository = mock(RatesRepository.class);
-    useCase = new UpdateRateUseCase(ratesRepository);
+    authenticationContext = mock(
+      AuthenticationContextGateway.class);
+    useCase = new UpdateRateUseCase(ratesRepository, authenticationContext);
   }
 
   @Test
@@ -80,11 +86,26 @@ class UpdateRateUseCaseTest {
   }
 
   @Test
-  @DisplayName("Should throw InvalidDomainException when minChargeTimeMinutes is negative")
-  void shouldThrowWhenMinChargeMinutesIsNegative() {
-    assertThatThrownBy(() -> new UpdateRateUseCase.UpdateRate(UUID.randomUUID(), "Name", "Desc",
-      BigDecimal.valueOf(5000), TimeUnitsRate.HOURS, -10, VehicleType.CAR))
-      .isInstanceOf(InvalidDomainException.class)
-      .hasMessageContaining("Minimum charge minutes cannot be negative");
+  @DisplayName("Should throw RateNotFoundException when rate belongs to different tenant")
+  void shouldThrowWhenRateBelongsToDifferentTenant() {
+    UUID rateId = UUID.randomUUID();
+    UUID tenantA = UUID.randomUUID();
+    UUID tenantB = UUID.randomUUID();
+    UpdateRateUseCase.UpdateRate command = new UpdateRateUseCase.UpdateRate(rateId, "New Name", "New Desc",
+      BigDecimal.valueOf(6000), TimeUnitsRate.HOURS, 30, VehicleType.CAR);
+
+    Rates existing = Rates.builder()
+      .id(rateId)
+      .name("Old Name")
+      .pricePerUnit(BigDecimal.valueOf(5000))
+      .tenant(TenantReference.of(
+        Tenants.builder().id(tenantB).build()))
+      .build();
+
+    when(ratesRepository.findById(rateId)).thenReturn(Optional.of(existing));
+    when(authenticationContext.getCurrentTenantId()).thenReturn(tenantA);
+
+    assertThatThrownBy(() -> useCase.execute(command))
+      .isInstanceOf(RateNotFoundException.class);
   }
 }

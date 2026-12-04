@@ -1,10 +1,13 @@
 package dev.angelcorzo.nivo.domain.usecase.slot;
 
+import dev.angelcorzo.nivo.domain.model.parkinglots.ParkingLots;
 import dev.angelcorzo.nivo.domain.model.parkinglots.exceptions.ParkingNotExistsException;
 import dev.angelcorzo.nivo.domain.model.parkinglots.gateways.ParkingLotsRepository;
+import dev.angelcorzo.nivo.domain.model.slots.Slots;
 import dev.angelcorzo.nivo.domain.model.slots.enums.SlotType;
 import dev.angelcorzo.nivo.domain.model.slots.gateways.SlotsRepository;
 import dev.angelcorzo.nivo.domain.model.utils.StringUtils;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import lombok.Builder;
@@ -17,15 +20,20 @@ public class DeleteSlotGroupUseCase {
   private final ParkingLotsRepository parkingLotsRepository;
 
   public void execute(DeleteSlotGroupCommand command) {
-    if (!this.parkingLotsRepository.existsById(command.parkingId()))
-      throw new ParkingNotExistsException(command.parkingId());
+    final ParkingLots parkingLot = this.parkingLotsRepository.findById(command.parkingId())
+      .orElseThrow(() -> new ParkingNotExistsException(command.parkingId()));
 
-    this.slotsRepository.findAllByParkingLotsId(command.parkingId())
+    final List<UUID> slotIds = this.slotsRepository.findAllByParkingLotsId(command.parkingId())
       .stream()
       .filter(slot -> slot.getType() == command.slotType()
         && Objects.equals(StringUtils.normalize(slot.getPrefix()), StringUtils.normalize(command.prefix()))
         && Objects.equals(StringUtils.normalize(slot.getZone()), StringUtils.normalize(command.zone())))
-      .forEach(slot -> this.slotsRepository.deleteById(slot.getId()));
+      .map(Slots::getId)
+      .toList();
+
+    if (!slotIds.isEmpty()) {
+      this.slotsRepository.batchDelete(slotIds, parkingLot.getTenant().id());
+    }
   }
 
   @Builder

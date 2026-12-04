@@ -3,12 +3,15 @@ package dev.angelcorzo.nivo.domain.usecase.slot;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
+import dev.angelcorzo.nivo.domain.model.parkinglots.ParkingLots;
 import dev.angelcorzo.nivo.domain.model.parkinglots.exceptions.ParkingNotExistsException;
 import dev.angelcorzo.nivo.domain.model.parkinglots.gateways.ParkingLotsRepository;
 import dev.angelcorzo.nivo.domain.model.slots.Slots;
 import dev.angelcorzo.nivo.domain.model.slots.enums.SlotType;
 import dev.angelcorzo.nivo.domain.model.slots.gateways.SlotsRepository;
+import dev.angelcorzo.nivo.domain.model.tenants.valueobject.TenantReference;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -47,13 +50,18 @@ class DeleteSlotGroupUseCaseTest {
       .zone("Zone-2")
       .build();
 
-    when(parkingLotsRepository.existsById(parkingId)).thenReturn(true);
+    UUID tenantId = UUID.randomUUID();
+    ParkingLots parkingLot = ParkingLots.builder()
+      .id(parkingId)
+      .tenant(TenantReference.builder().id(tenantId).build())
+      .build();
+
+    when(parkingLotsRepository.findById(parkingId)).thenReturn(Optional.of(parkingLot));
     when(slotsRepository.findAllByParkingLotsId(parkingId)).thenReturn(List.of(matchingSlot, nonMatchingSlot));
 
     useCase.execute(command);
 
-    verify(slotsRepository).deleteById(slot1Id);
-    verify(slotsRepository, never()).deleteById(slot2Id);
+    verify(slotsRepository).batchDelete(List.of(slot1Id), tenantId);
   }
 
   @Test
@@ -63,7 +71,7 @@ class DeleteSlotGroupUseCaseTest {
     DeleteSlotGroupUseCase.DeleteSlotGroupCommand command = new DeleteSlotGroupUseCase.DeleteSlotGroupCommand(
       parkingId, SlotType.CAR, "A", "Zone-1");
 
-    when(parkingLotsRepository.existsById(parkingId)).thenReturn(false);
+    when(parkingLotsRepository.findById(parkingId)).thenReturn(Optional.empty());
 
     assertThatThrownBy(() -> useCase.execute(command)).isInstanceOf(ParkingNotExistsException.class);
   }

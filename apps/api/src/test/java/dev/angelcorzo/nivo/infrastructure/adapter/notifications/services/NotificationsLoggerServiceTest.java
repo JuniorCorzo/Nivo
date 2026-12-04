@@ -89,4 +89,13 @@ class NotificationsLoggerServiceTest {
     verify(notificationLogsRepository).save(argThat(log -> log.getStatus() == NotificationLogsStatus.FAILED
       && "Brevo error 500".equals(log.getErrorMessage())));
   }
+
+  @Test
+  @DisplayName("Should register log with explicit dynamic status")
+  void shouldRegisterLogWithExplicitStatus() {
+    service.registerLog(template, "recipient@test.com", NotificationLogsStatus.FAILED, "Timeout");
+
+    verify(notificationLogsRepository).save(argThat(log -> log.getStatus() == NotificationLogsStatus.FAILED
+      && "Timeout".equals(log.getErrorMessage())));
+  }
 }

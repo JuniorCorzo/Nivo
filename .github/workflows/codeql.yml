@@ -49,7 +49,10 @@ jobs:
         with:
           distribution: "temurin"
           java-version: "25"
-          cache: "gradle"
+
+      - name: Set up Gradle
+        if: matrix.language == 'java-kotlin'
+        uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d # v4
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@9418214df1f2c4b8128c770156c409013b07d6b9 # v3
@@ -59,6 +62,8 @@ jobs:
 
       - name: Build Java API
         if: matrix.language == 'java-kotlin'
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.internal.http.connectionTimeout=60000 -Dorg.gradle.internal.http.socketTimeout=60000"
         run: |
           chmod +x apps/api/gradlew
           ./apps/api/gradlew -p apps/api compileJava compileTestJava --no-daemon

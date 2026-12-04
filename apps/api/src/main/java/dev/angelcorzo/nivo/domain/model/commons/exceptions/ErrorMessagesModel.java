@@ -58,7 +58,11 @@ public enum ErrorMessagesModel {
   ACCOUNT_CREATION_DISABLED(
     "La creación de cuentas no está habilitada temporalmente"),
   RATE_IN_USE(
-    "La tarifa con ID %s no puede ser desactivada porque está en uso por tickets activos");
+    "La tarifa con ID %s no puede ser desactivada porque está en uso por tickets activos"),
+  TENANT_CONTEXT_REQUIRED(
+    "El contexto del tenant es obligatorio para realizar esta operación"),
+  REQUEST_BODY_REQUIRED(
+    "El cuerpo de la petición no puede ser nulo");
 
   private final String template;
 

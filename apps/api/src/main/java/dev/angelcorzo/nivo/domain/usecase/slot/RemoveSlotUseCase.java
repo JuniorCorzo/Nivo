@@ -5,6 +5,7 @@ import dev.angelcorzo.nivo.domain.model.parkinglots.gateways.ParkingLotsReposito
 import dev.angelcorzo.nivo.domain.model.slots.Slots;
 import dev.angelcorzo.nivo.domain.model.slots.excetions.SlotNotFoundException;
 import dev.angelcorzo.nivo.domain.model.slots.gateways.SlotsRepository;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
@@ -25,6 +26,6 @@ public class RemoveSlotUseCase {
       throw new SlotNotFoundException(id);
     }
 
-    this.slotsRepository.deleteById(id);
+    this.slotsRepository.batchDelete(List.of(id), tenantId);
   }
 }

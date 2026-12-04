@@ -49,6 +49,8 @@ public interface UserRepositoryData extends JpaRepository<UsersData, UUID> {
    */
   Optional<UsersData> findByEmail(String email);
 
+  Optional<UsersData> findByEmailAndTenantId(String email, UUID tenantId);
+
   /**
    * Finds a user by their ID and tenant ID, eagerly fetching the tenant.
    *
