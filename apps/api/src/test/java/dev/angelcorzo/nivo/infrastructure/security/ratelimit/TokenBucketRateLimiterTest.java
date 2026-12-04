@@ -207,6 +207,47 @@ class TokenBucketRateLimiterTest {
       limiter.consume("198.51.100." + i);
     }
 
-    assertThat(limiter.consume(attackerIp).allowed()).isFalse();
+    final RateLimitDecision attackerDecision = limiter.consume(attackerIp);
+    assertThat(attackerDecision.allowed()).isFalse();
+    assertThat(attackerDecision.backendUnavailable()).isFalse();
+
+    final RateLimitDecision newClientDecision = limiter.consume("198.51.100.99");
+    assertThat(newClientDecision.allowed()).isFalse();
+    assertThat(newClientDecision.backendUnavailable()).isTrue();
+  }
+
+  @Test
+  @DisplayName("Token Bucket: admisión concurrente en modo local respeta capacidad=1 por clave")
+  void shouldEnforceCapacityOneUnderConcurrentLocalAdmissions() throws InterruptedException {
+    final AtomicLong nowMs = new AtomicLong(1_000_000L);
+    final TokenBucketRateLimiter limiter = new TokenBucketRateLimiter(1, 1, 2, null, nowMs::get, 3, 30_000L);
+    final int threads = 16;
+    final ExecutorService executor = Executors.newFixedThreadPool(threads);
+    final CountDownLatch latch = new CountDownLatch(1);
+    final AtomicInteger allowedForTargetKey = new AtomicInteger(0);
+    final AtomicInteger allowedForSecondKey = new AtomicInteger(0);
+
+    for (int i = 0; i < threads; i++) {
+      final String key = i < 8 ? "203.0.113.50" : "203.0.113.51";
+      executor.submit(() -> {
+        try {
+          latch.await();
+          final RateLimitDecision decision = limiter.consume(key);
+          if ("203.0.113.50".equals(key) && decision.allowed()) {
+            allowedForTargetKey.incrementAndGet();
+          } else if ("203.0.113.51".equals(key) && decision.allowed()) {
+            allowedForSecondKey.incrementAndGet();
+          }
+        } catch (InterruptedException e) {
+          Thread.currentThread().interrupt();
+        }
+      });
+    }
+
+    latch.countDown();
+    executor.shutdown();
+    assertThat(executor.awaitTermination(5, TimeUnit.SECONDS)).isTrue();
+    assertThat(allowedForTargetKey.get()).isEqualTo(1);
+    assertThat(allowedForSecondKey.get()).isEqualTo(1);
   }
 }

@@ -9,7 +9,9 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
 import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -209,6 +211,28 @@ public class PublicApiRateLimitFilter extends OncePerRequestFilter {
       }
       final int mask = 0xFF << (8 - remainingBits);
       return (candidateBytes[fullBytes] & mask) == (this.networkBytes[fullBytes] & mask);
+    }
+
+    @Override
+    public boolean equals(final Object obj) {
+      if (this == obj) {
+        return true;
+      }
+      if (!(obj instanceof TrustedProxyMatcher other)) {
+        return false;
+      }
+      return this.prefixBits == other.prefixBits && Arrays.equals(this.networkBytes, other.networkBytes);
+    }
+
+    @Override
+    public int hashCode() {
+      return Objects.hash(Arrays.hashCode(this.networkBytes), this.prefixBits);
+    }
+
+    @Override
+    public String toString() {
+      return "TrustedProxyMatcher[networkBytes=" + Arrays.toString(this.networkBytes)
+        + ", prefixBits=" + this.prefixBits + "]";
     }
   }
 }

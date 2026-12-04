@@ -119,8 +119,10 @@ public class TokenBucketRateLimiter {
 
   public long getRemainingTokens(final String key) {
     if (this.redisTemplate == null) {
-      final Bucket bucket = this.localBuckets.get(key);
-      return bucket == null ? this.capacity : bucket.getAvailableTokens(this.clockMs.getAsLong());
+      synchronized (this.localBuckets) {
+        final Bucket bucket = this.localBuckets.get(key);
+        return bucket == null ? this.capacity : bucket.getAvailableTokens(this.clockMs.getAsLong());
+      }
     }
     if (isCircuitOpen(this.clockMs.getAsLong())) {
       return 0L;
@@ -132,8 +134,10 @@ public class TokenBucketRateLimiter {
   public long getSecondsUntilRefill(final String key) {
     final long now = this.clockMs.getAsLong();
     if (this.redisTemplate == null) {
-      final Bucket bucket = this.localBuckets.get(key);
-      return bucket == null ? 0L : bucket.getSecondsUntilRefill(now);
+      synchronized (this.localBuckets) {
+        final Bucket bucket = this.localBuckets.get(key);
+        return bucket == null ? 0L : bucket.getSecondsUntilRefill(now);
+      }
     }
     final long openUntil = this.circuitOpenUntilMs.get();
     if (openUntil > now) {
@@ -144,15 +148,17 @@ public class TokenBucketRateLimiter {
   }
 
   private RateLimitDecision consumeLocal(final String key) {
-    final long now = this.clockMs.getAsLong();
-    final Bucket bucket = getOrCreateLocalBucket(key, now);
-    if (bucket == null) {
-      return RateLimitDecision.rejected(1L);
+    synchronized (this.localBuckets) {
+      final long now = this.clockMs.getAsLong();
+      final Bucket bucket = getOrCreateLocalBucket(key, now);
+      if (bucket == null) {
+        return RateLimitDecision.unavailable(1L);
+      }
+      if (bucket.tryConsume(now)) {
+        return RateLimitDecision.allowed(bucket.getAvailableTokens(now));
+      }
+      return RateLimitDecision.rejected(bucket.getSecondsUntilRefill(now));
     }
-    if (bucket.tryConsume(now)) {
-      return RateLimitDecision.allowed(bucket.getAvailableTokens(now));
-    }
-    return RateLimitDecision.rejected(bucket.getSecondsUntilRefill(now));
   }
 
   private Bucket getOrCreateLocalBucket(final String key, final long now) {
@@ -166,9 +172,9 @@ public class TokenBucketRateLimiter {
     if (this.localBuckets.size() >= this.maxBuckets) {
       return null;
     }
-    return this.localBuckets.computeIfAbsent(
-      key,
-      k -> new Bucket(this.capacity, this.refillTokensPerMinute, now));
+    final Bucket created = new Bucket(this.capacity, this.refillTokensPerMinute, now);
+    this.localBuckets.put(key, created);
+    return created;
   }
 
   private RateLimitDecision consumeWithRedisCircuitBreaker(final String key) {
