@@ -1,6 +1,8 @@
+import { signal } from "@angular/core";
 import type { ComponentFixture } from "@angular/core/testing";
 import { TestBed } from "@angular/core/testing";
 import type { TicketSummary } from "@core/models/ticket.model";
+import { FeatureFlagService } from "@core/services/feature-flag.service";
 import { ParkingService } from "@core/services/parking-service";
 import { SlotService } from "@core/services/slot-service";
 import { TicketService } from "@core/services/ticket-service";
@@ -77,6 +79,13 @@ describe("CheckOutModalComponent", () => {
     await TestBed.configureTestingModule({
       imports: [CheckOutModalComponent],
       providers: [
+        {
+          provide: FeatureFlagService,
+          useValue: {
+            accountCreationEnabled: signal(false).asReadonly(),
+            paymentEnabled: signal(true).asReadonly(),
+          },
+        },
         { provide: TicketService, useValue: ticketServiceSpy },
         { provide: SlotService, useValue: slotServiceSpy },
         { provide: ParkingService, useValue: parkingServiceSpy },

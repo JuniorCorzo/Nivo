@@ -39,13 +39,6 @@ rsa:
   private-key: classpath:keys/private.pem
   key-id: test-key
 
-payment:
-  provider:
-    public-key: "test-pub"
-    private-key: "test-priv"
-    url: "http://localhost:8081"
-    expiration-time: 60
-
 cors:
   allowed-origins: "http://localhost:4200,http://localhost:8080"
 

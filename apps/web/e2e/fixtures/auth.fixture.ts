@@ -58,7 +58,7 @@ export const setupMockTenantApi = async (
       contentType: "application/json",
       json: {
         accountCreationEnabled: false,
-        paymentEnabled: true,
+        paymentEnabled: false,
       },
       status: 200,
     });

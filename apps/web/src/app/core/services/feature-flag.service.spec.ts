@@ -67,7 +67,7 @@ describe("FeatureFlagService", () => {
     expect(service.accountCreationEnabled()).toBe(false);
   });
 
-  it("should initialize paymentEnabled with true by default and update when remote config responds", () => {
+  it("should initialize paymentEnabled with false by default and update when remote config responds", () => {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -80,7 +80,7 @@ describe("FeatureFlagService", () => {
     service = TestBed.inject(FeatureFlagService);
     httpTesting = TestBed.inject(HttpTestingController);
 
-    expect(service.paymentEnabled()).toBe(true);
+    expect(service.paymentEnabled()).toBe(false);
 
     service.loadRemoteConfig().subscribe();
 
@@ -88,12 +88,12 @@ describe("FeatureFlagService", () => {
       "http://localhost:8080/api/public/config"
     );
     expect(req.request.method).toBe("GET");
-    req.flush({ paymentEnabled: false });
+    req.flush({ paymentEnabled: true });
 
-    expect(service.paymentEnabled()).toBe(false);
+    expect(service.paymentEnabled()).toBe(true);
   });
 
-  it("should retain paymentEnabled default true when network error occurs", () => {
+  it("should retain paymentEnabled default false when network error occurs", () => {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
@@ -106,7 +106,7 @@ describe("FeatureFlagService", () => {
     service = TestBed.inject(FeatureFlagService);
     httpTesting = TestBed.inject(HttpTestingController);
 
-    expect(service.paymentEnabled()).toBe(true);
+    expect(service.paymentEnabled()).toBe(false);
 
     service.loadRemoteConfig().subscribe();
 
@@ -115,6 +115,6 @@ describe("FeatureFlagService", () => {
     );
     req.error(new ProgressEvent("Network error"));
 
-    expect(service.paymentEnabled()).toBe(true);
+    expect(service.paymentEnabled()).toBe(false);
   });
 });

@@ -9,7 +9,7 @@ import type { Observable } from "rxjs";
 export class FeatureFlagService {
   private readonly publicConfigService = inject(PublicConfigurationService);
   private readonly isEnabledSignal = signal<boolean>(false);
-  private readonly isPaymentEnabledSignal = signal<boolean>(true);
+  private readonly isPaymentEnabledSignal = signal<boolean>(false);
 
   readonly accountCreationEnabled = this.isEnabledSignal.asReadonly();
   readonly paymentEnabled = this.isPaymentEnabledSignal.asReadonly();

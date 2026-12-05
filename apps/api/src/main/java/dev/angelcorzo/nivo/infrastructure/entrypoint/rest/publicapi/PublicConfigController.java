@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import dev.angelcorzo.nivo.domain.model.commons.valueobjects.AppProperties;
+import dev.angelcorzo.nivo.domain.model.payments.gateways.PaymentProviderGateway;
 
 @RestController
 @RequestMapping("/public/config")
@@ -19,12 +20,15 @@ import dev.angelcorzo.nivo.domain.model.commons.valueobjects.AppProperties;
 public class PublicConfigController {
 
   private final AppProperties appProperties;
+  private final PaymentProviderGateway paymentProviderGateway;
   private final boolean paymentEnabled;
 
   public PublicConfigController(
     final AppProperties appProperties,
-    @Value("${payment.enabled:true}") final boolean paymentEnabled) {
+    final PaymentProviderGateway paymentProviderGateway,
+    @Value("${payment.enabled:false}") final boolean paymentEnabled) {
     this.appProperties = appProperties;
+    this.paymentProviderGateway = paymentProviderGateway;
     this.paymentEnabled = paymentEnabled;
   }
 
@@ -34,7 +38,8 @@ public class PublicConfigController {
     @ApiResponse(responseCode = "200", description = "Public configuration retrieved successfully")
   })
   public ResponseEntity<PublicConfigResponse> getConfig() {
+    final boolean digitalPaymentsAvailable = this.paymentEnabled && this.paymentProviderGateway.isEnabled();
     return ResponseEntity
-      .ok(new PublicConfigResponse(this.appProperties.isAccountCreationEnabled(), this.paymentEnabled));
+      .ok(new PublicConfigResponse(this.appProperties.isAccountCreationEnabled(), digitalPaymentsAvailable));
   }
 }

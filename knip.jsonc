@@ -2,12 +2,24 @@
   "$schema": "https://unpkg.com/knip@5/overview/configuration/jsonc/schema.json",
   "workspaces": {
     "apps/web": {
+      "entry": [
+        "src/main.ts",
+        "src/**/*.spec.ts",
+        "e2e/**/*.ts"
+      ],
+      "project": ["src/**/*.ts", "e2e/**/*.ts"],
       "ignore": [
         "src/app/core/api/generated/**",
         "**/*.spec.ts"
       ]
     },
-    "libs/design-system": {}
+    "libs/design-system": {
+      "entry": [
+        "src/index.ts",
+        "src/**/*.spec.ts"
+      ],
+      "project": ["src/**/*.ts"]
+    }
   },
   "ignore": [
     "apps/api/**",
@@ -16,8 +28,10 @@
   ],
   "ignoreDependencies": [
     "@socketsecurity/bun-security-scanner",
+    "@vitest/coverage-v8",
     "@stryker-mutator/typescript-checker",
-    "@vitest/coverage-v8"
+    "reflect-metadata",
+    "vite"
   ],
   "ignoreBinaries": [
     "gitleaks",

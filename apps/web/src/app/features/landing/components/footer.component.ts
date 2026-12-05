@@ -33,5 +33,3 @@ export class FooterComponent {
   readonly accountCreationEnabled = input<boolean>(false);
   readonly ctaClick = output();
 }
-
-export { FooterComponent as LandingFooterComponent };
