@@ -19,6 +19,11 @@ public class DisabledPaymentAdapter implements PaymentProviderGateway {
   private static final String DISABLED_MESSAGE = "Payment module is disabled in this environment";
 
   @Override
+  public boolean isEnabled() {
+    return false;
+  }
+
+  @Override
   public Result<Transactions, PaymentError> getTransactionDetails(String checkoutSessionId) {
     log.warn(
       "Payment module is disabled. Cannot get transaction details for checkoutSessionId: {}",

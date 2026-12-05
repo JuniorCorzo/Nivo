@@ -23,7 +23,7 @@ public interface PaymentsRepositoryData extends JpaRepository<PaymentsData, UUID
   @Query(value = """
     SELECT p FROM PaymentsData p
     WHERE p.parkingTicket.id = :parkingTicketId
-    AND p.status IN ('PENDING_PAYMENT', 'PENDING_CHECKOUT')
+    AND p.status = 'PAID'
     """)
   Optional<PaymentsData> findByParkingTicketId(@Param("parkingTicketId") UUID parkingTicketId);
 
