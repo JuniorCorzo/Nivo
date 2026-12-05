@@ -29,9 +29,9 @@ public interface SlotsRepository {
 
   List<Slots> saveAllEntities(List<Slots> slots);
 
-  void deleteById(UUID id);
-
   void batchDelete(List<UUID> ids);
+
+  void batchDelete(List<UUID> ids, UUID tenantId);
 
   int softDeleteByParkingLotsId(UUID parkingLotsId);
 }

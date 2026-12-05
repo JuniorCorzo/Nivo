@@ -102,6 +102,6 @@ class BatchUpsertSlotsUseCaseTest {
     useCase.execute(List.of(incoming), parking, tenant);
 
     // 2 excess slots should be deleted
-    verify(slotsRepository, times(2)).deleteById(any(UUID.class));
+    verify(slotsRepository).batchDelete(argThat(ids -> ids.size() == 2), eq(tenant.getId()));
   }
 }

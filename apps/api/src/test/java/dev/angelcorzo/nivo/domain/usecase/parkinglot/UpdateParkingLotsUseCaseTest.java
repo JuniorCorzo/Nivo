@@ -12,6 +12,8 @@ import dev.angelcorzo.nivo.domain.model.parkinglots.OperatingHours;
 import dev.angelcorzo.nivo.domain.model.parkinglots.ParkingLots;
 import dev.angelcorzo.nivo.domain.model.parkinglots.dto.UpsertParkingLotsDTO;
 import dev.angelcorzo.nivo.domain.model.parkinglots.exceptions.ParkingNotExistsException;
+import dev.angelcorzo.nivo.domain.model.tenants.Tenants;
+import dev.angelcorzo.nivo.domain.model.tenants.valueobject.TenantReference;
 import dev.angelcorzo.nivo.domain.model.parkinglots.gateways.ParkingLotsRepository;
 import dev.angelcorzo.nivo.domain.usecase.slot.BatchUpsertSlotsUseCase;
 import java.time.OffsetTime;
@@ -73,6 +75,31 @@ class UpdateParkingLotsUseCaseTest {
       "America/Bogota", "COP", hours, Collections.emptyList());
 
     when(parkingLotsRepository.existsById(parkingId)).thenReturn(false);
+
+    assertThatThrownBy(() -> useCase.update(command)).isInstanceOf(ParkingNotExistsException.class);
+  }
+
+  @Test
+  @DisplayName("Should throw ParkingNotExistsException when parking lot belongs to different tenant")
+  void shouldThrowWhenParkingLotBelongsToDifferentTenant() {
+    UUID parkingId = UUID.randomUUID();
+    UUID tenantA = UUID.randomUUID();
+    UUID tenantB = UUID.randomUUID();
+    Address address = Address.builder().street("New Address 456").city("Bogotá").build();
+    Coordinates coordinates = Coordinates.builder().latitude(4.60).longitude(-74.08).build();
+    OperatingHours hours = OperatingHours.builder().openTime(OffsetTime.now()).closeTime(OffsetTime.now()).build();
+    UpsertParkingLotsDTO command = new UpsertParkingLotsDTO(parkingId, "Updated Lot", address, coordinates,
+      "America/Bogota", "COP", hours, Collections.emptyList());
+
+    ParkingLots existing = ParkingLots.builder()
+      .id(parkingId)
+      .name("Old Lot")
+      .tenant(TenantReference.of(
+        Tenants.builder().id(tenantB).build()))
+      .build();
+
+    when(parkingLotsRepository.findById(parkingId)).thenReturn(Optional.of(existing));
+    when(authenticationContext.getCurrentTenantId()).thenReturn(tenantA);
 
     assertThatThrownBy(() -> useCase.update(command)).isInstanceOf(ParkingNotExistsException.class);
   }

@@ -10,9 +10,12 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.util.Optional;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
+import dev.angelcorzo.nivo.domain.model.commons.exceptions.ErrorMessagesModel;
+import dev.angelcorzo.nivo.domain.model.commons.exceptions.InvalidDomainException;
 import dev.angelcorzo.nivo.domain.usecase.rate.SimulateRateUseCase;
 import dev.angelcorzo.nivo.domain.usecase.rate.dtos.PriceDetailed;
 import dev.angelcorzo.nivo.domain.usecase.rate.dtos.SimulateRateCommand;
@@ -33,7 +36,9 @@ public class PublicSimulatorController {
   })
   public ResponseEntity<SimulateRateResponse> calculate(
     @Valid @RequestBody final SimulateRateRequest request) {
-    final SimulateRateCommand command = request != null ? request.toCommand() : null;
+    final SimulateRateCommand command = Optional.ofNullable(request)
+      .map(SimulateRateRequest::toCommand)
+      .orElseThrow(() -> new InvalidDomainException(ErrorMessagesModel.REQUEST_BODY_REQUIRED.format()));
     final PriceDetailed priceDetailed = this.simulateRateUseCase.execute(command);
     return ResponseEntity.ok(SimulateRateResponse.from(priceDetailed));
   }

@@ -44,6 +44,8 @@ public interface UsersRepository {
    */
   Optional<Users> findByEmail(String email);
 
+  Optional<Users> findByEmailAndTenantId(String email, UUID tenantId);
+
   /**
    * Finds a user by their ID, but only if they belong to the specified tenant.
    *

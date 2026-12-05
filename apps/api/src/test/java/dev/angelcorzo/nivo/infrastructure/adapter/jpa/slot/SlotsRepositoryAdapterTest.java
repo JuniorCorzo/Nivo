@@ -1,8 +1,10 @@
 package dev.angelcorzo.nivo.infrastructure.adapter.jpa.slot;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
+import dev.angelcorzo.nivo.domain.model.commons.exceptions.InvalidDomainException;
 import dev.angelcorzo.nivo.domain.model.slots.Slots;
 import dev.angelcorzo.nivo.domain.model.slots.valueobject.SlotSummary;
 import dev.angelcorzo.nivo.infrastructure.adapter.jpa.slot.mappers.SlotSummaryDataMapper;
@@ -92,12 +94,45 @@ class SlotsRepositoryAdapterTest {
   }
 
   @Test
-  @DisplayName("Should batch delete slots")
+  @DisplayName("Should batch delete slots using soft delete")
   void shouldBatchDelete() {
     final List<UUID> ids = List.of(UUID.randomUUID(), UUID.randomUUID());
 
     adapter.batchDelete(ids);
 
-    verify(repository).deleteAllByIdInBatch(ids);
+    verify(repository).softDeleteByIds(ids);
+  }
+
+  @Test
+  @DisplayName("Should batch delete slots with tenantId using soft delete")
+  void shouldBatchDeleteWithTenantId() {
+    final List<UUID> ids = List.of(UUID.randomUUID(), UUID.randomUUID());
+    final UUID tenantId = UUID.randomUUID();
+
+    adapter.batchDelete(ids, tenantId);
+
+    verify(repository).softDeleteByIdsAndTenantId(ids, tenantId);
+  }
+
+  @Test
+  @DisplayName("Should throw InvalidDomainException when tenantId is null")
+  void shouldThrowWhenTenantIdIsNull() {
+    final List<UUID> ids = List.of(UUID.randomUUID());
+
+    assertThatThrownBy(() -> adapter.batchDelete(ids, null))
+      .isInstanceOf(InvalidDomainException.class);
+    verifyNoInteractions(repository);
+  }
+
+  @Test
+  @DisplayName("Should not call repository when batchDelete is called with empty or null list")
+  void shouldNotCallRepositoryWhenBatchDeleteListIsEmptyOrNull() {
+    adapter.batchDelete(List.of());
+    adapter.batchDelete(null);
+    adapter.batchDelete(List.of(), UUID.randomUUID());
+    adapter.batchDelete(null, UUID.randomUUID());
+
+    verify(repository, never()).softDeleteByIds(any());
+    verify(repository, never()).softDeleteByIdsAndTenantId(any(), any());
   }
 }

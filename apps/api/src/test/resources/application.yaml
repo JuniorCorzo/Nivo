@@ -20,6 +20,10 @@ spring:
   flyway:
     enabled: false
 
+nivo:
+  ratelimit:
+    redis-enabled: false
+
 security:
   aes:
     secret-key: "Sxur6LQBE3ttQG/DzimOK4t+9eGADTCsxHqipLpbGYU="

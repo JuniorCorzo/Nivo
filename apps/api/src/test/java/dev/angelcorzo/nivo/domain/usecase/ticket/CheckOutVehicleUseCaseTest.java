@@ -4,7 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
+import dev.angelcorzo.nivo.domain.model.authentication.gateway.AuthenticationContextGateway;
 import dev.angelcorzo.nivo.domain.model.parkingtickets.ParkingTickets;
+import dev.angelcorzo.nivo.domain.model.tenants.Tenants;
+import dev.angelcorzo.nivo.domain.model.tenants.valueobject.TenantReference;
 import dev.angelcorzo.nivo.domain.model.parkingtickets.enums.ParkingTicketStatus;
 import dev.angelcorzo.nivo.domain.model.parkingtickets.gateways.ParkingTicketsRepository;
 import dev.angelcorzo.nivo.domain.model.payments.Payments;
@@ -31,6 +34,7 @@ class CheckOutVehicleUseCaseTest {
   private ProcessPaymentUseCase processPayment;
   private CalculateRateUseCase calculateRateUseCase;
   private ParkingTicketsRepository parkingTicketsRepository;
+  private AuthenticationContextGateway authenticationContext;
   private CheckOutVehicleUseCase useCase;
 
   @BeforeEach
@@ -38,8 +42,31 @@ class CheckOutVehicleUseCaseTest {
     processPayment = mock(ProcessPaymentUseCase.class);
     calculateRateUseCase = mock(CalculateRateUseCase.class);
     parkingTicketsRepository = mock(ParkingTicketsRepository.class);
+    authenticationContext = mock(AuthenticationContextGateway.class);
 
-    useCase = new CheckOutVehicleUseCase(processPayment, calculateRateUseCase, parkingTicketsRepository);
+    useCase = new CheckOutVehicleUseCase(
+      processPayment, calculateRateUseCase, parkingTicketsRepository, authenticationContext);
+  }
+
+  @Test
+  @DisplayName("Should block checkout when authenticated tenant differs from ticket tenant even if command tenantId is null")
+  void shouldBlockCrossTenantCheckoutFromAuthContext() {
+    UUID ticketId = UUID.randomUUID();
+    UUID tenantA = UUID.randomUUID();
+    UUID tenantB = UUID.randomUUID();
+    CheckOut command = new NoSendCheckOut(ticketId, null, PaymentsMethods.EFFECTIVE);
+    ParkingTickets ticket = ParkingTickets.builder()
+      .id(ticketId)
+      .status(ParkingTicketStatus.OPEN)
+      .tenant(TenantReference.of(Tenants.builder().id(tenantB).build()))
+      .build();
+
+    when(parkingTicketsRepository.findById(ticketId)).thenReturn(Optional.of(ticket));
+    when(authenticationContext.getCurrentTenantId()).thenReturn(tenantA);
+
+    assertThatThrownBy(() -> useCase.execute(command))
+      .isInstanceOf(ProcessPaymentException.class);
+    verifyNoInteractions(processPayment, calculateRateUseCase);
   }
 
   @Nested
@@ -105,6 +132,40 @@ class CheckOutVehicleUseCaseTest {
       CheckOut command = new NoSendCheckOut(ticketId, tenantId, PaymentsMethods.EFFECTIVE);
 
       ParkingTickets ticket = ParkingTickets.builder().id(ticketId).status(ParkingTicketStatus.CLOSED).build();
+
+      when(parkingTicketsRepository.findById(ticketId)).thenReturn(Optional.of(ticket));
+
+      assertThatThrownBy(() -> useCase.execute(command)).isInstanceOf(ProcessPaymentException.class);
+    }
+
+    @Test
+    @DisplayName("Should throw ProcessPaymentException when ticket status is LOST")
+    void shouldThrowWhenTicketStatusIsLost() {
+      UUID ticketId = UUID.randomUUID();
+      UUID tenantId = UUID.randomUUID();
+      CheckOut command = new NoSendCheckOut(ticketId, tenantId, PaymentsMethods.EFFECTIVE);
+
+      ParkingTickets ticket = ParkingTickets.builder().id(ticketId).status(ParkingTicketStatus.LOST).build();
+
+      when(parkingTicketsRepository.findById(ticketId)).thenReturn(Optional.of(ticket));
+
+      assertThatThrownBy(() -> useCase.execute(command)).isInstanceOf(ProcessPaymentException.class);
+    }
+
+    @Test
+    @DisplayName("Should throw ProcessPaymentException when ticket belongs to different tenant")
+    void shouldThrowWhenTicketBelongsToDifferentTenant() {
+      UUID ticketId = UUID.randomUUID();
+      UUID tenantA = UUID.randomUUID();
+      UUID tenantB = UUID.randomUUID();
+      CheckOut command = new NoSendCheckOut(ticketId, tenantA, PaymentsMethods.EFFECTIVE);
+
+      ParkingTickets ticket = ParkingTickets.builder()
+        .id(ticketId)
+        .status(ParkingTicketStatus.OPEN)
+        .tenant(dev.angelcorzo.nivo.domain.model.tenants.valueobject.TenantReference.of(
+          dev.angelcorzo.nivo.domain.model.tenants.Tenants.builder().id(tenantB).build()))
+        .build();
 
       when(parkingTicketsRepository.findById(ticketId)).thenReturn(Optional.of(ticket));
 

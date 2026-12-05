@@ -9,6 +9,7 @@ import dev.angelcorzo.nivo.domain.model.slots.Slots;
 import dev.angelcorzo.nivo.domain.model.slots.excetions.SlotNotFoundException;
 import dev.angelcorzo.nivo.domain.model.slots.gateways.SlotsRepository;
 import dev.angelcorzo.nivo.domain.model.tenants.valueobject.TenantReference;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,7 +43,7 @@ class RemoveSlotUseCaseTest {
 
     useCase.execute(slotId, tenantId);
 
-    verify(slotsRepository).deleteById(slotId);
+    verify(slotsRepository).batchDelete(List.of(slotId), tenantId);
   }
 
   @Test
@@ -57,7 +58,7 @@ class RemoveSlotUseCaseTest {
 
     useCase.execute(slotId);
 
-    verify(slotsRepository).deleteById(slotId);
+    verify(slotsRepository).batchDelete(List.of(slotId), tenantId);
   }
 
   @Test
@@ -70,7 +71,7 @@ class RemoveSlotUseCaseTest {
 
     assertThatThrownBy(() -> useCase.execute(slotId, tenantId)).isInstanceOf(SlotNotFoundException.class);
 
-    verify(slotsRepository, never()).deleteById(any());
+    verify(slotsRepository, never()).batchDelete(anyList(), any());
   }
 
   @Test
@@ -85,7 +86,7 @@ class RemoveSlotUseCaseTest {
 
     assertThatThrownBy(() -> useCase.execute(slotId, tenantB)).isInstanceOf(SlotNotFoundException.class);
 
-    verify(slotsRepository, never()).deleteById(any());
+    verify(slotsRepository, never()).batchDelete(anyList(), any());
   }
 
   @Test
@@ -99,6 +100,6 @@ class RemoveSlotUseCaseTest {
 
     assertThatThrownBy(() -> useCase.execute(slotId, tenantId)).isInstanceOf(SlotNotFoundException.class);
 
-    verify(slotsRepository, never()).deleteById(any());
+    verify(slotsRepository, never()).batchDelete(anyList(), any());
   }
 }
