@@ -5,7 +5,6 @@ import {
   forwardRef,
   input,
   model,
-  output,
   signal,
 } from "@angular/core";
 import type { ControlValueAccessor } from "@angular/forms";
@@ -90,8 +89,6 @@ export class CheckboxComponent implements ControlValueAccessor {
   readonly name = input<string>("");
   readonly className = input<string>("", { alias: "class" });
 
-  readonly checkedChange = output<boolean>();
-
   private readonly formDisabled = signal(false);
   readonly isDisabled = computed(() => this.disabled() || this.formDisabled());
 
@@ -128,7 +125,6 @@ export class CheckboxComponent implements ControlValueAccessor {
     }
     const next = !this.checked();
     this.checked.set(next);
-    this.checkedChange.emit(next);
     this.onModelChange?.(next);
     this.onModelTouched?.();
   }
