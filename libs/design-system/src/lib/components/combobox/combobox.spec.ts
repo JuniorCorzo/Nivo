@@ -1,7 +1,8 @@
 import { OverlayContainer } from "@angular/cdk/overlay";
 import type { ComponentFixture } from "@angular/core/testing";
 import { TestBed } from "@angular/core/testing";
-import { ComboboxComponent } from "@nivo-sass/design-system";
+
+import { ComboboxComponent } from "./combobox";
 
 interface TestItem {
   id: number;
