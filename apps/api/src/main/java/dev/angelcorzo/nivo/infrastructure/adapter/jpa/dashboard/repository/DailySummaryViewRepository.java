@@ -25,19 +25,5 @@ public interface DailySummaryViewRepository extends JpaRepository<DailySummaryVi
 
   Optional<DailySummaryViewEntity> findByParkingLotIdAndSummaryDate(UUID parkingLotId, LocalDate summaryDate);
 
-  List<DailySummaryViewEntity> findByParkingLotIdAndSummaryDateIn(UUID parkingLotId,
-    List<LocalDate> summaryDates);
-
   List<DailySummaryViewEntity> findAllByTenantId(UUID tenantId);
-
-  List<DailySummaryViewEntity> findAllByTenantIdAndSummaryDate(UUID tenantId, LocalDate summaryDate);
-
-  List<DailySummaryViewEntity> findAllByTenantIdAndSummaryDateIn(UUID tenantId, List<LocalDate> summaryDates);
-
-  List<DailySummaryViewEntity> findAllByTenantIdAndParkingLotId(UUID tenantId, UUID parkingLotId);
-
-  List<DailySummaryViewEntity> findAllByTenantIdAndSummaryDateBetween(UUID tenantId, LocalDate start, LocalDate end);
-
-  List<DailySummaryViewEntity> findAllByTenantIdAndParkingLotIdAndSummaryDateBetween(UUID tenantId, UUID parkingLotId,
-    LocalDate start, LocalDate end);
 }

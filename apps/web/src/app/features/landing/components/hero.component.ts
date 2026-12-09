@@ -44,5 +44,3 @@ export class HeroComponent {
   readonly trySimulatorClick = output();
   readonly registerClick = output();
 }
-
-export { HeroComponent as LandingHeroComponent };

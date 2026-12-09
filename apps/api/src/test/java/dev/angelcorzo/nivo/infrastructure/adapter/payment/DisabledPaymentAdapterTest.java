@@ -29,6 +29,12 @@ class DisabledPaymentAdapterTest {
   }
 
   @Test
+  @DisplayName("isEnabled should return false when payment module is disabled")
+  void shouldReturnFalseForIsEnabled() {
+    assertThat(adapter.isEnabled()).isFalse();
+  }
+
+  @Test
   @DisplayName("getTransactionDetails should return failure with ProviderValidation when disabled")
   void shouldFailGetTransactionDetailsWhenDisabled() {
     Result<Transactions, PaymentError> result = adapter.getTransactionDetails("session-123");

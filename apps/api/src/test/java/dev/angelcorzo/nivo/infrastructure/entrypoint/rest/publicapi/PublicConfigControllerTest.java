@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import dev.angelcorzo.nivo.domain.model.commons.valueobjects.AppProperties;
+import dev.angelcorzo.nivo.domain.model.payments.gateways.PaymentProviderGateway;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -33,42 +34,60 @@ class PublicConfigControllerTest {
   @MockitoBean
   private AppProperties appProperties;
 
+  @MockitoBean
+  private PaymentProviderGateway paymentProviderGateway;
+
   @Test
-  @DisplayName("GET /public/config - Should return accountCreationEnabled false and default paymentEnabled true")
+  @DisplayName("GET /public/config - Should return accountCreationEnabled false and default paymentEnabled false")
   void shouldReturnDisabledConfig() throws Exception {
     when(appProperties.isAccountCreationEnabled()).thenReturn(false);
+    when(paymentProviderGateway.isEnabled()).thenReturn(true);
 
     mockMvc.perform(get("/public/config"))
       .andExpect(status().isOk())
       .andExpect(jsonPath("$.accountCreationEnabled").value(false))
-      .andExpect(jsonPath("$.paymentEnabled").value(true));
+      .andExpect(jsonPath("$.paymentEnabled").value(false));
   }
 
   @Test
-  @DisplayName("GET /public/config - Should return accountCreationEnabled true and default paymentEnabled true")
+  @DisplayName("GET /public/config - Should return accountCreationEnabled true and default paymentEnabled false")
   void shouldReturnEnabledConfig() throws Exception {
     when(appProperties.isAccountCreationEnabled()).thenReturn(true);
+    when(paymentProviderGateway.isEnabled()).thenReturn(true);
 
     mockMvc.perform(get("/public/config"))
       .andExpect(status().isOk())
       .andExpect(jsonPath("$.accountCreationEnabled").value(true))
-      .andExpect(jsonPath("$.paymentEnabled").value(true));
+      .andExpect(jsonPath("$.paymentEnabled").value(false));
   }
 
   @Nested
-  @DisplayName("When payment.enabled is false")
-  @TestPropertySource(properties = "payment.enabled=false")
-  class WhenPaymentDisabled {
+  @DisplayName("When payment.enabled is true")
+  @TestPropertySource(properties = "payment.enabled=true")
+  class WhenPaymentEnabledPropertyTrue {
 
     @Test
-    @DisplayName("GET /public/config - Should return paymentEnabled false")
-    void shouldReturnPaymentDisabled() throws Exception {
+    @DisplayName("GET /public/config - Should return paymentEnabled false when provider gateway is disabled")
+    void shouldReturnPaymentDisabledWhenProviderIsDisabled() throws Exception {
       when(appProperties.isAccountCreationEnabled()).thenReturn(true);
+      when(paymentProviderGateway.isEnabled()).thenReturn(false);
 
       mockMvc.perform(get("/public/config"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.accountCreationEnabled").value(true))
         .andExpect(jsonPath("$.paymentEnabled").value(false));
+    }
+
+    @Test
+    @DisplayName("GET /public/config - Should return paymentEnabled true when provider gateway is enabled")
+    void shouldReturnPaymentEnabledWhenProviderIsEnabled() throws Exception {
+      when(appProperties.isAccountCreationEnabled()).thenReturn(true);
+      when(paymentProviderGateway.isEnabled()).thenReturn(true);
+
+      mockMvc.perform(get("/public/config"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.accountCreationEnabled").value(true))
+        .andExpect(jsonPath("$.paymentEnabled").value(true));
     }
   }
 }

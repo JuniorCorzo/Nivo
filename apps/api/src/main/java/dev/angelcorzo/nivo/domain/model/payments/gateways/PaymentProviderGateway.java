@@ -10,6 +10,10 @@ import java.math.BigDecimal;
 import java.util.Map;
 
 public interface PaymentProviderGateway {
+  default boolean isEnabled() {
+    return true;
+  }
+
   Result<Transactions, PaymentError> getTransactionDetails(String checkoutSessionId);
 
   Result<ProviderMetadata, PaymentError> processPayment(ParkingTickets tickets, BigDecimal amount, CheckOut command);

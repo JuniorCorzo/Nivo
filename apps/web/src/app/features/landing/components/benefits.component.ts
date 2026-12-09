@@ -42,5 +42,3 @@ import { APP_TEXTS } from "@shared/constants/app-texts.constant";
 export class BenefitsComponent {
   protected readonly texts = APP_TEXTS.landing.benefits;
 }
-
-export { BenefitsComponent as LandingBenefitsComponent };

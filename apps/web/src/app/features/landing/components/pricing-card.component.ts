@@ -109,5 +109,3 @@ export class PricingCardComponent {
   readonly popularBadge = input<string | null>(null);
   readonly ctaClick = output();
 }
-
-export { PricingCardComponent as LandingPricingCardComponent };

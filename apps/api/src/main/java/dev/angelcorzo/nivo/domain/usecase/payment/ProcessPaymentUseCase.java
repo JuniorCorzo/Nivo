@@ -3,6 +3,8 @@ package dev.angelcorzo.nivo.domain.usecase.payment;
 import dev.angelcorzo.nivo.domain.model.parkingtickets.ParkingTickets;
 import dev.angelcorzo.nivo.domain.model.parkingtickets.gateways.ParkingTicketsRepository;
 import dev.angelcorzo.nivo.domain.model.payments.Payments;
+import dev.angelcorzo.nivo.domain.model.payments.enums.PaymentStatus;
+import dev.angelcorzo.nivo.domain.model.payments.exceptions.PaymentError;
 import dev.angelcorzo.nivo.domain.model.payments.exceptions.ProcessPaymentException;
 import dev.angelcorzo.nivo.domain.model.payments.gateways.PaymentProviderGateway;
 import dev.angelcorzo.nivo.domain.model.payments.gateways.PaymentsRepository;
@@ -24,12 +26,19 @@ public class ProcessPaymentUseCase {
   private final PaymentNotifier paymentNotifier;
   private final TicketNotifier ticketNotifier;
 
-  public Payments execute(ParkingTickets ticket, PriceDetailed amounts, CheckOut command) {
+  public Payments execute(final ParkingTickets ticket, final PriceDetailed amounts, final CheckOut command) {
     return this.paymentsRepository.findByParkingTicketId(ticket.getId())
+      .filter(payment -> payment.getStatus() == PaymentStatus.PAID)
       .orElseGet(() -> this.processNewPaymentIntent(ticket, amounts, command));
   }
 
-  private Payments processNewPaymentIntent(ParkingTickets ticket, PriceDetailed amounts, CheckOut command) {
+  private Payments processNewPaymentIntent(
+    final ParkingTickets ticket, final PriceDetailed amounts, final CheckOut command) {
+    if (command.paymentMethod().isProviderMethod() && !this.paymentProviderGateway.isEnabled()) {
+      throw new ProcessPaymentException(
+        new PaymentError.ProviderValidation("Payment module is disabled in this environment"));
+    }
+
     return PaymentStrategyFactory
       .getPaymentStrategy(command.paymentMethod(), paymentsRepository, parkingTicketsRepository,
         paymentProviderGateway, transactionsRepository, paymentNotifier, ticketNotifier)

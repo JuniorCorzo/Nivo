@@ -184,5 +184,3 @@ export class SimulatorControlsComponent {
     }
   }
 }
-
-export { SimulatorControlsComponent as LandingSimulatorControlsComponent };

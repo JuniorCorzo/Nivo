@@ -44,5 +44,3 @@ export class SimulatorComponent {
   readonly durationChange = output<number>();
   readonly registerClick = output();
 }
-
-export { SimulatorComponent as LandingSimulatorComponent };
