@@ -17,6 +17,13 @@ java {
     targetCompatibility = JavaVersion.VERSION_25
 }
 
+ext {
+    set('netty.version', '4.2.22.Final')
+    set('hibernate.version', '7.4.18.Final')
+    set('postgresql.version', '42.7.15')
+    set('tomcat.version', '11.0.30')
+}
+
 dependencyLocking {
     lockAllConfigurations()
 }
@@ -73,10 +80,10 @@ dependencies {
     runtimeOnly 'org.postgresql:postgresql'
 
     // Observability & API Documentation
-    implementation 'io.sentry:sentry:8.66.0'
+    implementation 'io.sentry:sentry:8.67.0'
     implementation 'io.micrometer:micrometer-registry-prometheus'
     implementation 'org.springdoc:springdoc-openapi-starter-webmvc-api:3.2.1'
-    implementation 'com.scalar.maven:scalar-webmvc:0.11.0'
+    implementation 'com.scalar.maven:scalar-webmvc:0.12.4'
 
     // Notifications & Communications
     implementation 'org.slf4j:slf4j-api'
