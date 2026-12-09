@@ -20,10 +20,8 @@ const getOptions = (): NodeListOf<HTMLElement> =>
 
 interface ComboboxAccessor {
   combobox?: () => {
-    _deferredContentAware?: {
-      contentVisible: { set: (v: boolean) => void };
-    };
-    open: () => void;
+    contentVisible?: { set: (v: boolean) => void };
+    expanded: { set: (v: boolean) => void };
   } | null;
 }
 
@@ -43,8 +41,8 @@ describe("ComboboxComponent", () => {
     const instance = target as ComboboxAccessor;
     const combobox = instance.combobox?.();
     if (combobox) {
-      combobox._deferredContentAware?.contentVisible.set(true);
-      combobox.open();
+      combobox.contentVisible?.set(true);
+      combobox.expanded.set(true);
     }
     fixture.detectChanges();
   };
@@ -100,11 +98,6 @@ describe("ComboboxComponent", () => {
 
       const inputEl: HTMLInputElement =
         fixture.nativeElement.querySelector("input");
-      inputEl.dispatchEvent(
-        new KeyboardEvent("keydown", { bubbles: true, key: "ArrowDown" })
-      );
-      fixture.detectChanges();
-
       inputEl.dispatchEvent(
         new KeyboardEvent("keydown", { bubbles: true, key: "Enter" })
       );
@@ -230,25 +223,14 @@ describe("ComboboxComponent", () => {
       openDropdown();
     });
 
-    it("should highlight the first item on ArrowDown", () => {
-      const inputEl: HTMLInputElement =
-        fixture.nativeElement.querySelector("input");
-      inputEl.dispatchEvent(
-        new KeyboardEvent("keydown", { bubbles: true, key: "ArrowDown" })
-      );
-      fixture.detectChanges();
-
+    it("should highlight the first item when dropdown opens", () => {
       const options = getOptions();
       expect(options[0].dataset["active"]).toBe("true");
     });
 
-    it("should highlight the next item on subsequent ArrowDown", () => {
+    it("should highlight the next item on ArrowDown", () => {
       const inputEl: HTMLInputElement =
         fixture.nativeElement.querySelector("input");
-      inputEl.dispatchEvent(
-        new KeyboardEvent("keydown", { bubbles: true, key: "ArrowDown" })
-      );
-      fixture.detectChanges();
       inputEl.dispatchEvent(
         new KeyboardEvent("keydown", { bubbles: true, key: "ArrowDown" })
       );
@@ -267,10 +249,6 @@ describe("ComboboxComponent", () => {
       );
       fixture.detectChanges();
       inputEl.dispatchEvent(
-        new KeyboardEvent("keydown", { bubbles: true, key: "ArrowDown" })
-      );
-      fixture.detectChanges();
-      inputEl.dispatchEvent(
         new KeyboardEvent("keydown", { bubbles: true, key: "ArrowUp" })
       );
       fixture.detectChanges();
@@ -283,10 +261,6 @@ describe("ComboboxComponent", () => {
     it("should wrap to last item on ArrowUp when at first item", () => {
       const inputEl: HTMLInputElement =
         fixture.nativeElement.querySelector("input");
-      inputEl.dispatchEvent(
-        new KeyboardEvent("keydown", { bubbles: true, key: "ArrowDown" })
-      );
-      fixture.detectChanges();
       inputEl.dispatchEvent(
         new KeyboardEvent("keydown", { bubbles: true, key: "ArrowUp" })
       );
@@ -316,10 +290,6 @@ describe("ComboboxComponent", () => {
       const inputEl: HTMLInputElement =
         fixture.nativeElement.querySelector("input");
       inputEl.dispatchEvent(
-        new KeyboardEvent("keydown", { bubbles: true, key: "ArrowDown" })
-      );
-      fixture.detectChanges();
-      inputEl.dispatchEvent(
         new KeyboardEvent("keydown", { bubbles: true, key: "Enter" })
       );
       fixture.detectChanges();
@@ -334,10 +304,6 @@ describe("ComboboxComponent", () => {
 
       const inputEl: HTMLInputElement =
         fixture.nativeElement.querySelector("input");
-      inputEl.dispatchEvent(
-        new KeyboardEvent("keydown", { bubbles: true, key: "ArrowDown" })
-      );
-      fixture.detectChanges();
       inputEl.dispatchEvent(
         new KeyboardEvent("keydown", { bubbles: true, key: "Enter" })
       );
