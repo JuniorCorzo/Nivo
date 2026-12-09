@@ -2,7 +2,7 @@
   "name": "nivo",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@12.16.1",
+  "packageManager": "pnpm@12.23.0",
   "scripts": {
     "dev": "./dev.sh",
     "dev:all": "./dev.sh start",
@@ -38,9 +38,9 @@
     "check:vuln": "trivy fs --severity HIGH,CRITICAL ."
   },
   "devDependencies": {
-    "dependency-cruiser": "^18.7.0",
-    "knip": "^6.44.0",
-    "oxfmt": "^0.66.0",
+    "dependency-cruiser": "^18.9.1",
+    "knip": "^6.53.0",
+    "oxfmt": "~0.66.0",
     "ultracite": "7.10.7"
   }
 }

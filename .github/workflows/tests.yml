@@ -117,8 +117,18 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
 
-      - name: Run Design System Tests
-        run: pnpm --filter @nivo-sass/design-system test
+      - name: Run Design System Tests with Coverage
+        run: |
+          pnpm --filter @nivo-sass/design-system test:coverage
+          sed -i 's|^SF:src/|SF:libs/design-system/src/|' libs/design-system/coverage/design-system/lcov.info
+
+      - name: Upload Design System Coverage
+        if: always()
+        uses: actions/upload-artifact@4cec3d8aa04e39d1a68397de0c4cd6fb9dce8ec1 # v4.6.1
+        with:
+          name: design-system-coverage
+          path: libs/design-system/coverage/design-system/lcov.info
+          retention-days: 1
 
   test-e2e:
     name: Frontend E2E Tests (Playwright)
@@ -258,12 +268,19 @@ jobs:
           name: web-coverage
           path: apps/web/coverage/web
 
+      - name: Download design-system coverage
+        uses: actions/download-artifact@cc203385981b70ca67e1cc392babf9cc229d5806 # v4.1.9
+        with:
+          name: design-system-coverage
+          path: libs/design-system/coverage/design-system
+
       - name: Verify coverage artifacts structure
         run: |
           echo "=== Checking SonarCloud input files ==="
           ls -ld apps/api/build/classes/java/main || true
           ls -l apps/api/build/reports/jacoco.xml || true
           ls -l apps/web/coverage/web/lcov.info || true
+          ls -l libs/design-system/coverage/design-system/lcov.info || true
 
       - name: Run SonarQube Scan
         uses: SonarSource/sonarqube-scan-action@a31c9398be7ace6bbfaf30c0bd5d415f843d45e9 # v7.0.0

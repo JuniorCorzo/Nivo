@@ -1,7 +1,7 @@
 import {
   Combobox as AriaCombobox,
-  ComboboxInput,
-  ComboboxPopupContainer,
+  ComboboxPopup,
+  ComboboxWidget,
 } from "@angular/aria/combobox";
 import {
   Listbox as AriaListbox,
@@ -30,8 +30,8 @@ import type { ValidationError } from "@angular/forms/signals";
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     AriaCombobox,
-    ComboboxInput,
-    ComboboxPopupContainer,
+    ComboboxPopup,
+    ComboboxWidget,
     AriaListbox,
     AriaOption,
     OverlayModule,
@@ -66,14 +66,16 @@ import type { ValidationError } from "@angular/forms/signals";
           }
         </label>
       }
-      <div ngCombobox filterMode="manual" [disabled]="isDisabled()">
+      <div>
         <div #origin class="relative">
           <input
             [id]="id()"
             type="text"
-            ngComboboxInput
+            ngCombobox
+            #ariaCombobox="ngCombobox"
             [placeholder]="placeholder()"
             [disabled]="isDisabled()"
+            [attr.disabled]="isDisabled() ? '' : null"
             [value]="searchText()"
             (valueChange)="onSearchValueChange($event)"
             (blur)="onBlur()"
@@ -82,7 +84,7 @@ import type { ValidationError } from "@angular/forms/signals";
           />
         </div>
 
-        <ng-template ngComboboxPopupContainer>
+        <ng-template ngComboboxPopup [combobox]="ariaCombobox">
           @if (isOpen()) {
             <ng-template
               [cdkConnectedOverlay]="{
@@ -114,7 +116,7 @@ import type { ValidationError } from "@angular/forms/signals";
                     Sin resultados
                   </div>
                 } @else {
-                  <div ngListbox selectionMode="follow">
+                  <div ngComboboxWidget ngListbox selectionMode="follow">
                     @for (item of filteredItems(); track $index) {
                       <div
                         ngOption
@@ -195,7 +197,7 @@ export class ComboboxComponent<T = unknown>
   private readonly formDisabled = signal(false);
   private debounceTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly debouncedSearchText = signal("");
-  private readonly combobox = viewChild<AriaCombobox<T>>(AriaCombobox);
+  private readonly combobox = viewChild<AriaCombobox>(AriaCombobox);
   private readonly listbox = viewChild<AriaListbox<T>>(AriaListbox);
   private readonly options = viewChildren<AriaOption<T>>(AriaOption);
 
@@ -236,7 +238,7 @@ export class ComboboxComponent<T = unknown>
   constructor() {
     effect(() => {
       if (this.isDisabled()) {
-        this.combobox()?.close();
+        this.combobox()?.expanded.set(false);
       }
     });
 
@@ -315,7 +317,7 @@ export class ComboboxComponent<T = unknown>
     this.debouncedSearchText.set(displayText);
     this.onModelChange?.(displayText);
     this.selectionChange.emit(item);
-    this.combobox()?.close();
+    this.combobox()?.expanded.set(false);
   }
 
   private getActiveOrSelectedItem(): T | undefined {

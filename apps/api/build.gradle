@@ -1,11 +1,11 @@
 plugins {
     id 'java'
-    id 'org.springframework.boot' version '4.0.3'
+    id 'org.springframework.boot' version '4.2.0'
     id 'io.spring.dependency-management' version '1.1.7'
     id 'jacoco'
-    id 'io.sentry.jvm.gradle' version '6.23.0'
-    id 'com.diffplug.spotless' version '7.0.2'
-    id 'com.github.spotbugs' version '6.1.7'
+    id 'io.sentry.jvm.gradle' version '6.28.0'
+    id 'com.diffplug.spotless' version '8.12.0'
+    id 'com.github.spotbugs' version '6.5.15'
     id 'info.solidsoft.pitest' version '1.19.0'
 }
 
@@ -15,6 +15,13 @@ version = '0.0.1-SNAPSHOT'
 java {
     sourceCompatibility = JavaVersion.VERSION_25
     targetCompatibility = JavaVersion.VERSION_25
+}
+
+ext {
+    set('netty.version', '4.2.22.Final')
+    set('hibernate.version', '7.4.18.Final')
+    set('postgresql.version', '42.7.15')
+    set('tomcat.version', '11.0.30')
 }
 
 dependencyLocking {
@@ -73,10 +80,10 @@ dependencies {
     runtimeOnly 'org.postgresql:postgresql'
 
     // Observability & API Documentation
-    implementation 'io.sentry:sentry:8.3.0'
+    implementation 'io.sentry:sentry:8.67.0'
     implementation 'io.micrometer:micrometer-registry-prometheus'
-    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-api:2.8.13'
-    implementation 'com.scalar.maven:scalar-webmvc:0.6.63'
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-api:3.2.1'
+    implementation 'com.scalar.maven:scalar-webmvc:0.12.4'
 
     // Notifications & Communications
     implementation 'org.slf4j:slf4j-api'
@@ -85,7 +92,7 @@ dependencies {
     implementation 'io.jsonwebtoken:jjwt-api:0.13.0'
     runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.13.0'
     runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.13.0'
-    implementation 'org.bouncycastle:bcprov-jdk18on:1.82'
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.87'
 
     // Jackson
     implementation 'com.fasterxml.jackson.core:jackson-databind'
@@ -95,8 +102,8 @@ dependencies {
     implementation 'org.reactivecommons.utils:object-mapper-api:0.1.0'
 
     // MapStruct & Lombok
-    compileOnly 'org.projectlombok:lombok:1.18.38'
-    annotationProcessor 'org.projectlombok:lombok:1.18.38'
+    compileOnly 'org.projectlombok:lombok:1.18.48'
+    annotationProcessor 'org.projectlombok:lombok:1.18.48'
     implementation 'org.mapstruct:mapstruct:1.6.3'
     implementation 'org.projectlombok:lombok-mapstruct-binding:0.2.0'
     annotationProcessor 'org.projectlombok:lombok-mapstruct-binding:0.2.0'
@@ -110,19 +117,19 @@ dependencies {
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
-    testImplementation platform('org.testcontainers:testcontainers-bom:1.20.4')
+    testImplementation platform('org.testcontainers:testcontainers-bom:2.0.5')
     testImplementation 'org.springframework.boot:spring-boot-testcontainers'
-    testImplementation 'org.testcontainers:junit-jupiter'
-    testImplementation 'org.testcontainers:postgresql'
-    testImplementation 'com.redis:testcontainers-redis:2.2.4'
+    testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
+    testImplementation 'org.testcontainers:testcontainers-postgresql'
+    testImplementation 'com.redis:testcontainers-redis:3.0.1'
     testImplementation 'org.springframework.security:spring-security-test'
     testImplementation 'org.springframework:spring-web'
-    testImplementation 'com.tngtech.archunit:archunit-junit5:1.4.1'
+    testImplementation 'com.tngtech.archunit:archunit-junit5:1.5.1'
     testImplementation 'org.reactivecommons.utils:object-mapper:0.1.0'
     testImplementation 'tools.jackson.core:jackson-databind'
     testImplementation 'com.fasterxml.jackson.core:jackson-databind'
-    testCompileOnly 'org.projectlombok:lombok:1.18.38'
-    testAnnotationProcessor 'org.projectlombok:lombok:1.18.38'
+    testCompileOnly 'org.projectlombok:lombok:1.18.48'
+    testAnnotationProcessor 'org.projectlombok:lombok:1.18.48'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     testRuntimeOnly 'com.h2database:h2'
 }
@@ -194,7 +201,7 @@ tasks.register('validateMigrations', Test) {
 }
 
 jacoco {
-    toolVersion = '0.8.13'
+    toolVersion = '0.8.16'
     reportsDirectory = layout.buildDirectory.dir("reports")
 }
 
@@ -260,7 +267,7 @@ spotbugsTest {
 }
 
 pitest {
-    pitestVersion = '1.25.9'
+    pitestVersion = '1.30.2'
     junit5PluginVersion = '1.2.3'
     addJUnitPlatformLauncher = false
     mutationThreshold = 75
