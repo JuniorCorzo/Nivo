@@ -1,14 +1,15 @@
 services:
   database:
     container_name: nivo_dev_database
-    image: postgis/postgis:16-3.4
+    # NOTE: PostgreSQL 18 major upgrade — if an existing `nivo_dev_postgres_data` volume from PostgreSQL 16 exists, migrate it with `pg_upgrade` or recreate the volume before starting.
+    image: postgis/postgis:18-3.7
     restart: unless-stopped
     environment:
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=postgres
       - POSTGRES_DB=nivo_db
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d nivo_db"]
       interval: 10s
@@ -16,17 +17,17 @@ services:
       retries: 5
       start_period: 10s
     volumes:
-      - nivo_dev_postgres_data:/var/lib/postgresql/data
+      - nivo_dev_postgres_data:/var/lib/postgresql
       - ./init.sh:/docker-entrypoint-initdb.d/init.sh:z
     networks:
       - nivo_dev_net
 
   prometheus:
     container_name: nivo_dev_prometheus
-    image: prom/prometheus:v2.54.1
+    image: prom/prometheus:v3.16.0
     restart: unless-stopped
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro,z
     extra_hosts:
@@ -36,10 +37,10 @@ services:
 
   grafana:
     container_name: nivo_dev_grafana
-    image: grafana/grafana:11.2.0
+    image: grafana/grafana:13.2.7
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     environment:
       - GF_AUTH_ANONYMOUS_ENABLED=true
       - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
@@ -54,7 +55,7 @@ services:
 
   redis:
     container_name: nivo_dev_redis
-    image: redis:7-alpine
+    image: redis:8-alpine
     restart: unless-stopped
     ports:
       - "6379:6379"

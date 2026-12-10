@@ -148,7 +148,8 @@ services:
   database:
     <<: *common-service
     container_name: nivo_database
-    image: postgis/postgis:16-3.4
+    # NOTE: PostgreSQL 18 major upgrade — if an existing `postgres_data` volume from PostgreSQL 16 exists, migrate it with `pg_upgrade` or recreate the volume before starting.
+    image: postgis/postgis:18-3.7
     networks:
       - nivo_net
     environment:
@@ -162,13 +163,13 @@ services:
       retries: 5
       start_period: 10s
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql
       - ./init.sh:/docker-entrypoint-initdb.d/init.sh:z
 
   redis:
     <<: *common-service
     container_name: nivo_redis
-    image: redis:7-alpine
+    image: redis:8-alpine
     networks:
       - nivo_net
     healthcheck:
@@ -183,7 +184,7 @@ services:
   prometheus:
     <<: *common-service
     container_name: nivo_prometheus
-    image: prom/prometheus:v2.54.1
+    image: prom/prometheus:v3.16.0
     networks:
       - nivo_net
     ports:
@@ -203,7 +204,7 @@ services:
   grafana:
     <<: *common-service
     container_name: nivo_grafana
-    image: grafana/grafana:11.2.0
+    image: grafana/grafana:13.2.7
     networks:
       - nivo_net
     ports:
