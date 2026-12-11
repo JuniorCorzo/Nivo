@@ -90,7 +90,7 @@ check_port() {
 start_db() {
     echo -e "\n${BOLD}${BLUE}==> Starting Docker infrastructure (Database, Prometheus, Grafana)...${RESET}"
     if [[ -f "$COMPOSE_FILE" ]]; then
-        docker compose -f "$COMPOSE_FILE" up -d
+        podman compose -f "$COMPOSE_FILE" up -d
         echo -e "    ${GREEN}✔ Docker stack active.${RESET}"
     else
         echo -e "    ${RED}Error: $COMPOSE_FILE not found!${RESET}"
@@ -101,7 +101,7 @@ start_db() {
 stop_db() {
     echo -e "\n${BOLD}${BLUE}==> Stopping Docker Compose infrastructure...${RESET}"
     if [[ -f "$COMPOSE_FILE" ]]; then
-        docker compose -f "$COMPOSE_FILE" down
+        podman compose -f "$COMPOSE_FILE" down
         echo -e "    ${GREEN}✔ Docker stack stopped.${RESET}"
     else
         echo -e "    ${YELLOW}Warning: $COMPOSE_FILE not found.${RESET}"
@@ -226,15 +226,15 @@ status_services() {
     banner "NIVO SERVICES STATUS"
 
     local DB_CID PROM_CID GRAF_CID DB_REF PROM_REF GRAF_REF
-    DB_CID=$(docker compose -f "$COMPOSE_FILE" ps -q database 2>/dev/null | cut -c1-12 || true)
+    DB_CID=$(podman compose -f "$COMPOSE_FILE" ps -q database 2>/dev/null | cut -c1-12 || true)
     DB_REF="${RED}STOPPED${RESET}"
     [[ -n "$DB_CID" ]] && DB_REF="${GREEN}Docker ($DB_CID)${RESET}"
 
-    PROM_CID=$(docker compose -f "$COMPOSE_FILE" ps -q prometheus 2>/dev/null | cut -c1-12 || true)
+    PROM_CID=$(podman compose -f "$COMPOSE_FILE" ps -q prometheus 2>/dev/null | cut -c1-12 || true)
     PROM_REF="${RED}STOPPED${RESET}"
     [[ -n "$PROM_CID" ]] && PROM_REF="${GREEN}Docker ($PROM_CID)${RESET}"
 
-    GRAF_CID=$(docker compose -f "$COMPOSE_FILE" ps -q grafana 2>/dev/null | cut -c1-12 || true)
+    GRAF_CID=$(podman compose -f "$COMPOSE_FILE" ps -q grafana 2>/dev/null | cut -c1-12 || true)
     GRAF_REF="${RED}STOPPED${RESET}"
     [[ -n "$GRAF_CID" ]] && GRAF_REF="${GREEN}Docker ($GRAF_CID)${RESET}"
 
@@ -279,9 +279,9 @@ status_services() {
     echo -e "\n${BOLD}$SEPARATOR${RESET}"
     printf "${BOLD}%-18s | %-22s | %-6s | %-32s | %s${RESET}\n" "SERVICE" "STATUS / CONTAINER" "PORT" "URL / HEALTH CHECK" "LOG COMMAND"
     echo -e "${BOLD}$SEPARATOR${RESET}"
-    printf "$FORMAT" "Database (PostGIS)" "$DB_REF" "5432" "localhost:5432 (pg_isready)" "docker compose -f $COMPOSE_FILE logs -f database"
-    printf "$FORMAT" "Prometheus" "$PROM_REF" "9090" "http://localhost:9090/-/healthy" "docker compose -f $COMPOSE_FILE logs -f prometheus"
-    printf "$FORMAT" "Grafana" "$GRAF_REF" "3000" "http://localhost:3000/api/health" "docker compose -f $COMPOSE_FILE logs -f grafana"
+    printf "$FORMAT" "Database (PostGIS)" "$DB_REF" "5432" "localhost:5432 (pg_isready)" "podman compose -f $COMPOSE_FILE logs -f database"
+    printf "$FORMAT" "Prometheus" "$PROM_REF" "9090" "http://localhost:9090/-/healthy" "podman compose -f $COMPOSE_FILE logs -f prometheus"
+    printf "$FORMAT" "Grafana" "$GRAF_REF" "3000" "http://localhost:3000/api/health" "podman compose -f $COMPOSE_FILE logs -f grafana"
     printf "$FORMAT" "API Backend" "$API_STATUS" "8080" "http://localhost:8080/api" "tail -f $LOGS_DIR/api.log"
     printf "$FORMAT" "Frontend Web" "$WEB_STATUS" "4200" "http://localhost:4200" "tail -f $LOGS_DIR/web.log"
     if [[ -d "mockups/dashboard" ]]; then
@@ -305,7 +305,7 @@ tail_logs() {
             tail -f "$LOGS_DIR/mockups.log"
             ;;
         db|database|infra|docker)
-            docker compose -f "$COMPOSE_FILE" logs -f
+            podman compose -f "$COMPOSE_FILE" logs -f
             ;;
         *)
             echo -e "${YELLOW}Usage: ./dev.sh logs [api|web|db|mockups]${RESET}"
