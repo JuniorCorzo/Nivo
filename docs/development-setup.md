@@ -10,7 +10,7 @@ Ensure the following runtimes and tools are installed on your workstation:
 
 - **Java Development Kit (JDK) 25** (or compatible modern OpenJDK)
 - **Bun 1.3+** (Package manager & task runner for frontend & mono-repo)
-- **Docker & Docker Compose** (For running local PostGIS container)
+- **Podman & Podman Compose** (For running local PostGIS container; Docker optional for Testcontainers)
 - **OpenSSL CLI** (For generating RSA & AES keys)
 
 ---
@@ -25,7 +25,7 @@ Run the local development database service:
 bun run dev:db
 ```
 
-_Alternatively: `docker compose -f deployment/compose.dev.yaml up -d`_
+_Alternatively: `podman compose -f deployment/compose.dev.yaml up -d`_
 
 To view database logs:
 
@@ -107,6 +107,6 @@ In `dev` profile (`application-dev.yaml`):
 
 ## 5. Troubleshooting
 
-- **Database connection failure**: Check if PostGIS container is healthy with `docker ps` and check logs with `bun run dev:db:logs`.
+- **Database connection failure**: Check if PostGIS container is healthy with `podman ps` and check logs with `bun run dev:db:logs`.
 - **Missing Key Error**: Ensure `keys/public.pem` and `keys/private.pem` exist in `apps/api/src/main/resources/keys/`.
 - **Port Conflicts**: Ensure ports `8080`, `5432`, and `4200` are free on your machine.

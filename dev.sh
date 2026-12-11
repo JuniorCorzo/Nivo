@@ -85,13 +85,25 @@ check_port() {
     fi
 }
 
-# --- Service: Database / Docker ---
+# --- Service: Database / Podman ---
+
+require_podman_compose() {
+    if ! command -v podman >/dev/null 2>&1; then
+        echo -e "    ${RED}Error: 'podman' is not installed or not in PATH.${RESET}"
+        return 1
+    fi
+    if ! podman compose version >/dev/null 2>&1; then
+        echo -e "    ${RED}Error: 'podman compose' is unavailable (install podman-compose or configure a compose provider).${RESET}"
+        return 1
+    fi
+}
 
 start_db() {
-    echo -e "\n${BOLD}${BLUE}==> Starting Docker infrastructure (Database, Prometheus, Grafana)...${RESET}"
+    echo -e "\n${BOLD}${BLUE}==> Starting Podman infrastructure (Database, Prometheus, Grafana)...${RESET}"
+    require_podman_compose
     if [[ -f "$COMPOSE_FILE" ]]; then
         podman compose -f "$COMPOSE_FILE" up -d
-        echo -e "    ${GREEN}✔ Docker stack active.${RESET}"
+        echo -e "    ${GREEN}✔ Podman stack active.${RESET}"
     else
         echo -e "    ${RED}Error: $COMPOSE_FILE not found!${RESET}"
         return 1
@@ -99,10 +111,11 @@ start_db() {
 }
 
 stop_db() {
-    echo -e "\n${BOLD}${BLUE}==> Stopping Docker Compose infrastructure...${RESET}"
+    echo -e "\n${BOLD}${BLUE}==> Stopping Podman Compose infrastructure...${RESET}"
+    require_podman_compose
     if [[ -f "$COMPOSE_FILE" ]]; then
         podman compose -f "$COMPOSE_FILE" down
-        echo -e "    ${GREEN}✔ Docker stack stopped.${RESET}"
+        echo -e "    ${GREEN}✔ Podman stack stopped.${RESET}"
     else
         echo -e "    ${YELLOW}Warning: $COMPOSE_FILE not found.${RESET}"
     fi
@@ -226,17 +239,24 @@ status_services() {
     banner "NIVO SERVICES STATUS"
 
     local DB_CID PROM_CID GRAF_CID DB_REF PROM_REF GRAF_REF
-    DB_CID=$(podman compose -f "$COMPOSE_FILE" ps -q database 2>/dev/null | cut -c1-12 || true)
-    DB_REF="${RED}STOPPED${RESET}"
-    [[ -n "$DB_CID" ]] && DB_REF="${GREEN}Docker ($DB_CID)${RESET}"
+    if require_podman_compose >/dev/null 2>&1; then
+        DB_CID=$(podman compose -f "$COMPOSE_FILE" ps -q database 2>/dev/null | cut -c1-12 || true)
+        DB_REF="${RED}STOPPED${RESET}"
+        [[ -n "$DB_CID" ]] && DB_REF="${GREEN}Podman ($DB_CID)${RESET}"
 
-    PROM_CID=$(podman compose -f "$COMPOSE_FILE" ps -q prometheus 2>/dev/null | cut -c1-12 || true)
-    PROM_REF="${RED}STOPPED${RESET}"
-    [[ -n "$PROM_CID" ]] && PROM_REF="${GREEN}Docker ($PROM_CID)${RESET}"
+        PROM_CID=$(podman compose -f "$COMPOSE_FILE" ps -q prometheus 2>/dev/null | cut -c1-12 || true)
+        PROM_REF="${RED}STOPPED${RESET}"
+        [[ -n "$PROM_CID" ]] && PROM_REF="${GREEN}Podman ($PROM_CID)${RESET}"
 
-    GRAF_CID=$(podman compose -f "$COMPOSE_FILE" ps -q grafana 2>/dev/null | cut -c1-12 || true)
-    GRAF_REF="${RED}STOPPED${RESET}"
-    [[ -n "$GRAF_CID" ]] && GRAF_REF="${GREEN}Docker ($GRAF_CID)${RESET}"
+        GRAF_CID=$(podman compose -f "$COMPOSE_FILE" ps -q grafana 2>/dev/null | cut -c1-12 || true)
+        GRAF_REF="${RED}STOPPED${RESET}"
+        [[ -n "$GRAF_CID" ]] && GRAF_REF="${GREEN}Podman ($GRAF_CID)${RESET}"
+    else
+        echo -e "\n${YELLOW}Warning: 'podman compose' is unavailable; container statuses cannot be queried.${RESET}"
+        DB_REF="${YELLOW}UNAVAILABLE${RESET}"
+        PROM_REF="${YELLOW}UNAVAILABLE${RESET}"
+        GRAF_REF="${YELLOW}UNAVAILABLE${RESET}"
+    fi
 
     local API_STATUS WEB_STATUS MOCK_STATUS
     local api_pid web_pid mock_pid
@@ -304,7 +324,8 @@ tail_logs() {
         mockups|mockup)
             tail -f "$LOGS_DIR/mockups.log"
             ;;
-        db|database|infra|docker)
+        db|database|infra|podman|docker)
+            require_podman_compose
             podman compose -f "$COMPOSE_FILE" logs -f
             ;;
         *)
@@ -329,7 +350,7 @@ show_help() {
     echo -e "  ${GREEN}all${RESET}                  Todos los servicios (por defecto)"
     echo -e "  ${GREEN}api${RESET} | ${GREEN}backend${RESET}          Backend Spring Boot API (:8080)"
     echo -e "  ${GREEN}web${RESET} | ${GREEN}frontend${RESET}         Frontend Angular App (:4200)"
-    echo -e "  ${GREEN}db${RESET}  | ${GREEN}database${RESET} | ${GREEN}infra${RESET}  Docker PostgreSQL, Prometheus, Grafana (:5432, :9090, :3000)"
+    echo -e "  ${GREEN}db${RESET}  | ${GREEN}database${RESET} | ${GREEN}infra${RESET}  Podman PostgreSQL, Prometheus, Grafana (:5432, :9090, :3000)"
     echo -e "  ${GREEN}mockups${RESET}              Servidor HTTP de prototipos (:8085)\n"
     echo -e "${BOLD}Ejemplos:${RESET}"
     echo -e "  ./dev.sh                     # Inicia todo el stack"
@@ -346,7 +367,7 @@ COMMAND="${1:-start}"
 SERVICE="${2:-all}"
 
 # Si el primer argumento es un servicio sin comando (ej: ./dev.sh api), interpretar como start api
-if [[ "$COMMAND" =~ ^(api|backend|web|frontend|db|database|infra|docker|mockups|mockup)$ ]]; then
+if [[ "$COMMAND" =~ ^(api|backend|web|frontend|db|database|infra|podman|docker|mockups|mockup)$ ]]; then
     SERVICE="$COMMAND"
     COMMAND="start"
 fi
@@ -362,7 +383,7 @@ case "$COMMAND" in
                 start_mockups
                 status_services
                 ;;
-            db|database|infra|docker)
+            db|database|infra|podman|docker)
                 start_db
                 ;;
             api|backend)
@@ -398,7 +419,7 @@ case "$COMMAND" in
                 check_port 8085 "Mockups Suite"
                 echo -e "\n${BOLD}${GREEN}✔ All requested services stopped.${RESET}\n"
                 ;;
-            db|database|infra|docker)
+            db|database|infra|podman|docker)
                 stop_db
                 check_port 5432 "PostgreSQL Database"
                 ;;
@@ -436,7 +457,7 @@ case "$COMMAND" in
                 start_mockups
                 status_services
                 ;;
-            db|database|infra|docker)
+            db|database|infra|podman|docker)
                 restart_db
                 ;;
             api|backend)
