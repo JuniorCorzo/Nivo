@@ -7,7 +7,7 @@ Nivo is a multi-tenant SaaS platform engineered for complete parking lifecycle o
 - **Node.js**: 22+
 - **PNPM**: 12+ (`mise use -g pnpm` or `npm install -g pnpm`)
 - **Java**: 25 (Temurin)
-- **Docker**: Docker Compose v2+
+- **Podman**: Podman & Podman Compose (or Docker Compose provider)
 
 ### Why PNPM?
 - **Content-Addressable Store (Hardlinks)**: Packages are stored in a single global content-addressable store and hardlinked across workspaces and Git Worktrees. This enables instant zero-copy worktree environments without duplicating disk storage.
@@ -80,7 +80,7 @@ Nivo/
 │   └── web/             # Angular 21 Standalone / Signal-based Web Application
 ├── libs/
 │   └── design-system/   # @nivo-sass/design-system (OKLCH tokens, Storybook 10)
-├── deployment/          # Docker Compose configurations (dev, build, e2e, prod)
+├── deployment/          # Compose configurations (dev via Podman, build, e2e, prod)
 ├── docs/                # Architecture specs, requirements, and deployment guides
 └── dev.sh               # Unified development orchestration CLI
 ```
