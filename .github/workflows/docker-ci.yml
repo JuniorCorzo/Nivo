@@ -113,10 +113,21 @@ jobs:
 
           if [[ -n "$WEBHOOK" ]]; then
             echo "Triggering Dokploy ${{ matrix.name }} deployment webhook for branch $GITHUB_REF_NAME..."
+            COMMIT_MSG=$(git log -1 --pretty=%s)
+            PAYLOAD=$(jq -n \
+              --arg ref "refs/heads/$GITHUB_REF_NAME" \
+              --arg sha "$GITHUB_SHA" \
+              --arg msg "$COMMIT_MSG" \
+              '{
+                ref: $ref,
+                after: $sha,
+                head_commit: {id: $sha, message: $msg},
+                commits: [{id: $sha, message: $msg}]
+              }')
             curl -f -sS -X POST "$WEBHOOK" \
               -H "Content-Type: application/json" \
               -H "X-GitHub-Event: push" \
-              -d "{\"ref\": \"refs/heads/$GITHUB_REF_NAME\"}"
+              -d "$PAYLOAD"
             echo "Dokploy ${{ matrix.name }} deployment webhook triggered successfully."
           else
             echo "Dokploy ${{ matrix.name }} webhook secret is not configured. Skipping automatic deploy trigger."
