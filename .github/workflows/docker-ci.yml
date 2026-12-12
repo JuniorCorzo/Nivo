@@ -68,7 +68,7 @@ jobs:
   docker:
     name: Build & Deploy (${{ matrix.name }})
     needs: [migrate-db]
-    if: (github.event_name == 'pull_request' && needs.migrate-db.result == 'skipped') || (github.event_name == 'push' && needs.migrate-db.result == 'success')
+    if: always() && !cancelled() && ((github.event_name == 'pull_request' && needs.migrate-db.result == 'skipped') || (github.event_name == 'push' && needs.migrate-db.result == 'success'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
