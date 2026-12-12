@@ -104,4 +104,29 @@ class FlywayMigrationValidationTest extends AbstractPostgresIntegrationTest {
       }
     }
   }
+
+  @Test
+  @DisplayName("Should harden refresh_saas_tenant_economics with SECURITY DEFINER, pinned search_path, and revoked PUBLIC execute")
+  void shouldHardenRefreshSaasTenantEconomicsAsSecurityDefiner() throws Exception {
+    try (final Connection connection = dataSource.getConnection();
+      final Statement statement = connection.createStatement()) {
+
+      try (final ResultSet rs = statement.executeQuery("""
+        SELECT p.prosecdef,
+               array_to_string(p.proconfig, ',') AS proconfig,
+               has_function_privilege('public', p.oid, 'EXECUTE') AS public_can_execute
+        FROM pg_proc p
+        JOIN pg_namespace n ON n.oid = p.pronamespace
+        WHERE n.nspname = 'nivo'
+          AND p.proname = 'refresh_saas_tenant_economics'
+        """)) {
+        assertThat(rs.next()).isTrue();
+        assertThat(rs.getBoolean("prosecdef")).isTrue();
+        assertThat(rs.getString("proconfig")).contains("search_path=pg_catalog, nivo");
+        assertThat(rs.getBoolean("public_can_execute")).isFalse();
+      }
+
+      statement.execute("SELECT nivo.refresh_saas_tenant_economics()");
+    }
+  }
 }

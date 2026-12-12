@@ -2,12 +2,14 @@
 
 ## 1. Overview & Context
 
-Nivo is a multi-tenant SaaS parking management platform running **Spring Boot 4 (Java 25)** and **PostgreSQL 16 with PostGIS**.
+Nivo is a multi-tenant SaaS parking management platform running **Spring Boot 4 (Java 25)** and **PostgreSQL 18 with PostGIS** (Neon serverless in production).
 
 In our production deployment:
-- **Homelab Infrastructure**: The PostgreSQL database runs inside an isolated self-hosted environment (Dokploy / Docker Compose) without a public IP.
-- **Tailscale Mesh Network**: Access to the database for administrative and emergency operations is restricted exclusively to authenticated nodes via **Tailscale** (private IP / MagicDNS).
-- **Automated Startup Migrations**: The Spring Boot API executes Flyway migrations automatically upon container boot.
+- **Least-Privilege Runtime Role (`nivo_api`)**: The Spring Boot API connects exclusively through the **Neon `-pooler` endpoint** using `nivo_api` (DML-only on `nivo`, read-only on `nivo.flyway_schema_history`, `search_path = nivo, public`, `statement_timeout = 30s`).
+- **Runtime Migrations Disabled (`prod`)**: `application-prod.yaml` defaults `spring.flyway.enabled` to `${SPRING_FLYWAY_ENABLED:false}` so compromised API processes cannot execute DDL or mutate `flyway_schema_history`.
+- **CI/CD Owner Migrations (`nivo_db_owner`)**: GitHub Actions (`.github/workflows/docker-ci.yml`, job `migrate-db`) runs Flyway before deploying the API using the direct (non-pooler) Neon endpoint via `DB_MIGRATION_URL`, `DB_MIGRATION_USERNAME`, and `DB_MIGRATION_PASSWORD`.
+- **Owner-Only Database Operations (`SECURITY DEFINER`)**: Operations requiring relation ownership (e.g. `REFRESH MATERIALIZED VIEW CONCURRENTLY` in `nivo.refresh_saas_tenant_economics()`) are encapsulated in `SECURITY DEFINER` functions with `SET search_path = pg_catalog, nivo`, `REVOKE ALL ... FROM PUBLIC`, and explicit `GRANT EXECUTE` to `nivo_api`.
+- **Ownership Prerequisite (Legacy `postgres` → `nivo_db_owner`)**: `V14` verifies that `current_user` owns both `nivo.mv_saas_tenant_economics` and `nivo.refresh_saas_tenant_economics()`. On Neon (restored as `nivo_db_owner`) this holds by default; on any legacy self-hosted database migrated under `postgres`, run a one-time handoff (`ALTER MATERIALIZED VIEW nivo.mv_saas_tenant_economics OWNER TO nivo_db_owner; ALTER FUNCTION nivo.refresh_saas_tenant_economics() OWNER TO nivo_db_owner;`) as the previous owner before enabling CI migrations.
 
 This runbook defines the architecture, resilience settings, zero-downtime rules, and emergency resolution procedures for database schema evolution.
 

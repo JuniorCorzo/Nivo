@@ -1,3 +1,7 @@
+spring:
+  flyway:
+    enabled: ${SPRING_FLYWAY_ENABLED:false}
+
 payment:
   enabled: ${PAYMENT_ENABLED:false}
 

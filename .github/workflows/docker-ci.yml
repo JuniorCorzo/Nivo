@@ -22,8 +22,53 @@ env:
   REGISTRY: ghcr.io
 
 jobs:
+  migrate-db:
+    name: Run Database Migrations (Flyway)
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Require Database Migration Secrets (Fail-Closed)
+        env:
+          DB_MIGRATION_URL: ${{ secrets.DB_MIGRATION_URL }}
+          DB_MIGRATION_USERNAME: ${{ secrets.DB_MIGRATION_USERNAME }}
+          DB_MIGRATION_PASSWORD: ${{ secrets.DB_MIGRATION_PASSWORD }}
+        run: |
+          if [[ -z "$DB_MIGRATION_URL" || -z "$DB_MIGRATION_USERNAME" || -z "$DB_MIGRATION_PASSWORD" ]]; then
+            echo "::error::Missing required migration secrets (DB_MIGRATION_URL, DB_MIGRATION_USERNAME, DB_MIGRATION_PASSWORD). Aborting production deployment fail-closed."
+            exit 1
+          fi
+
+      - name: Execute Flyway Migrations (Direct Owner Connection)
+        env:
+          FLYWAY_URL: ${{ secrets.DB_MIGRATION_URL }}
+          FLYWAY_USER: ${{ secrets.DB_MIGRATION_USERNAME }}
+          FLYWAY_PASSWORD: ${{ secrets.DB_MIGRATION_PASSWORD }}
+        run: |
+          docker run --rm \
+            -v "$PWD/apps/api/src/main/resources/db/migration:/flyway/sql:ro" \
+            -e FLYWAY_URL \
+            -e FLYWAY_USER \
+            -e FLYWAY_PASSWORD \
+            flyway/flyway:12.11-alpine \
+            -locations=filesystem:/flyway/sql \
+            -schemas=nivo,public \
+            -defaultSchema=nivo \
+            -outOfOrder=true \
+            -validateOnMigrate=true \
+            -cleanDisabled=true \
+            -baselineOnMigrate=false \
+            -connectRetries=10 \
+            -connectRetriesInterval=5 \
+            -lockRetryCount=50 \
+            migrate
+
   docker:
     name: Build & Deploy (${{ matrix.name }})
+    needs: [migrate-db]
+    if: always() && !cancelled() && ((github.event_name == 'pull_request' && needs.migrate-db.result == 'skipped') || (github.event_name == 'push' && needs.migrate-db.result == 'success'))
     runs-on: ubuntu-latest
     permissions:
       contents: read
