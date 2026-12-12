@@ -12,6 +12,7 @@ x-database-env: &database-env
   POSTGRES_DB: ${POSTGRES_DB:-nivo_db}
 
 x-api-datasource-env: &api-datasource-env
+  DB_URL: ${DB_URL:-}
   DB_HOST: ${DB_HOST:-database}
   DB_PORT: ${DB_PORT:-5432}
   DB_NAME: ${POSTGRES_DB:-nivo_db}
@@ -19,6 +20,12 @@ x-api-datasource-env: &api-datasource-env
   DB_CHANNEL_BINDING: ${DB_CHANNEL_BINDING:-require}
   DB_USERNAME: ${DB_USERNAME:-${POSTGRES_USER:-postgres}}
   DB_PASSWORD: ${DB_PASSWORD:-${POSTGRES_PASSWORD}}
+  DB_POOL_MAX_SIZE: ${DB_POOL_MAX_SIZE:-10}
+  DB_POOL_MIN_IDLE: ${DB_POOL_MIN_IDLE:-0}
+  DB_POOL_IDLE_TIMEOUT: ${DB_POOL_IDLE_TIMEOUT:-60000}
+  DB_POOL_MAX_LIFETIME: ${DB_POOL_MAX_LIFETIME:-600000}
+  DB_POOL_CONNECTION_TIMEOUT: ${DB_POOL_CONNECTION_TIMEOUT:-30000}
+  DB_POOL_KEEPALIVE_TIME: ${DB_POOL_KEEPALIVE_TIME:-0}
 
 x-api-redis-env: &api-redis-env
   REDIS_HOST: ${REDIS_HOST:-redis}
@@ -44,6 +51,7 @@ x-api-integrations-env: &api-integrations-env
 
 x-api-runtime-env: &api-runtime-env
   SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+  SPRING_FLYWAY_ENABLED: ${SPRING_FLYWAY_ENABLED:-false}
   SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
   SCALAR_ENABLED: ${SCALAR_ENABLED:-false}
   ACCOUNT_CREATION_ENABLED: ${ACCOUNT_CREATION_ENABLED:-false}

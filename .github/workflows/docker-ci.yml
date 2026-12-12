@@ -10,6 +10,7 @@ on:
       - "**.md"
       - "docs/**"
       - ".gitignore"
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -22,8 +23,57 @@ env:
   REGISTRY: ghcr.io
 
 jobs:
+  migrate-db:
+    name: Run Database Migrations (Flyway)
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Check Database Migration Secrets
+        id: check-migration-secrets
+        env:
+          DB_MIGRATION_URL: ${{ secrets.DB_MIGRATION_URL }}
+          DB_MIGRATION_USERNAME: ${{ secrets.DB_MIGRATION_USERNAME }}
+          DB_MIGRATION_PASSWORD: ${{ secrets.DB_MIGRATION_PASSWORD }}
+        run: |
+          if [[ -n "$DB_MIGRATION_URL" && -n "$DB_MIGRATION_USERNAME" && -n "$DB_MIGRATION_PASSWORD" ]]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "DB_MIGRATION_URL/USERNAME/PASSWORD secrets are not configured. Skipping CI database migrations."
+          fi
+
+      - name: Execute Flyway Migrations (Direct Owner Connection)
+        if: steps.check-migration-secrets.outputs.configured == 'true'
+        env:
+          FLYWAY_URL: ${{ secrets.DB_MIGRATION_URL }}
+          FLYWAY_USER: ${{ secrets.DB_MIGRATION_USERNAME }}
+          FLYWAY_PASSWORD: ${{ secrets.DB_MIGRATION_PASSWORD }}
+        run: |
+          docker run --rm \
+            -v "$PWD/apps/api/src/main/resources/db/migration:/flyway/sql:ro" \
+            -e FLYWAY_URL \
+            -e FLYWAY_USER \
+            -e FLYWAY_PASSWORD \
+            flyway/flyway:12.11-alpine \
+            -locations=filesystem:/flyway/sql \
+            -schemas=nivo,public \
+            -defaultSchema=nivo \
+            -outOfOrder=true \
+            -validateOnMigrate=true \
+            -cleanDisabled=true \
+            -baselineOnMigrate=false \
+            -connectRetries=10 \
+            -connectRetriesInterval=5 \
+            -lockRetryCount=50 \
+            migrate
+
   docker:
     name: Build & Deploy (${{ matrix.name }})
+    needs: [migrate-db]
+    if: always() && (needs.migrate-db.result == 'success' || needs.migrate-db.result == 'skipped')
     runs-on: ubuntu-latest
     permissions:
       contents: read
