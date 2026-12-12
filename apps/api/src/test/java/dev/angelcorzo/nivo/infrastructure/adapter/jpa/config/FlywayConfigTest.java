@@ -1,14 +1,24 @@
 package dev.angelcorzo.nivo.infrastructure.adapter.jpa.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.io.IOException;
+import java.util.List;
+import javax.sql.DataSource;
+import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.boot.env.YamlPropertySourceLoader;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.core.env.Environment;
+import org.springframework.core.env.PropertySource;
+import org.springframework.core.env.StandardEnvironment;
+import org.springframework.core.io.ClassPathResource;
 
 @ExtendWith(MockitoExtension.class)
 class FlywayConfigTest {
@@ -105,5 +115,34 @@ class FlywayConfigTest {
     assertThat(flywayConfig.getLockRetryCount()).isEqualTo(100);
     assertThat(flywayConfig.getSchemas()).isEqualTo("tenant_a,public");
     assertThat(flywayConfig.getDefaultSchema()).isEqualTo("tenant_a");
+  }
+
+  @Test
+  @DisplayName("Should not register Flyway beans when spring.flyway.enabled is false")
+  void shouldDisableFlywayBeanWhenSpringFlywayEnabledIsFalse() {
+    final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
+      .withUserConfiguration(FlywayConfig.class)
+      .withBean(DataSource.class, () -> mock(DataSource.class))
+      .withPropertyValues("spring.flyway.enabled=false");
+
+    contextRunner.run(context -> {
+      assertThat(context).doesNotHaveBean(FlywayConfig.class);
+      assertThat(context).doesNotHaveBean(Flyway.class);
+    });
+  }
+
+  @Test
+  @DisplayName("Should default spring.flyway.enabled to false in application-prod.yaml")
+  void shouldDefaultSpringFlywayEnabledToFalseInProdProfile() throws IOException {
+    final YamlPropertySourceLoader loader = new YamlPropertySourceLoader();
+    final List<PropertySource<?>> propertySources = loader.load(
+      "application-prod",
+      new ClassPathResource("application-prod.yaml"));
+    final StandardEnvironment prodEnvironment = new StandardEnvironment();
+    propertySources.forEach(prodEnvironment.getPropertySources()::addFirst);
+
+    final String rawProperty = (String) propertySources.getFirst().getProperty("spring.flyway.enabled");
+    assertThat(rawProperty).isEqualTo("${SPRING_FLYWAY_ENABLED:false}");
+    assertThat(prodEnvironment.getProperty("spring.flyway.enabled", Boolean.class)).isFalse();
   }
 }
