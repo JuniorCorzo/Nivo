@@ -2,6 +2,7 @@ package dev.angelcorzo.nivo.domain.model.parkingtickets.valueobjects;
 
 import dev.angelcorzo.nivo.domain.model.parkingtickets.enums.PlateCountry;
 import dev.angelcorzo.nivo.domain.model.parkingtickets.exceptions.InvalidPlateFormatException;
+import java.util.List;
 import java.util.regex.Pattern;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
@@ -13,7 +14,15 @@ import lombok.ToString;
 public final class Plate {
   private static final Pattern CO_CAR_PATTERN = Pattern.compile("^[A-Z]{3}\\d{3}$");
   private static final Pattern CO_MOTO_PATTERN = Pattern.compile("^[A-Z]{3}\\d{2}[A-Z]$");
-  private static final Pattern VE_PATTERN = Pattern.compile("^[A-Z]{2}\\d{3}[A-Z]{2}$");
+  private static final Pattern VE_PARTICULAR_PATTERN = Pattern.compile("^[A-Z]{2}\\d{3}[A-Z][A-PR-Y]$");
+  private static final Pattern VE_MOTO_PATTERN = Pattern.compile("^[A-Z]{2}\\d[A-Z]\\d{2}[A-PR-Y]$");
+  private static final Pattern VE_CARGA_PATTERN = Pattern.compile("^[A-Z]\\d{2}[A-Z]{2}\\d[A-PR-Y]$");
+  private static final Pattern VE_TAXI_PATTERN = Pattern.compile("^7[A-Z]\\d[A-Z]\\d[A-Z][A-PR-Y]$");
+  private static final List<Pattern> VE_PATTERNS = List.of(
+    VE_PARTICULAR_PATTERN,
+    VE_MOTO_PATTERN,
+    VE_CARGA_PATTERN,
+    VE_TAXI_PATTERN);
   private static final Pattern UNPLATED_PATTERN = Pattern.compile("^SP-\\d+$");
 
   private final String value;
@@ -48,13 +57,17 @@ public final class Plate {
     }
 
     if (resolvedCountry == PlateCountry.VE) {
-      if (!VE_PATTERN.matcher(normalized).matches()) {
+      if (!isValidVenezuelanPlate(normalized)) {
         throw new InvalidPlateFormatException(rawPlate, "Invalid Venezuelan plate format");
       }
       return new Plate(normalized, PlateCountry.VE);
     }
 
     throw new InvalidPlateFormatException(rawPlate, "Unsupported plate country: " + resolvedCountry);
+  }
+
+  private static boolean isValidVenezuelanPlate(final String normalized) {
+    return VE_PATTERNS.stream().anyMatch(pattern -> pattern.matcher(normalized).matches());
   }
 
   public static Plate ofUnplated(final String syntheticPlate) {
