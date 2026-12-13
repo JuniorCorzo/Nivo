@@ -26,6 +26,7 @@ import {
   PLATE_STATE_MACHINE,
   formatPlate,
   isColombianMotoPlate,
+  isVenezuelanMotoPlate,
   normalizeRawPlate,
   resolvePlatedCountry,
 } from "@shared/utils/plate.utils";
@@ -152,7 +153,10 @@ export class CheckInModalComponent {
   private applyInitialPlate(initPlate: string): void {
     const country = resolvePlatedCountry(initPlate);
     this.facade.setPlate(formatPlate(initPlate, country), country);
-    if (!this.preselectedSlot() && isColombianMotoPlate(initPlate)) {
+    if (
+      !this.preselectedSlot() &&
+      (isColombianMotoPlate(initPlate) || isVenezuelanMotoPlate(initPlate))
+    ) {
       this.facade.setVehicleType("MOTORCYCLE");
     }
   }
@@ -194,7 +198,10 @@ export class CheckInModalComponent {
     normalizedPlate: string,
     country: "CO" | "VE"
   ): VehicleType | null {
-    if (isColombianMotoPlate(normalizedPlate)) {
+    if (
+      isColombianMotoPlate(normalizedPlate) ||
+      isVenezuelanMotoPlate(normalizedPlate)
+    ) {
       return "MOTORCYCLE";
     }
     if (

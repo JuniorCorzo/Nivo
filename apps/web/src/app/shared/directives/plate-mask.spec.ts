@@ -324,6 +324,28 @@ describe("PlateMaskDirective", () => {
       expect(host.detectedCountry()).toBe("VE");
     });
 
+    it("should detect VE for Venezuelan moto, carga, and taxi prefixes in AUTO mode", () => {
+      setInputValue("7");
+      expect(inputEl.value).toBe("7");
+      expect(host.detectedCountry()).toBe("VE");
+
+      setInputValue("7a1b2cd");
+      expect(inputEl.value).toBe("7A-1B2-CD");
+      expect(host.detectedCountry()).toBe("VE");
+
+      setInputValue("a1");
+      expect(inputEl.value).toBe("A1");
+      expect(host.detectedCountry()).toBe("VE");
+
+      setInputValue("a12bc3d");
+      expect(inputEl.value).toBe("A1-2BC-3D");
+      expect(host.detectedCountry()).toBe("VE");
+
+      setInputValue("ab1c23d");
+      expect(inputEl.value).toBe("AB-1C2-3D");
+      expect(host.detectedCountry()).toBe("VE");
+    });
+
     it("should default to CO when typing fewer than 3 characters", () => {
       setInputValue("ab");
       expect(inputEl.value).toBe("AB");

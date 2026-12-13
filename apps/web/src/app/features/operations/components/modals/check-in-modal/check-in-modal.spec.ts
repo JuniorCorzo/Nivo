@@ -184,6 +184,37 @@ describe("CheckInModalComponent", () => {
     expect(component.facade.plateCountry()).toBe("VE");
   });
 
+  it("should auto-detect Venezuelan motorcycle plate as VE and MOTORCYCLE", () => {
+    fixture.componentRef.setInput("initialPlate", "ab1c23d");
+    fixture.componentRef.setInput("isOpen", true);
+    fixture.detectChanges();
+
+    expect(component.facade.plate()).toBe("AB-1C2-3D");
+    expect(component.facade.plateCountry()).toBe("VE");
+    expect(component.facade.vehicleType()).toBe("MOTORCYCLE");
+  });
+
+  it("should auto-detect Venezuelan taxi and carga plates as VE", () => {
+    fixture.componentRef.setInput("isOpen", true);
+    fixture.detectChanges();
+
+    const plateInput = fixture.nativeElement.querySelector(
+      "#plate-input"
+    ) as HTMLInputElement;
+
+    plateInput.value = "7a1b2cd";
+    plateInput.dispatchEvent(new Event("input", { bubbles: true }));
+    fixture.detectChanges();
+    expect(component.facade.plate()).toBe("7A-1B2-CD");
+    expect(component.facade.plateCountry()).toBe("VE");
+
+    plateInput.value = "a12bc3d";
+    plateInput.dispatchEvent(new Event("input", { bubbles: true }));
+    fixture.detectChanges();
+    expect(component.facade.plate()).toBe("A1-2BC-3D");
+    expect(component.facade.plateCountry()).toBe("VE");
+  });
+
   it("should render editable plate input when not unplated and omit vehicle type selector and modality buttons", () => {
     fixture.componentRef.setInput("isOpen", true);
     fixture.detectChanges();

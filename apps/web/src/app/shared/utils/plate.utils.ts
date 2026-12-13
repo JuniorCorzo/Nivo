@@ -38,8 +38,12 @@ const UNPLATED_SET = new Set<string>(UNPLATED_KEYWORDS);
 const CO_PROGRESSIVE_REGEX = /^(?:[A-Z]{1,2}|[A-Z]{3}(?:\d|\d{2}[\dA-Z]?)?)$/u;
 const CO_COMPLETE_REGEX = /^[A-Z]{3}\d{2}[\dA-Z]$/u;
 const CO_MOTO_REGEX = /^[A-Z]{3}\d{2}[A-Z]$/u;
-const VE_PROGRESSIVE_REGEX = /^[A-Z]{2}\d{1,3}[A-Z]{0,2}$/u;
-const VE_COMPLETE_REGEX = /^[A-Z]{2}\d{3}[A-Z]{2}$/u;
+const VE_MOTO_REGEX = /^[A-Z]{2}\d[A-Z]\d{2}[A-PR-Y]$/u;
+const VE_PREFIX_REGEX = /^(?:7|[A-Z]\d|[A-Z]{2}\d)/u;
+const VE_PROGRESSIVE_REGEX =
+  /^(?:[A-Z]{2}\d(?:\d(?:\d(?:[A-Z][A-PR-Y]?)?)?)?|[A-Z]{2}\d[A-Z](?:\d(?:\d[A-PR-Y]?)?)?|[A-Z]\d(?:\d(?:[A-Z](?:[A-Z](?:\d[A-PR-Y]?)?)?)?)?|7(?:[A-Z](?:\d(?:[A-Z](?:\d(?:[A-Z][A-PR-Y]?)?)?)?)?)?)$/u;
+const VE_COMPLETE_REGEX =
+  /^(?:[A-Z]{2}\d{3}[A-Z]|[A-Z]{2}\d[A-Z]\d{2}|[A-Z]\d{2}[A-Z]{2}\d|7[A-Z]\d[A-Z]\d[A-Z])[A-PR-Y]$/u;
 
 /**
  * Strips hyphens, whitespaces, and symbols to return an uppercase alphanumeric string.
@@ -56,6 +60,12 @@ export const normalizeRawPlate = (plate?: string | null): string => {
  */
 export const isColombianMotoPlate = (plate?: string | null): boolean =>
   CO_MOTO_REGEX.test(normalizeRawPlate(plate));
+
+/**
+ * Returns true when the normalized plate matches Venezuelan motorcycle format (LL-N-L-NN-E).
+ */
+export const isVenezuelanMotoPlate = (plate?: string | null): boolean =>
+  VE_MOTO_REGEX.test(normalizeRawPlate(plate));
 
 /**
  * Returns true if the plate or country indicates an unplated vehicle.
@@ -92,7 +102,7 @@ const formatColombian = (rawPlate: string): string => {
 };
 
 /**
- * Formats a raw alphanumeric string into Venezuelan vehicle format (AA-000-AA).
+ * Formats a raw alphanumeric string using XX-XXX-XX grouping across all 4 INTT Venezuelan plate formats.
  */
 const formatVenezuelan = (rawPlate: string): string => {
   const truncated = rawPlate.slice(0, 7);
@@ -186,7 +196,7 @@ export const detectPlateCountry = (plate?: string | null): PlateCountry => {
 
 /**
  * Deterministic non-throwing transition between plated states ('CO' | 'VE').
- * 3rd character digit -> 'VE'; otherwise -> 'CO'.
+ * Venezuelan INTT prefixes (7..., L+N..., LL+N...) or 3rd char digit -> 'VE'; otherwise -> 'CO'.
  */
 export const resolvePlatedCountry = (
   plate?: string | null,
@@ -196,6 +206,9 @@ export const resolvePlatedCountry = (
     return mode;
   }
   const raw = normalizeRawPlate(plate);
+  if (VE_PREFIX_REGEX.test(raw)) {
+    return "VE";
+  }
   return raw.length >= 3 && /\d/u.test(raw[2]) ? "VE" : "CO";
 };
 

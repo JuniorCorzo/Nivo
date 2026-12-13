@@ -80,6 +80,6 @@
 
 - **Simplificación de Modalidad:** Reducir selectores de origen vehicular en taquilla a dos opciones mutuamente excluyentes: **Con Placa** y **Sin Placa (Foto obligatoria)**.
 - **Autodetección Disjunta por Máscara:**
-  - El 3er carácter determina inequívocamente el país: si es letra $\rightarrow$ **Colombia (`CO`)** (`ABC-123` / `ABC-12D`, máx 6); si es dígito $\rightarrow$ **Venezuela (`VE`)** (`AB-123-CD`, máx 7).
+  - Prefijos disjuntos determinan inequívocamente el país: 3 letras iniciales (`[A-Z]{3}`) $\rightarrow$ **Colombia (`CO`)** (`ABC-123` / `ABC-12D`, máx 6); prefijos INTT venezolanos (`7...` taxis, `L+N...` carga, `LL+N...` particulares/motos) $\rightarrow$ **Venezuela (`VE`)** (4 formatos INTT con sufijo `[A-PR-Y]`, máx 7).
   - La directiva de máscara (`PlateMaskDirective`) debe conmutar el formato y emitir reactivamente el `PlateCountry` hacia el facade sin requerir intervención manual del operador.
   - Proveer retroalimentación visual inmediata con badge de país (`🇨🇴 CO` o `🇻🇪 VE`) dentro del campo al superar los 3 caracteres.

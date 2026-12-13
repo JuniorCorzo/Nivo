@@ -54,18 +54,31 @@ class PlateTest {
   class VenezuelanPlates {
 
     @ParameterizedTest
-    @ValueSource(strings = {"AB123CD", "ab123cd", "AA-123-BB", "XY789ZT"})
-    @DisplayName("Should accept valid Venezuelan plate formats")
+    @ValueSource(strings = {
+      "AB123CD", "ab123cd", "AA-123-BB", "XY789ZT", // Particulares: LL-NNN-L-E
+      "AB1C23D", "ab1c23d", "AB-1C2-3D", // Motocicletas particulares: LL-N-L-NN-E
+      "A12BC3D", "a12bc3d", "A1-2BC-3D", // Carga liviana y pesada: L-NN-LL-N-E
+      "7A1B2CD", "7a1b2cd", "7A-1B2-CD" // Taxis: 7-L-N-L-N-L-E
+    })
+    @DisplayName("Should accept all valid INTT Venezuelan plate formats")
     void shouldAcceptValidVenezuelanPlates(final String rawPlate) {
       final Plate plate = Plate.of(rawPlate, PlateCountry.VE);
 
       assertThat(plate).isNotNull();
       assertThat(plate.getCountry()).isEqualTo(PlateCountry.VE);
-      assertThat(plate.getValue()).matches("^[A-Z]{2}\\d{3}[A-Z]{2}$");
+      assertThat(plate.getValue()).hasSize(7);
+      assertThat(plate.getValue()).isEqualTo(rawPlate.replaceAll("[\\s-]", "").toUpperCase());
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"ABC123", "A12345", "1234567", ""})
+    @ValueSource(strings = {
+      "ABC123", "A12345", "1234567", "",
+      "AB123CQ", "AB123CZ", // Q and Z excluded as state suffix
+      "AB1C23Q", "AB1C23Z", // Moto with excluded state suffix
+      "A12BC3Q", "A12BC3Z", // Carga with excluded state suffix
+      "7A1B2CQ", "7A1B2CZ", // Taxi with excluded state suffix
+      "8A1B2CD" // Invalid taxi numeric prefix (must be 7)
+    })
     @DisplayName("Should reject invalid Venezuelan plate formats")
     void shouldRejectInvalidPlates(final String rawPlate) {
       assertThatThrownBy(() -> Plate.of(rawPlate, PlateCountry.VE))

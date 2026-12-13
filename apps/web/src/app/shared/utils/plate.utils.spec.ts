@@ -7,6 +7,7 @@ import {
   isPlateCountry,
   isPlateCountryMode,
   isUnplatedPlate,
+  isVenezuelanMotoPlate,
   normalizeRawPlate,
   resolvePlateCountry,
   resolvePlatedCountry,
@@ -50,17 +51,27 @@ describe("plate.utils", () => {
       expect(detectPlateCountry("SP-002")).toBe("UNPLATED");
     });
 
-    it("should detect VE for 7 characters Venezuelan format (2 letters, 3 digits, 2 letters)", () => {
+    it("should detect VE for all 7-character INTT Venezuelan formats (particulares, motos, carga, taxis)", () => {
       expect(detectPlateCountry("AB123CD")).toBe("VE");
       expect(detectPlateCountry("ab-123-cd")).toBe("VE");
-      expect(detectPlateCountry("XY999ZZ")).toBe("VE");
+      expect(detectPlateCountry("XY999ZT")).toBe("VE");
+      expect(detectPlateCountry("AB1C23D")).toBe("VE");
+      expect(detectPlateCountry("A12BC3D")).toBe("VE");
+      expect(detectPlateCountry("7A1B2CD")).toBe("VE");
     });
 
-    it("should detect VE when 3rd char is a digit in progressive or complete plates", () => {
+    it("should detect VE for progressive prefixes across all Venezuelan formats", () => {
       expect(detectPlateCountry("AB1")).toBe("VE");
       expect(detectPlateCountry("AB123")).toBe("VE");
       expect(detectPlateCountry("AB123C")).toBe("VE");
       expect(detectPlateCountry("AB123CD")).toBe("VE");
+      expect(detectPlateCountry("AB1C")).toBe("VE");
+      expect(detectPlateCountry("AB1C23")).toBe("VE");
+      expect(detectPlateCountry("A1")).toBe("VE");
+      expect(detectPlateCountry("A12BC")).toBe("VE");
+      expect(detectPlateCountry("7")).toBe("VE");
+      expect(detectPlateCountry("7A")).toBe("VE");
+      expect(detectPlateCountry("7A1B2")).toBe("VE");
     });
 
     it("should detect CO for progressive valid prefixes up to 5 characters", () => {
@@ -87,6 +98,15 @@ describe("plate.utils", () => {
       );
       expect(() => detectPlateCountry("ABC1234")).toThrowError(
         'Placa inválida: formato no reconocido para "ABC1234"'
+      );
+      expect(() => detectPlateCountry("AB123CQ")).toThrowError(
+        'Placa inválida: formato no reconocido para "AB123CQ"'
+      );
+      expect(() => detectPlateCountry("AB123CZ")).toThrowError(
+        'Placa inválida: formato no reconocido para "AB123CZ"'
+      );
+      expect(() => detectPlateCountry("8A1B2CD")).toThrowError(
+        'Placa inválida: formato no reconocido para "8A1B2CD"'
       );
     });
   });
@@ -261,6 +281,12 @@ describe("plate.utils", () => {
 
     it("should resolve plated and full plate states without throwing", () => {
       expect(resolvePlatedCountry("AB123CD")).toBe("VE");
+      expect(resolvePlatedCountry("AB1C23D")).toBe("VE");
+      expect(resolvePlatedCountry("A1")).toBe("VE");
+      expect(resolvePlatedCountry("A12BC3D")).toBe("VE");
+      expect(resolvePlatedCountry("7")).toBe("VE");
+      expect(resolvePlatedCountry("7A")).toBe("VE");
+      expect(resolvePlatedCountry("7A1B2CD")).toBe("VE");
       expect(resolvePlatedCountry("123456")).toBe("VE");
       expect(resolvePlatedCountry("ABC123")).toBe("CO");
       expect(resolvePlatedCountry("ABC123", "VE")).toBe("VE");
@@ -269,11 +295,17 @@ describe("plate.utils", () => {
       expect(resolvePlateCountry("1001", "CO", true)).toBe("UNPLATED");
       expect(resolvePlateCountry("ABC123", "AUTO")).toBe("CO");
       expect(resolvePlateCountry("AB123CD", "AUTO")).toBe("VE");
+      expect(resolvePlateCountry("A12BC3D", "AUTO")).toBe("VE");
+      expect(resolvePlateCountry("7A1B2CD", "AUTO")).toBe("VE");
     });
 
-    it("should detect Colombian motorcycle plates and validate state specs", () => {
+    it("should detect Colombian and Venezuelan motorcycle plates and validate state specs", () => {
       expect(isColombianMotoPlate("abc-12d")).toBe(true);
       expect(isColombianMotoPlate("abc-123")).toBe(false);
+      expect(isVenezuelanMotoPlate("ab1c23d")).toBe(true);
+      expect(isVenezuelanMotoPlate("ab-1c2-3d")).toBe(true);
+      expect(isVenezuelanMotoPlate("ab123cd")).toBe(false);
+      expect(isVenezuelanMotoPlate("ab1c23q")).toBe(false);
 
       expect(PLATE_STATE_MACHINE.CO.maxRawLength).toBe(6);
       expect(PLATE_STATE_MACHINE.CO.maxFormattedLength).toBe(7);
@@ -283,7 +315,13 @@ describe("plate.utils", () => {
       expect(PLATE_STATE_MACHINE.VE.maxRawLength).toBe(7);
       expect(PLATE_STATE_MACHINE.VE.maxFormattedLength).toBe(9);
       expect(PLATE_STATE_MACHINE.VE.validate("AB123CD")).toBe(true);
+      expect(PLATE_STATE_MACHINE.VE.validate("AB1C23D")).toBe(true);
+      expect(PLATE_STATE_MACHINE.VE.validate("A12BC3D")).toBe(true);
+      expect(PLATE_STATE_MACHINE.VE.validate("7A1B2CD")).toBe(true);
       expect(PLATE_STATE_MACHINE.VE.validate("AB12345")).toBe(false);
+      expect(PLATE_STATE_MACHINE.VE.validate("AB123CQ")).toBe(false);
+      expect(PLATE_STATE_MACHINE.VE.validate("AB123CZ")).toBe(false);
+      expect(PLATE_STATE_MACHINE.VE.validate("8A1B2CD")).toBe(false);
 
       expect(PLATE_STATE_MACHINE.UNPLATED.validate("", true)).toBe(true);
       expect(PLATE_STATE_MACHINE.UNPLATED.validate("", false)).toBe(false);
