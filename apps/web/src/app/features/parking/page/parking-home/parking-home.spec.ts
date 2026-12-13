@@ -187,6 +187,8 @@ describe("ParkingHome Component", () => {
     expect(selector).toBeTruthy();
     const actions = header.querySelector("[actions]");
     expect(actions).toBeTruthy();
+    expect(actions.classList.contains("w-full")).toBe(true);
+    expect(actions.classList.contains("sm:w-auto")).toBe(true);
     expect(header.textContent).toContain("Ir a Taquilla Directa");
     expect(header.textContent).toContain("Configurar Tarifas");
     expect(header.textContent).toContain("Editar Sede");

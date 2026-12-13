@@ -33,6 +33,9 @@ import { APP_ROUTES } from "@shared/constants/app-routes.constant";
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    class: "block w-full min-w-0",
+  },
   imports: [
     OverlayModule,
     NgIcon,

@@ -176,16 +176,20 @@ describe("PageHeaderComponent", () => {
       const headerEl: HTMLElement =
         fixture.nativeElement.querySelector("header");
       expect(headerEl.classList.contains("grid")).toBe(true);
+      expect(headerEl.classList.contains("grid-cols-[auto_1fr]")).toBe(true);
       expect(headerEl.classList.contains("@sm:grid-cols-[auto_1fr_auto]")).toBe(
+        false
+      );
+      expect(
+        headerEl.classList.contains("@3xl:grid-cols-[auto_1fr_auto]")
+      ).toBe(true);
+      expect(headerEl.classList.contains("@3xl:grid-rows-[auto_auto]")).toBe(
         true
       );
-      expect(headerEl.classList.contains("@sm:grid-rows-[auto_auto]")).toBe(
-        true
-      );
-      expect(headerEl.classList.contains("@sm:items-center")).toBe(true);
-      expect(headerEl.classList.contains("@sm:gap-x-4")).toBe(true);
-      expect(headerEl.classList.contains("@sm:gap-y-2")).toBe(true);
-      expect(headerEl.classList.contains("@sm:py-3")).toBe(true);
+      expect(headerEl.classList.contains("@3xl:items-center")).toBe(true);
+      expect(headerEl.classList.contains("@2xl:gap-x-4")).toBe(true);
+      expect(headerEl.classList.contains("@2xl:gap-y-2")).toBe(true);
+      expect(headerEl.classList.contains("@2xl:py-3")).toBe(true);
     });
 
     it("should place icon on row 2 col 1 on mobile without row-span-2, and span 2 rows on desktop", () => {
@@ -202,51 +206,63 @@ describe("PageHeaderComponent", () => {
       expect(iconContainer.classList.contains("row-span-2")).toBe(false);
 
       // Desktop container queries
-      expect(iconContainer.classList.contains("@sm:col-start-1")).toBe(true);
-      expect(iconContainer.classList.contains("@sm:row-start-1")).toBe(true);
-      expect(iconContainer.classList.contains("@sm:row-span-2")).toBe(true);
+      expect(iconContainer.classList.contains("@2xl:col-start-1")).toBe(true);
+      expect(iconContainer.classList.contains("@2xl:row-start-1")).toBe(true);
+      expect(iconContainer.classList.contains("@2xl:row-span-2")).toBe(true);
     });
 
-    it("should place breadcrumbs container on top row spanning columns 2 and 3 on desktop", () => {
+    it("should place breadcrumbs container on top row and span columns 2 and 3 on wide desktop", () => {
       const desktopBreadcrumbs = fixture.nativeElement.querySelector(
         ".page-header-desktop"
       );
       expect(desktopBreadcrumbs).toBeTruthy();
-      expect(desktopBreadcrumbs.classList.contains("@sm:col-start-2")).toBe(
+      expect(desktopBreadcrumbs.classList.contains("@2xl:col-start-2")).toBe(
         true
       );
-      expect(desktopBreadcrumbs.classList.contains("@sm:col-span-2")).toBe(
+      expect(desktopBreadcrumbs.classList.contains("@3xl:col-span-2")).toBe(
         true
       );
-      expect(desktopBreadcrumbs.classList.contains("@sm:row-start-1")).toBe(
+      expect(desktopBreadcrumbs.classList.contains("@2xl:row-start-1")).toBe(
         true
       );
-      expect(desktopBreadcrumbs.classList.contains("@sm:flex")).toBe(true);
+      expect(desktopBreadcrumbs.classList.contains("@2xl:flex")).toBe(true);
     });
 
-    it("should place title and subtitle container in row 2 col 2", () => {
+    it("should place title and subtitle container in row 2 col 2 with min-w-0 containment", () => {
       const row2Container = fixture.nativeElement.querySelector(
         ".flex.min-w-0.flex-col.gap-0\\.5"
       );
       expect(row2Container).toBeTruthy();
-      expect(row2Container.classList.contains("@sm:col-start-2")).toBe(true);
-      expect(row2Container.classList.contains("@sm:row-start-2")).toBe(true);
+      expect(row2Container.classList.contains("@2xl:col-start-2")).toBe(true);
+      expect(row2Container.classList.contains("@2xl:row-start-2")).toBe(true);
+
+      const titleRow = row2Container.firstElementChild as HTMLElement;
+      expect(titleRow.classList.contains("min-w-0")).toBe(true);
     });
 
-    it("should place actions container in row 3 full width on mobile, and row 2 col 3 on desktop", () => {
+    it("should place actions container in row 3 full width until @3xl wide desktop", () => {
       const actionsContainer = fixture.nativeElement.querySelector(
         '[data-testid="page-header-actions"]'
       );
       expect(actionsContainer).toBeTruthy();
-      // Mobile
+      // Mobile & medium containers stay full-width on row 3
       expect(actionsContainer.classList.contains("col-span-full")).toBe(true);
       expect(actionsContainer.classList.contains("row-start-3")).toBe(true);
+      expect(actionsContainer.classList.contains("@sm:col-start-3")).toBe(
+        false
+      );
 
-      // Desktop
-      expect(actionsContainer.classList.contains("@sm:col-start-3")).toBe(true);
-      expect(actionsContainer.classList.contains("@sm:col-span-1")).toBe(true);
-      expect(actionsContainer.classList.contains("@sm:row-start-2")).toBe(true);
-      expect(actionsContainer.classList.contains("@sm:justify-end")).toBe(true);
+      // Wide desktop (@3xl)
+      expect(actionsContainer.classList.contains("@3xl:col-start-3")).toBe(
+        true
+      );
+      expect(actionsContainer.classList.contains("@3xl:col-span-1")).toBe(true);
+      expect(actionsContainer.classList.contains("@3xl:row-start-2")).toBe(
+        true
+      );
+      expect(actionsContainer.classList.contains("@3xl:justify-end")).toBe(
+        true
+      );
     });
 
     it("should apply whitespace-nowrap to breadcrumb items", () => {

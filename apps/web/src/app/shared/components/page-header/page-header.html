@@ -1,12 +1,12 @@
 <section class="@container block w-full">
   <header
-    class="grid w-full grid-cols-[auto_1fr] gap-3 px-1 py-2 @sm:grid-cols-[auto_1fr_auto] @sm:grid-rows-[auto_auto] @sm:items-center @sm:gap-x-4 @sm:gap-y-2 @sm:px-0 @sm:py-3"
+    class="grid w-full grid-cols-[auto_1fr] gap-3 px-1 py-2 @2xl:gap-x-4 @2xl:gap-y-2 @2xl:px-0 @2xl:py-3 @3xl:grid-cols-[auto_1fr_auto] @3xl:grid-rows-[auto_auto] @3xl:items-center"
   >
     <!-- ========================================== -->
     <!-- MOBILE ROW 1: Back + Route Path + Badge     -->
     <!-- ========================================== -->
     <app-page-header-mobile-bar
-      class="col-span-full row-start-1 @sm:hidden"
+      class="col-span-full row-start-1 @2xl:hidden"
       [isRoot]="isRoot()"
       [mobilePath]="currentMobilePath()"
       [badge]="badge()"
@@ -20,7 +20,7 @@
     <!-- DESKTOP ROW 1: Breadcrumbs (full width top)-->
     <!-- ========================================== -->
     <div
-      class="page-header-desktop hidden @sm:col-span-2 @sm:col-start-2 @sm:row-start-1 @sm:flex @sm:items-center @sm:gap-2"
+      class="page-header-desktop hidden @2xl:col-start-2 @2xl:row-start-1 @2xl:flex @2xl:items-center @2xl:gap-2 @3xl:col-span-2"
     >
       @if (showHistoryButtons()) {
       <app-page-header-history (back)="goBack()" (forward)="goForward()" />
@@ -34,13 +34,13 @@
     <!-- ========================================== -->
     @if (icon()) {
     <div
-      class="bg-primary/10 text-primary border-primary/20 col-start-1 row-start-2 flex h-10 w-10 shrink-0 items-center justify-center self-center rounded-xl border @sm:col-start-1 @sm:row-span-2 @sm:row-start-1 @sm:h-11 @sm:w-11"
+      class="bg-primary/10 text-primary border-primary/20 col-start-1 row-start-2 flex h-10 w-10 shrink-0 items-center justify-center self-center rounded-xl border @2xl:col-start-1 @2xl:row-span-2 @2xl:row-start-1 @2xl:h-11 @2xl:w-11"
     >
       <ng-icon [name]="icon()!" size="20" class="shrink-0" />
     </div>
     } @else {
     <div
-      class="col-start-1 row-start-2 self-center empty:hidden @sm:col-start-1 @sm:row-span-2 @sm:row-start-1"
+      class="col-start-1 row-start-2 self-center empty:hidden @2xl:col-start-1 @2xl:row-span-2 @2xl:row-start-1"
     >
       <ng-content select="[icon]" />
     </div>
@@ -50,25 +50,25 @@
     <!-- ROW 2: Title, Badge, Subtitle (Col 2)       -->
     <!-- ========================================== -->
     <div
-      class="col-start-2 row-start-2 flex min-w-0 flex-col gap-0.5 @sm:col-start-2 @sm:row-start-2"
+      class="col-start-2 row-start-2 flex min-w-0 flex-col gap-0.5 @2xl:col-start-2 @2xl:row-start-2"
     >
-      <div class="flex items-center gap-2.5">
+      <div class="flex min-w-0 items-center gap-2.5">
         @if (showParkingSelector()) {
-        <app-parking-lot-selector variant="title" />
+        <app-parking-lot-selector variant="title" class="min-w-0 flex-1" />
         } @else {
         <ng-content select="[title]" />
         @if (title()) {
         <nv-h1
-          class="text-foreground truncate text-base font-bold tracking-tight @sm:text-2xl"
+          class="text-foreground truncate text-base font-bold tracking-tight @2xl:text-2xl"
         >
           {{ title() }}
         </nv-h1>
         } }
-        <div class="hidden @sm:block">
+        <div class="hidden shrink-0 @2xl:block">
           @if (badge()) {
           <nv-badge
             [variant]="badgeVariant()"
-            class="shrink-0 text-[10px] font-semibold @sm:text-xs"
+            class="shrink-0 text-[10px] font-semibold @2xl:text-xs"
           >
             {{ badge() }}
           </nv-badge>
@@ -80,7 +80,7 @@
 
       @if (subtitle()) {
       <nv-muted
-        class="text-muted-foreground block truncate text-xs @sm:text-sm"
+        class="text-muted-foreground block truncate text-xs @2xl:text-sm"
       >
         {{ subtitle() }}
       </nv-muted>
@@ -90,10 +90,10 @@
     </div>
 
     <!-- ========================================== -->
-    <!-- ROW 3: Actions (Desktop col-3 row-2, Mobile col-span-full row-3) -->
+    <!-- ROW 3: Actions (Desktop col-3 row-2, Mobile/Medium col-span-full row-3) -->
     <!-- ========================================== -->
     <div
-      class="col-span-full row-start-3 flex shrink-0 flex-wrap items-center gap-2 @sm:col-span-1 @sm:col-start-3 @sm:row-start-2 @sm:justify-end"
+      class="col-span-full row-start-3 flex shrink-0 flex-wrap items-center gap-2 @3xl:col-span-1 @3xl:col-start-3 @3xl:row-start-2 @3xl:justify-end"
       data-testid="page-header-actions"
     >
       <ng-content select="[actions]" />

@@ -91,9 +91,9 @@ describe("PageHeaderMobileBarComponent", () => {
     expect(projected.textContent.trim()).toBe("Custom Badge");
   });
 
-  it("should have @sm:hidden in host classes", () => {
+  it("should have @2xl:hidden in host classes", () => {
     const hostEl: HTMLElement = fixture.nativeElement;
-    expect(hostEl.classList.contains("@sm:hidden")).toBe(true);
+    expect(hostEl.classList.contains("@2xl:hidden")).toBe(true);
     expect(hostEl.classList.contains("flex")).toBe(true);
   });
 });
