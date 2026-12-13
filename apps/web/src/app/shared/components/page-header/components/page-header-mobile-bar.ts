@@ -14,7 +14,7 @@ import type { PageHeaderBadgeVariant } from "../page-header.types";
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class:
-      "page-header-mobile flex items-center justify-between gap-2 @sm:hidden",
+      "page-header-mobile flex items-center justify-between gap-2 @2xl:hidden",
   },
   imports: [BadgeComponent, ButtonComponent, NgIcon],
   providers: [

@@ -105,6 +105,28 @@ describe("ParkingLotSelector", () => {
     expect(component).toBeTruthy();
   });
 
+  it("should use full available width in title variant without artificial truncation", () => {
+    fixture.componentRef.setInput("variant", "title");
+    fixture.detectChanges();
+
+    const hostEl: HTMLElement = fixture.nativeElement;
+    expect(hostEl.classList.contains("block")).toBe(true);
+    expect(hostEl.classList.contains("w-full")).toBe(true);
+    expect(hostEl.classList.contains("min-w-0")).toBe(true);
+
+    const originEl = hostEl.querySelector("div") as HTMLElement;
+    expect(originEl.classList.contains("block")).toBe(true);
+    expect(originEl.classList.contains("w-full")).toBe(true);
+    expect(originEl.classList.contains("min-w-0")).toBe(true);
+    expect(originEl.classList.contains("inline-block")).toBe(false);
+    expect(originEl.classList.contains("max-w-xs")).toBe(false);
+
+    const triggerBtn = hostEl.querySelector("button") as HTMLElement;
+    expect(triggerBtn.classList.contains("inline-flex")).toBe(true);
+    expect(triggerBtn.classList.contains("max-w-full")).toBe(true);
+    expect(triggerBtn.classList.contains("min-w-0")).toBe(true);
+  });
+
   it("should compute activeLot from ActiveParkingService", () => {
     expect(component.activeLot()).toEqual(mockLots[0]);
   });
