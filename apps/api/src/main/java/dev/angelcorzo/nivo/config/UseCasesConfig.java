@@ -15,6 +15,14 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.EnableTransactionManagement;
 import org.springframework.transaction.interceptor.*;
 
+/**
+ * Wires domain use cases, notifiers, pricing engine stages, dashboard summary strategies, and automatic transactional
+ * proxying without leaking Spring annotations into the domain layer.
+ *
+ * <p>
+ * All beans matching {@code *UseCase} are wrapped by {@link #transactionAutoProxy()} with {@code PROPAGATION_REQUIRED}
+ * and rollback on any {@link Exception}.
+ */
 @Configuration
 @EnableTransactionManagement
 @EnableAspectJAutoProxy
@@ -38,6 +46,14 @@ public class UseCasesConfig {
     return transactionManager;
   }
 
+  /**
+   * Builds the default transaction interceptor applied to all {@code *UseCase} beans, rolling back on any
+   * {@link Exception}.
+   *
+   * @param transactionManager
+   *          platform transaction manager backed by JPA
+   * @return configured transaction interceptor
+   */
   @Bean
   public TransactionInterceptor customTransactionInterceptor(PlatformTransactionManager transactionManager) {
     TransactionInterceptor interceptor = new TransactionInterceptor();
@@ -57,6 +73,11 @@ public class UseCasesConfig {
     return interceptor;
   }
 
+  /**
+   * Automatically wraps every {@code *UseCase} Spring bean with {@link #customTransactionInterceptor}.
+   *
+   * @return auto-proxy creator targeting use case beans
+   */
   @Bean
   public BeanNameAutoProxyCreator transactionAutoProxy() {
     BeanNameAutoProxyCreator autoProxyCreator = new BeanNameAutoProxyCreator();
@@ -67,6 +88,11 @@ public class UseCasesConfig {
     return autoProxyCreator;
   }
 
+  /**
+   * Assembles the ordered {@link PricingEngine} pipeline: grace period, base rate, special policy, and daily cap.
+   *
+   * @return configured pricing engine
+   */
   @Bean
   public PricingEngine pricingEngine() {
     return new PricingEngine(
