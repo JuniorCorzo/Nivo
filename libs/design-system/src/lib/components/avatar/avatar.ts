@@ -5,6 +5,9 @@ import {
   input,
 } from "@angular/core";
 
+/**
+ * Circular user or entity avatar that renders an image or falls back to derived initials.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -31,9 +34,13 @@ import {
   `,
 })
 export class AvatarComponent {
+  /** Image URL to display inside the avatar. Falls back to initials when omitted. */
   readonly src = input<string | undefined>();
+  /** Accessible alternative text for the avatar image. */
   readonly alt = input<string | undefined>();
+  /** Avatar diameter preset (`sm`, `md`, or `lg`). */
   readonly size = input<"sm" | "md" | "lg">("md");
+  /** Full name used to compute up to two uppercase fallback initials when `src` is absent. */
   readonly name = input<string | undefined>();
 
   readonly initials = computed(() => {

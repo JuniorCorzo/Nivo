@@ -4,13 +4,19 @@ import { ButtonComponent } from "./button";
 
 const meta: Meta<ButtonComponent> = {
   argTypes: {
-    disabled: { control: "boolean" },
+    disabled: {
+      control: "boolean",
+      description: "Disables button interactions when enabled.",
+    },
     size: {
       control: "select",
+      description:
+        "Button size preset controlling height, padding, and typography.",
       options: ["sm", "md", "lg", "icon"],
     },
     variant: {
       control: "select",
+      description: "Visual emphasis style of the button.",
       options: ["default", "secondary", "destructive", "ghost", "outline"],
     },
   },

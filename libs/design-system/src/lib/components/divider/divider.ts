@@ -5,8 +5,11 @@ import {
   input,
 } from "@angular/core";
 
+/** Layout axis for {@link DividerComponent}. */
 export type DividerOrientation = "horizontal" | "vertical";
+/** Stroke thickness preset for {@link DividerComponent}. */
 export type DividerThickness = "thin" | "default" | "thick";
+/** Contrast emphasis level for {@link DividerComponent}. */
 export type DividerVariant = "default" | "strong" | "subtle";
 
 const DIMENSIONS = {
@@ -31,6 +34,9 @@ const VARIANTS = {
   subtle: "bg-[var(--border)]",
 } as const satisfies Record<DividerVariant, string>;
 
+/**
+ * Visual separator line supporting horizontal and vertical layouts with configurable ARIA semantics.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -44,10 +50,15 @@ const VARIANTS = {
   template: "",
 })
 export class DividerComponent {
+  /** Axis along which the divider is drawn (`horizontal` or `vertical`). */
   readonly orientation = input<DividerOrientation>("horizontal");
+  /** Visual thickness preset (`thin`, `default`, or `thick`). */
   readonly thickness = input<DividerThickness>("default");
+  /** Color contrast level of the divider line. */
   readonly variant = input<DividerVariant>("default");
+  /** When `true`, assigns `role="none"` so assistive tech ignores the divider; otherwise `role="separator"`. */
   readonly decorative = input<boolean>(true);
+  /** Additional CSS utility classes appended to the host element. */
   readonly className = input<string>("", { alias: "class" });
 
   readonly role = computed(() => (this.decorative() ? "none" : "separator"));

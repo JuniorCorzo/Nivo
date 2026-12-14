@@ -5,6 +5,9 @@ import {
   input,
 } from "@angular/core";
 
+/**
+ * Styled `<th>` column header cell primitive for {@link TableComponent}.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -15,6 +18,7 @@ import {
   template: `<ng-content />`,
 })
 export class TableHeadComponent {
+  /** Additional CSS utility classes appended to the `<th>` host. */
   readonly class = input<string>("");
   readonly classes = computed(() => {
     const base =

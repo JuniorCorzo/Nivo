@@ -7,6 +7,9 @@ import {
 
 type AlertVariant = "default" | "destructive" | "info" | "success" | "warning";
 
+/**
+ * Inline status banner that communicates contextual feedback with `role="alert"`.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -28,8 +31,11 @@ type AlertVariant = "default" | "destructive" | "info" | "success" | "warning";
   `,
 })
 export class AlertComponent {
+  /** Visual style representing the severity or semantic tone of the alert. */
   readonly variant = input<AlertVariant>("default");
+  /** Optional heading displayed above the projected alert message. */
   readonly title = input<string | undefined>();
+  /** Optional icon text or symbol rendered before the alert title. */
   readonly icon = input<string | undefined>();
 
   readonly classes = computed(() => {

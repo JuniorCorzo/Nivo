@@ -22,6 +22,10 @@ import type { ValidationError } from "@angular/forms/signals";
 import { NgIcon, provideIcons } from "@ng-icons/core";
 import { lucideChevronDown } from "@ng-icons/lucide";
 
+/**
+ * Accessible dropdown select built on `@angular/aria/listbox` and CDK Overlay.
+ * Implements {@link ControlValueAccessor} for Angular forms integration.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [OverlayModule, AriaListbox, AriaOption, NgIcon],
@@ -135,22 +139,34 @@ import { lucideChevronDown } from "@ng-icons/lucide";
   `,
 })
 export class SelectComponent<T = unknown> implements ControlValueAccessor {
+  /** Unique element ID linking the `<label>` and trigger `<button>`. */
   readonly id = input<string>(
     `nv-select-${Math.random().toString(36).slice(2)}`
   );
+  /** Optional field label rendered above the select trigger. */
   readonly label = input<string>("");
+  /** Displays a required asterisk next to the label when `true`. */
   readonly required = input<boolean>(false);
+  /** Placeholder text shown on the trigger when no item is selected. */
   readonly placeholder = input<string>("Selecciona una opción");
+  /** Collection of options rendered inside the dropdown listbox. */
   readonly items = input<T[]>([]);
+  /** Projects an item into its visible option and trigger label. */
   readonly displayFn = input<(item: T) => string>(String);
+  /** Projects an item into the serialized string value emitted to form models. */
   readonly valueFn = input<(item: T) => string>(String);
+  /** Validation error string or Signal Forms error list displayed below the field or inside the overlay. */
   readonly error = input<
     string | ValidationError.WithFieldTree[] | undefined
   >();
+  /** Disables opening the dropdown and changing selection when `true`. */
   readonly disabled = input<boolean>(false);
+  /** Externally controlled string value synchronized into the internal selection state. */
   readonly value = input<string | undefined>();
 
+  /** Emits the selected item object whenever the user picks an option. */
   readonly selectionChange = output<T>();
+  /** Emits the serialized string value produced by {@link valueFn} on selection. */
   readonly valueChange = output<string>();
 
   readonly isOpen = signal(false);

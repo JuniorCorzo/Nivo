@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component } from "@angular/core";
 
+/**
+ * Surface container that groups related content with a border, background, and subtle elevation.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {

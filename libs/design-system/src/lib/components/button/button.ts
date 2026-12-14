@@ -8,6 +8,9 @@ import {
 import { LoaderComponent } from "../loader/index";
 import type { LoaderSize, LoaderVariant } from "../loader/index";
 
+/**
+ * Interactive button supporting visual variants, size presets, and an inline loading state.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -32,13 +35,19 @@ import type { LoaderSize, LoaderVariant } from "../loader/index";
   `,
 })
 export class ButtonComponent {
+  /** Visual emphasis variant of the button. */
   readonly variant = input<
     "default" | "secondary" | "destructive" | "ghost" | "outline"
   >("default");
+  /** Height and padding preset, including a square `icon` option. */
   readonly size = input<"sm" | "md" | "lg" | "icon">("md");
+  /** Disables user interaction when `true`. */
   readonly disabled = input<boolean>(false);
+  /** Displays an inline spinner, sets `aria-busy`, and disables interaction while `true`. */
   readonly loading = input<boolean>(false);
+  /** Native HTML button `type` attribute. */
   readonly type = input<"button" | "submit" | "reset">("button");
+  /** Additional CSS utility classes appended to the underlying `<button>` element. */
   readonly className = input<string>("", { alias: "class" });
 
   readonly isDisabled = computed(() => this.disabled() || this.loading());

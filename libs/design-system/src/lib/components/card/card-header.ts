@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component } from "@angular/core";
 
+/**
+ * Top section of a {@link CardComponent} that arranges title and description elements vertically.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {

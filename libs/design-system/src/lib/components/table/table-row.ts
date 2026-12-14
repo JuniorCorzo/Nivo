@@ -5,6 +5,9 @@ import {
   input,
 } from "@angular/core";
 
+/**
+ * Styled `<tr>` primitive supporting hover and `data-state="selected"` row highlighting.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -15,6 +18,7 @@ import {
   template: `<ng-content />`,
 })
 export class TableRowComponent {
+  /** Additional CSS utility classes appended to the `<tr>` host. */
   readonly class = input<string>("");
   readonly classes = computed(() => {
     const base =

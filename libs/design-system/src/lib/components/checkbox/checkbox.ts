@@ -12,6 +12,9 @@ import { NG_VALUE_ACCESSOR } from "@angular/forms";
 
 let nextCheckboxId = 0;
 
+/**
+ * Accessible checkbox control implementing Angular's {@link ControlValueAccessor} with support for indeterminate state.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -80,13 +83,21 @@ let nextCheckboxId = 0;
   `,
 })
 export class CheckboxComponent implements ControlValueAccessor {
+  /** Two-way bound checked state of the checkbox. */
   readonly checked = model<boolean>(false);
+  /** Renders the mixed/indeterminate visual and `aria-checked="mixed"` state. */
   readonly indeterminate = input<boolean>(false);
+  /** Disables user interaction when `true`. */
   readonly disabled = input<boolean>(false);
+  /** Marks the checkbox as required via `aria-required`. */
   readonly required = input<boolean>(false);
+  /** Text label displayed next to the checkbox box. */
   readonly label = input<string>("");
+  /** Unique element ID assigned to the internal checkbox button. */
   readonly id = input<string>(`nv-checkbox-${++nextCheckboxId}`);
+  /** Form field `name` attribute forwarded to the internal button. */
   readonly name = input<string>("");
+  /** Additional CSS utility classes appended to the outer `<label>` container. */
   readonly className = input<string>("", { alias: "class" });
 
   private readonly formDisabled = signal(false);
@@ -119,6 +130,7 @@ export class CheckboxComponent implements ControlValueAccessor {
     return `${base} ${disabled} ${custom}`.trim();
   });
 
+  /** Toggles the checked state when enabled and notifies form listeners. */
   toggle(): void {
     if (this.isDisabled()) {
       return;
