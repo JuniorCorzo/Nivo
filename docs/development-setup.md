@@ -1,112 +1,101 @@
 # Local Development Setup Guide
 
-This guide explains how to set up, build, and run the **Nivo** application locally on your workstation.
+This guide explains how to set up, build, and run **Nivo** locally on your workstation. For production deployment and the full filterable environment variables catalog, see [**05 · Operations, Dev Setup & Deployment**](https://affine.angelcorzo.dev/workspace/3e00d2aa-178d-4a9d-b460-5e9a52bf0b69/DKpT6wmRFY) in AFFiNE.
 
 ---
 
 ## 1. Prerequisites
 
-Ensure the following runtimes and tools are installed on your workstation:
+Ensure the following runtimes and tools are installed:
 
-- **Java Development Kit (JDK) 25** (or compatible modern OpenJDK)
-- **Bun 1.3+** (Package manager & task runner for frontend & mono-repo)
-- **Podman & Podman Compose** (For running local PostGIS container; Docker optional for Testcontainers)
-- **OpenSSL CLI** (For generating RSA & AES keys)
+- **Node.js** + **PNPM 12.23+** (`packageManager: pnpm@12.23.0`)
+- **Java Development Kit (JDK) 25** (Eclipse Temurin or compatible OpenJDK)
+- **Podman** or **Docker** with Compose plugin (runs PostGIS 18, Redis 8, Prometheus, and Grafana)
+- **OpenSSL CLI** (for generating local AES-256 and RSA-2048 keys)
 
 ---
 
 ## 2. Step-by-Step Setup
 
-### Step 1: Start the Local PostGIS Database
-
-Run the local development database service:
+### Step 1: Install Workspace Dependencies
 
 ```bash
-bun run dev:db
+pnpm install
 ```
 
-_Alternatively: `podman compose -f deployment/compose.dev.yaml up -d`_
+### Step 2: Configure Environment Files
 
-To view database logs:
+Copy `.env.example` to `.env` (and `deployment/.env.example` to `deployment/.env` if running full compose), then generate a 256-bit Base64 value for `AES_SECRET_KEY`:
 
 ```bash
-bun run dev:db:logs
+cp .env.example .env
+openssl rand -base64 32
 ```
 
-To stop the database:
+### Step 3: Generate Local RSA-2048 JWT Keys
 
-```bash
-bun run dev:db:down
-```
-
-### Step 2: Generate Cryptographic Keys
-
-Generate local development RSA keys for JWT signing and verification:
+Generate development RSA keys for JWT signing and verification:
 
 ```bash
 mkdir -p apps/api/src/main/resources/keys
-
-# Generate private key
 openssl genrsa -out apps/api/src/main/resources/keys/private.pem 2048
-
-# Extract public key
 openssl rsa -in apps/api/src/main/resources/keys/private.pem -pubout -out apps/api/src/main/resources/keys/public.pem
 ```
 
-### Step 3: Run the Spring Boot API
+### Step 4: Launch the Full Local Stack
 
-From the repository root or `apps/api` directory:
-
-```bash
-# From root (unified):
-bun run dev:api
-
-# Or directly with Gradle wrapper:
-./apps/api/gradlew -p apps/api bootRun
-
-# Or within apps/api:
-cd apps/api
-./gradlew bootRun
-```
-
-The API will start on `http://localhost:8080/api` with the `dev` profile active.
-
-### Step 4: Run the Angular Web Frontend
-
-In another terminal, install workspace dependencies and start the development server:
+Start the entire development environment (PostGIS 18, Redis 8, Prometheus, Grafana, API, and Web) with one command:
 
 ```bash
-# Install mono-repo dependencies
-bun install
-
-# Start Angular dev server
-bun run dev:web
+./dev.sh
+# or
+pnpm run dev
 ```
 
-The web client will be accessible at `http://localhost:4200`.
+#### Granular Service Commands
+
+```bash
+# Infrastructure only (PostGIS :5432, Redis :6379, Prometheus :9090, Grafana :3000)
+pnpm run dev:db
+pnpm run dev:db:logs
+pnpm run dev:db:down
+
+# Individual apps
+pnpm run dev:api            # Spring Boot API (:8080, dev profile)
+pnpm run dev:web            # Angular 22 dev server (:4200)
+pnpm run dev:design-system  # Storybook 10 (:6006)
+```
 
 ---
 
-## 3. Development Tools & Endpoints
+## 3. Local Services & Endpoints
 
-- **Scalar Interactive API Docs**: `http://localhost:8080/api/scalar`
-- **OpenAPI v3 JSON Spec**: `http://localhost:8080/api/v3/api-docs`
-- **Actuator Health Check**: `http://localhost:8080/api/actuator/health`
-- **Design System Storybook**: `bun run dev:design-system` (available on `http://localhost:6006`)
+| Service | URL / Port | Notes |
+|---|---|---|
+| **Nivo Web (Angular 22)** | `http://localhost:4200` | Hot reload via Angular CLI |
+| **Nivo API (Spring Boot 4.2)** | `http://localhost:8080/api` | REST, SSE & WebSocket (`dev` profile) |
+| **Scalar Interactive API Docs** | `http://localhost:8080/api/scalar` | OpenAPI JSON at `/api/v3/api-docs` |
+| **Actuator Health** | `http://localhost:8080/api/actuator/health` | Port `:8081` in production |
+| **Design System Storybook** | `http://localhost:6006` | `pnpm run dev:design-system` |
+| **PostgreSQL 18 + PostGIS** | `localhost:5432` | Schema `nivo` (`compose.dev.yaml`) |
+| **Redis 8** | `localhost:6379` | Cache & Lua rate-limit (`compose.dev.yaml`) |
+| **Prometheus** | `http://localhost:9090` | Scrapes API metrics (`compose.dev.yaml`) |
+| **Grafana** | `http://localhost:3000` | Anonymous Admin enabled in dev |
 
 ---
 
-## 4. SQL & Flyway Debugging
+## 4. SQL, Flyway & Documentation Commands
 
-In `dev` profile (`application-dev.yaml`):
-
-- Hibernate formatted SQL query logging is enabled (`org.hibernate.SQL: DEBUG`, `org.hibernate.orm.jdbc.bind: TRACE`).
-- Flyway schema initialization logs at `DEBUG`.
+- In `dev` profile (`application-dev.yaml`), Hibernate SQL logging (`org.hibernate.SQL: DEBUG`) and Flyway debug logs are enabled.
+- Validate Flyway migrations against an ephemeral Testcontainer:
+  `./apps/api/gradlew -p apps/api validateMigrations`
+- Generate native code documentation:
+  `pnpm run docs:api` (Javadoc) · `pnpm run docs:web` (TypeDoc) · `pnpm run docs:design-system` (Storybook build) · `pnpm run docs:check`
 
 ---
 
 ## 5. Troubleshooting
 
-- **Database connection failure**: Check if PostGIS container is healthy with `podman ps` and check logs with `bun run dev:db:logs`.
-- **Missing Key Error**: Ensure `keys/public.pem` and `keys/private.pem` exist in `apps/api/src/main/resources/keys/`.
-- **Port Conflicts**: Ensure ports `8080`, `5432`, and `4200` are free on your machine.
+- **Database or Redis connection failure**: Check containers with `podman ps` (or `docker ps`) and inspect logs via `pnpm run dev:db:logs`.
+- **Missing Key Error**: Ensure `private.pem` and `public.pem` exist under `apps/api/src/main/resources/keys/`.
+- **Port Conflicts**: Ensure ports `4200`, `8080`, `5432`, `6379`, `9090`, and `3000` are free.

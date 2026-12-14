@@ -9,10 +9,10 @@ Nivo is a multi-tenant SaaS parking management platform structured as a PNPM + G
 flowchart LR
   operator("Parking Operator\nAdmin"):::actor --> web("Nivo Web\nAngular 22 · Signals"):::web
   driver("Driver\nPublic QR Ticket"):::actor --> web
-  web -->|"REST / SSE (OpenAPI 3)"| api("Nivo API\nJava 25 · Spring Boot 4.2"):::api
+  web -->|"REST / SSE / WS (OpenAPI 3)"| api("Nivo API\nJava 25 · Spring Boot 4.2"):::api
   web -.-> ds("Design System\n@nivo-sass/design-system"):::web
   api --> db("PostgreSQL 18\nPostGIS · Flyway"):::data
-  api --> cache("Redis + Caffeine\nMulti-Tier Cache"):::data
+  api --> cache("Redis 8\nCache & Lua Rate Limit"):::data
   api --> obs("Observability\nPrometheus · Grafana · Sentry"):::ops
 
   classDef actor fill:#18181b,stroke:#a1a1aa,color:#fafafa,stroke-width:1.5px
@@ -40,10 +40,10 @@ flowchart LR
 ```mermaid
 %%{init: {'theme': 'base', 'flowchart': { 'htmlLabels': false, 'padding': 16, 'nodeSpacing': 36, 'rankSpacing': 52, 'curve': 'basis' }, 'themeVariables': { 'darkMode': true, 'fontFamily': 'Inter, sans-serif', 'fontSize': '13px', 'background': '#09090b', 'primaryColor': '#18181b', 'primaryTextColor': '#fafafa', 'primaryBorderColor': '#52525b', 'lineColor': '#a1a1aa', 'textColor': '#fafafa', 'edgeLabelBackground': '#18181b' }}}%%
 flowchart TD
-  ep("infrastructure.entrypoint\nREST Controllers · DTOs · SSE"):::web --> uc("domain.usecase\nBusiness Orchestration"):::api
-  sec("infrastructure.security\nJWT · RSA · TenantContext"):::sec --> ep
+  ep("infrastructure.entrypoint\n16 REST/SSE + WebSocket + Advice"):::web --> uc("domain.usecase\nBusiness Orchestration"):::api
+  sec("infrastructure.security\nJWT · RSA · TenantContext · RateLimit"):::sec --> ep
   uc --> dm("domain.model\nEntities · Value Objects · Gateways"):::api
-  ad("infrastructure.adapter\nJPA · PostGIS · Redis/Caffeine · Mail"):::data --> dm
+  ad("infrastructure.adapter\nJPA · PostGIS · Redis · Brevo Mail"):::data --> dm
   cfg("config\nSpring Wiring · Flyway · Scalar"):::ops --> uc
   cfg --> ad
 
@@ -55,12 +55,14 @@ flowchart TD
   linkStyle default stroke:#a1a1aa,stroke-width:1.5px,fill:none
 ```
 
-- **Domain (`domain.model`, `domain.usecase`)**: Zero Spring or JPA dependencies; owns entities, value objects, domain exceptions, pricing stages, and repository gateway interfaces.
-- **Infrastructure (`infrastructure.adapter`, `infrastructure.entrypoint`, `infrastructure.security`)**: Implements gateways (PostgreSQL/PostGIS, Redis/Caffeine caching decorators, email notifications), exposes REST/SSE controllers documented via Springdoc/Scalar, and enforces JWT + `TenantContext` boundaries.
-- **Config (`config`)**: Bean wiring, HikariCP/JPA configuration, Flyway migrations, and observability.
+- **Domain (`domain.model`, `domain.usecase`)**: Zero Spring or JPA dependencies; owns entities, value objects, domain exceptions, pricing stages, and repository gateway interfaces. All `*UseCase` classes enforce immutable `final` fields via ArchUnit.
+- **Infrastructure (`infrastructure.adapter`, `infrastructure.entrypoint`, `infrastructure.security`)**: Implements gateways (PostgreSQL/PostGIS, Redis 8 caching decorators, Brevo email, ePayco payments), exposes 18 entrypoint classes (16 REST/SSE controllers, WebSocket `PaymentEventController`, `ExceptionHandlerController`) documented via Springdoc/Scalar, and enforces RSA-2048 JWT, `TenantOwnershipValidator`, AES-256-GCM, and Redis Lua rate limiting (`/api/public/**`).
+- **Config (`config`)**: Bean wiring, Java 25 Virtual Threads, HikariCP/JPA configuration, Flyway migrations, and observability.
 
 ## Frontend & Contract Flow (`apps/web` + `libs/design-system`)
 
+- **Module Layers**: `core/` (`api/generated`, auth/RBAC guards, HTTP interceptors, services, mappers), `layouts/` (`LayoutComponent`, `LayoutMinimal`), `features/` (9 lazy-loaded domains: `landing`, `auth`, `public-ticket`, `dashboard`, `operations`, `tickets`, `parking`, `slots`, `rates`, `users`), `shared/` (TanStack `data-table`, INTT plate/phone directives, pipes), and `@nivo-sass/design-system` (15 standalone UI groups).
+- **Enforced Boundaries (`.dependency-cruiser.cjs`)**: `libs/design-system ↛ apps/`, `core/ ↛ features/`, `shared/ ↛ features/` (`pnpm run check:deps`).
 - **OpenAPI Contract Sync**: Backend controllers expose `/api/v3/api-docs` (rendered interactively at `/api/scalar`); `apps/web` runs `pnpm --filter web generated:api` (`ng-openapi-gen`) to keep TypeScript models and HTTP helpers in sync.
 - **State & UI**: Standalone components with `OnPush` change detection, Angular Signals (`signal`, `computed`, `linkedSignal`, `resource`), and `@nivo-sass/design-system` OKLCH tokens.
 
