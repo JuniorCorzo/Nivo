@@ -24,5 +24,6 @@ Maintain 6 top-level sections in the dedicated `Nivo` workspace:
 
 - Follow `cognitive-doc-design`: lead with the answer, use tables/checklists, keep sections scannable.
 - **Mermaid safety**: Always quote subgraph titles and node labels containing parentheses, slashes, or special characters (e.g., `api["Spring Boot API (Java 25)"]`).
+- **Mermaid Nivo dark theme (AFFiNE & GitHub)**: Always include `%%{init: {'theme': 'base', 'themeVariables': { 'darkMode': true, 'background': '#09090b', 'primaryColor': '#18181b', 'primaryTextColor': '#fafafa', 'primaryBorderColor': '#52525b', 'lineColor': '#a1a1aa', 'textColor': '#fafafa', 'edgeLabelBackground': '#18181b' }}}%%` and `linkStyle default stroke:#a1a1aa,stroke-width:1.5px,fill:none` on flowcharts so AFFiNE dark mode never renders black-filled arrows. Map layers to Nivo semantic tokens: Web/Info (`#172554`/`#3b82f6`), API/Success (`#052e16`/`#22c55e`), Data/Warning (`#2e2308`/`#eab308`), Security/Destructive (`#2e1114`/`#ef4444`), Ops/Zinc (`#27272a`/`#71717a`).
 - **Source of truth**: Always verify versions and commands against `package.json`, `apps/api/build.gradle`, `apps/web/package.json`, `libs/design-system/package.json`, and `deployment/compose.yaml` before updating docs.
 - **Formatting**: Surround headings and lists with blank lines; verify all relative links resolve to real files.

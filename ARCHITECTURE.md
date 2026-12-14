@@ -5,14 +5,22 @@ Nivo is a multi-tenant SaaS parking management platform structured as a PNPM + G
 ## System Context
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': { 'darkMode': true, 'background': '#09090b', 'primaryColor': '#18181b', 'primaryTextColor': '#fafafa', 'primaryBorderColor': '#52525b', 'lineColor': '#a1a1aa', 'textColor': '#fafafa', 'edgeLabelBackground': '#18181b' }}}%%
 flowchart LR
-  operator["Parking Operator / Admin"] --> web["Nivo Web (Angular 22 + Signals)"]
-  driver["Driver (QR Ticket)"] --> web
-  web -->|"REST / SSE (OpenAPI 3)"| api["Nivo API (Java 25 + Spring Boot 4.2)"]
-  web -.-> ds["Design System (@nivo-sass/design-system)"]
-  api --> db["PostgreSQL 18 + PostGIS (Flyway)"]
-  api --> cache["Redis + Caffeine Cache"]
-  api --> obs["Prometheus / Grafana / Sentry"]
+  operator["Parking Operator / Admin"]:::actor --> web["Nivo Web (Angular 22 + Signals)"]:::web
+  driver["Driver (QR Ticket)"]:::actor --> web
+  web -->|"REST / SSE (OpenAPI 3)"| api["Nivo API (Java 25 + Spring Boot 4.2)"]:::api
+  web -.-> ds["Design System (@nivo-sass/design-system)"]:::web
+  api --> db["PostgreSQL 18 + PostGIS (Flyway)"]:::data
+  api --> cache["Redis + Caffeine Cache"]:::data
+  api --> obs["Prometheus / Grafana / Sentry"]:::ops
+
+  classDef actor fill:#18181b,stroke:#a1a1aa,color:#fafafa,stroke-width:1.5px
+  classDef web fill:#172554,stroke:#3b82f6,color:#fafafa,stroke-width:1.5px
+  classDef api fill:#052e16,stroke:#22c55e,color:#fafafa,stroke-width:1.5px
+  classDef data fill:#2e2308,stroke:#eab308,color:#fafafa,stroke-width:1.5px
+  classDef ops fill:#27272a,stroke:#71717a,color:#fafafa,stroke-width:1.5px
+  linkStyle default stroke:#a1a1aa,stroke-width:1.5px,fill:none
 ```
 
 ## Monorepo Layout
@@ -30,13 +38,21 @@ flowchart LR
 `apps/api` uses a single Gradle module (`dev.angelcorzo.nivo`) enforced by ArchUnit tests:
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': { 'darkMode': true, 'background': '#09090b', 'primaryColor': '#18181b', 'primaryTextColor': '#fafafa', 'primaryBorderColor': '#52525b', 'lineColor': '#a1a1aa', 'textColor': '#fafafa', 'edgeLabelBackground': '#18181b' }}}%%
 flowchart TD
-  ep["infrastructure.entrypoint (REST Controllers, DTOs, SSE)"] --> uc["domain.usecase (Business Orchestration)"]
-  sec["infrastructure.security (JWT/RSA, TenantContext, Rate Limit)"] --> ep
-  uc --> dm["domain.model (Entities, Value Objects, Gateways)"]
-  ad["infrastructure.adapter (JPA, PostGIS, Redis/Caffeine, Mail)"] --> dm
-  cfg["config (Spring Wiring, Flyway, OpenAPI/Scalar)"] --> uc
+  ep["infrastructure.entrypoint (REST Controllers, DTOs, SSE)"]:::web --> uc["domain.usecase (Business Orchestration)"]:::api
+  sec["infrastructure.security (JWT/RSA, TenantContext, Rate Limit)"]:::sec --> ep
+  uc --> dm["domain.model (Entities, Value Objects, Gateways)"]:::api
+  ad["infrastructure.adapter (JPA, PostGIS, Redis/Caffeine, Mail)"]:::data --> dm
+  cfg["config (Spring Wiring, Flyway, OpenAPI/Scalar)"]:::ops --> uc
   cfg --> ad
+
+  classDef web fill:#172554,stroke:#3b82f6,color:#fafafa,stroke-width:1.5px
+  classDef api fill:#052e16,stroke:#22c55e,color:#fafafa,stroke-width:1.5px
+  classDef data fill:#2e2308,stroke:#eab308,color:#fafafa,stroke-width:1.5px
+  classDef sec fill:#2e1114,stroke:#ef4444,color:#fafafa,stroke-width:1.5px
+  classDef ops fill:#27272a,stroke:#71717a,color:#fafafa,stroke-width:1.5px
+  linkStyle default stroke:#a1a1aa,stroke-width:1.5px,fill:none
 ```
 
 - **Domain (`domain.model`, `domain.usecase`)**: Zero Spring or JPA dependencies; owns entities, value objects, domain exceptions, pricing stages, and repository gateway interfaces.
