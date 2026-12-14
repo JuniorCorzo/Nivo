@@ -5,15 +5,15 @@ Nivo is a multi-tenant SaaS parking management platform structured as a PNPM + G
 ## System Context
 
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': { 'darkMode': true, 'background': '#09090b', 'primaryColor': '#18181b', 'primaryTextColor': '#fafafa', 'primaryBorderColor': '#52525b', 'lineColor': '#a1a1aa', 'textColor': '#fafafa', 'edgeLabelBackground': '#18181b' }}}%%
+%%{init: {'theme': 'base', 'flowchart': { 'htmlLabels': false, 'padding': 16, 'nodeSpacing': 36, 'rankSpacing': 52, 'curve': 'basis' }, 'themeVariables': { 'darkMode': true, 'fontFamily': 'Inter, sans-serif', 'fontSize': '13px', 'background': '#09090b', 'primaryColor': '#18181b', 'primaryTextColor': '#fafafa', 'primaryBorderColor': '#52525b', 'lineColor': '#a1a1aa', 'textColor': '#fafafa', 'edgeLabelBackground': '#18181b' }}}%%
 flowchart LR
-  operator["Parking Operator / Admin"]:::actor --> web["Nivo Web (Angular 22 + Signals)"]:::web
-  driver["Driver (QR Ticket)"]:::actor --> web
-  web -->|"REST / SSE (OpenAPI 3)"| api["Nivo API (Java 25 + Spring Boot 4.2)"]:::api
-  web -.-> ds["Design System (@nivo-sass/design-system)"]:::web
-  api --> db["PostgreSQL 18 + PostGIS (Flyway)"]:::data
-  api --> cache["Redis + Caffeine Cache"]:::data
-  api --> obs["Prometheus / Grafana / Sentry"]:::ops
+  operator("Parking Operator\nAdmin"):::actor --> web("Nivo Web\nAngular 22 · Signals"):::web
+  driver("Driver\nPublic QR Ticket"):::actor --> web
+  web -->|"REST / SSE (OpenAPI 3)"| api("Nivo API\nJava 25 · Spring Boot 4.2"):::api
+  web -.-> ds("Design System\n@nivo-sass/design-system"):::web
+  api --> db("PostgreSQL 18\nPostGIS · Flyway"):::data
+  api --> cache("Redis + Caffeine\nMulti-Tier Cache"):::data
+  api --> obs("Observability\nPrometheus · Grafana · Sentry"):::ops
 
   classDef actor fill:#18181b,stroke:#a1a1aa,color:#fafafa,stroke-width:1.5px
   classDef web fill:#172554,stroke:#3b82f6,color:#fafafa,stroke-width:1.5px
@@ -38,13 +38,13 @@ flowchart LR
 `apps/api` uses a single Gradle module (`dev.angelcorzo.nivo`) enforced by ArchUnit tests:
 
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': { 'darkMode': true, 'background': '#09090b', 'primaryColor': '#18181b', 'primaryTextColor': '#fafafa', 'primaryBorderColor': '#52525b', 'lineColor': '#a1a1aa', 'textColor': '#fafafa', 'edgeLabelBackground': '#18181b' }}}%%
+%%{init: {'theme': 'base', 'flowchart': { 'htmlLabels': false, 'padding': 16, 'nodeSpacing': 36, 'rankSpacing': 52, 'curve': 'basis' }, 'themeVariables': { 'darkMode': true, 'fontFamily': 'Inter, sans-serif', 'fontSize': '13px', 'background': '#09090b', 'primaryColor': '#18181b', 'primaryTextColor': '#fafafa', 'primaryBorderColor': '#52525b', 'lineColor': '#a1a1aa', 'textColor': '#fafafa', 'edgeLabelBackground': '#18181b' }}}%%
 flowchart TD
-  ep["infrastructure.entrypoint (REST Controllers, DTOs, SSE)"]:::web --> uc["domain.usecase (Business Orchestration)"]:::api
-  sec["infrastructure.security (JWT/RSA, TenantContext, Rate Limit)"]:::sec --> ep
-  uc --> dm["domain.model (Entities, Value Objects, Gateways)"]:::api
-  ad["infrastructure.adapter (JPA, PostGIS, Redis/Caffeine, Mail)"]:::data --> dm
-  cfg["config (Spring Wiring, Flyway, OpenAPI/Scalar)"]:::ops --> uc
+  ep("infrastructure.entrypoint\nREST Controllers · DTOs · SSE"):::web --> uc("domain.usecase\nBusiness Orchestration"):::api
+  sec("infrastructure.security\nJWT · RSA · TenantContext"):::sec --> ep
+  uc --> dm("domain.model\nEntities · Value Objects · Gateways"):::api
+  ad("infrastructure.adapter\nJPA · PostGIS · Redis/Caffeine · Mail"):::data --> dm
+  cfg("config\nSpring Wiring · Flyway · Scalar"):::ops --> uc
   cfg --> ad
 
   classDef web fill:#172554,stroke:#3b82f6,color:#fafafa,stroke-width:1.5px
