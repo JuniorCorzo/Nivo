@@ -3,6 +3,9 @@ import { afterNextRender, Component, output, viewChild } from "@angular/core";
 import { ButtonComponent } from "@nivo-sass/design-system";
 import { APP_TEXTS } from "@shared/constants/app-texts.constant";
 
+/**
+ * Confirmation modal using a native `<dialog>` element to confirm permanent deletion of a parking lot.
+ */
 @Component({
   imports: [ButtonComponent],
   selector: "app-delete-parking-modal",
@@ -15,7 +18,9 @@ export class DeleteParkingModal implements OnDestroy {
   protected readonly titleId = "delete-parking-title";
   protected readonly descriptionId = "delete-parking-description";
 
+  /** Emits when the user confirms parking lot deletion. */
   readonly confirm = output();
+  /** Emits when the user cancels via button, Escape key, or backdrop click. */
   readonly modalCancel = output();
 
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>("dialog");

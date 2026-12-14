@@ -22,6 +22,15 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+/**
+ * Servlet filter enforcing per-IP token-bucket rate limiting (60 requests/minute) on public API endpoints
+ * ({@code /public/*}, {@code /api/public/*}, {@code /api/v1/public/*}).
+ *
+ * <p>
+ * Ordered at {@code Ordered.HIGHEST_PRECEDENCE + 10} so it runs immediately after CORS handling and before Spring
+ * Security chains. Trusts {@code CF-Connecting-IP} only when the immediate remote peer matches a configured
+ * {@code nivo.ratelimit.trusted-proxies} CIDR or IP; otherwise falls back to {@code request.getRemoteAddr()}.
+ */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)
 public class PublicApiRateLimitFilter extends OncePerRequestFilter {

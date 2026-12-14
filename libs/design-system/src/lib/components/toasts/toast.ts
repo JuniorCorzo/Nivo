@@ -12,20 +12,31 @@ import { HotToastRef, HotToastService } from "@ngxpert/hot-toast";
 import { TypographyP } from "../typography";
 import { TypographySpan } from "../typography/typography";
 
+/** Payload passed to {@link ToastService.showToast} and rendered by {@link ToastsComponent}. */
 export interface ToastData {
+  /** Optional header title rendered above a divider line. */
   title?: string;
+  /** Main notification body text. */
   message: string;
+  /** Semantic severity that selects the toast icon and accent color. */
   type: ToastType;
 }
 
+/** Lifecycle payloads displayed while tracking an observable via {@link ToastService.showObservableToast}. */
 export interface ToastObservableData {
+  /** Toast displayed immediately while the observable is pending. */
   loading: ToastData;
+  /** Toast displayed when the observable emits a value. */
   success: ToastData;
+  /** Toast displayed when the observable errors. */
   error: ToastData;
 }
 
 type ToastType = "success" | "error" | "info" | "warning" | "loading";
 
+/**
+ * Renders the leading semantic icon inside a {@link ToastsComponent}, spinning automatically for loading icons.
+ */
 @Component({
   imports: [NgIcon],
   providers: [
@@ -47,10 +58,15 @@ type ToastType = "success" | "error" | "info" | "warning" | "loading";
   />`,
 })
 export class ToastIconComponent {
+  /** `@ng-icons` Lucide icon name to render. */
   icon = input<string>();
+  /** CSS color value or design token variable applied to the icon. */
   color = input<string>();
 }
 
+/**
+ * Custom toast view rendered by `@ngxpert/hot-toast` using Nivo design tokens and typography.
+ */
 @Component({
   imports: [TypographyP, TypographySpan, ToastIconComponent],
   selector: "nv-toast",

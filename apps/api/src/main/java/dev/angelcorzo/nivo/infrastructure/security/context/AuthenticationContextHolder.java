@@ -15,6 +15,13 @@ import org.springframework.context.annotation.Scope;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+/**
+ * Spring Security adapter for {@link AuthenticationContextGateway} that resolves the authenticated
+ * {@link UserAuthentication} principal and tenant identity from {@link SecurityContextHolder}.
+ *
+ * <p>
+ * Registered with prototype scope to avoid retaining request-bound security context across invocations.
+ */
 @Configuration
 @Scope(ConfigurableBeanFactory.SCOPE_PROTOTYPE)
 @RequiredArgsConstructor

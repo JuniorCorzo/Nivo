@@ -9,9 +9,14 @@ import {
   viewChild,
 } from "@angular/core";
 
+/** Maximum width presets supported by {@link ModalComponent}. */
 export type ModalSize = "sm" | "md" | "lg" | "xl";
+/** ARIA dialog role assigned to the native `<dialog>` host in {@link ModalComponent}. */
 export type ModalRole = "dialog" | "alertdialog";
 
+/**
+ * Native `<dialog>`-based modal overlay supporting projected header, body, and footer slots.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: "nv-modal",
@@ -40,14 +45,22 @@ export type ModalRole = "dialog" | "alertdialog";
   `,
 })
 export class ModalComponent implements OnDestroy {
+  /** Controls whether the native dialog is open (`showModal()`) or closed. */
   readonly isOpen = input<boolean>(false);
+  /** Responsive width preset for the modal panel. */
   readonly size = input<ModalSize>("md");
+  /** ARIA role (`dialog` or `alertdialog` for destructive confirmations). */
   readonly role = input<ModalRole>("dialog");
+  /** Emits {@link closed} when clicking outside the modal content panel if `true`. */
   readonly closeOnBackdropClick = input<boolean>(true);
+  /** Emits {@link closed} when pressing the Escape key if `true`. */
   readonly closeOnEsc = input<boolean>(true);
+  /** Optional element ID referenced by `aria-labelledby`. */
   readonly titleId = input<string>();
+  /** Optional element ID referenced by `aria-describedby`. */
   readonly descriptionId = input<string>();
 
+  /** Emits when the user requests to dismiss the modal via backdrop click or Escape key. */
   readonly closed = output();
 
   readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>("dialog");

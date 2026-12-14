@@ -19,6 +19,10 @@ import {
 
 const isStringError = (err: unknown): err is string => typeof err === "string";
 
+/**
+ * Composite numeric + unit (`MINUTES` / `HOURS` / `DAYS`) form control that stores its model value in total minutes.
+ * Implements `ControlValueAccessor`.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [InputComponent, SelectComponent],
@@ -65,9 +69,13 @@ const isStringError = (err: unknown): err is string => typeof err === "string";
   `,
 })
 export class DurationInputComponent implements ControlValueAccessor {
+  /** Base ID prefix applied to the numeric amount and unit select controls. */
   readonly id = input<string>("duration-input");
+  /** Field label displayed above the numeric duration input. */
   readonly label = input<string>("Tiempo de gracia");
+  /** Placeholder shown in the numeric amount input. */
   readonly placeholder = input<string>("0");
+  /** Validation error string or Signal Forms error list forwarded to the amount input. */
   readonly error = input<
     string | ValidationError.WithFieldTree[] | undefined
   >();

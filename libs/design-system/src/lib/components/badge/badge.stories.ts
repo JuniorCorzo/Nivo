@@ -6,6 +6,8 @@ const meta: Meta<BadgeComponent> = {
   argTypes: {
     variant: {
       control: "select",
+      description:
+        "Visual style variant reflecting status or semantic emphasis.",
       options: [
         "default",
         "secondary",

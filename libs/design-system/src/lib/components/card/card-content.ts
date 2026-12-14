@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component } from "@angular/core";
 
+/**
+ * Main padded body container for a {@link CardComponent}.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {

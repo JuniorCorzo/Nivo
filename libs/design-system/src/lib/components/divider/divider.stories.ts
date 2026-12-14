@@ -5,17 +5,24 @@ import { DividerComponent } from "./divider";
 
 const meta: Meta<DividerComponent> = {
   argTypes: {
-    decorative: { control: "boolean" },
+    decorative: {
+      control: "boolean",
+      description:
+        "Hides the divider from assistive technologies (role='none') when true.",
+    },
     orientation: {
       control: "select",
+      description: "Axis along which the divider renders.",
       options: ["horizontal", "vertical"],
     },
     thickness: {
       control: "select",
+      description: "Stroke thickness preset of the divider line.",
       options: ["thin", "default", "thick"],
     },
     variant: {
       control: "select",
+      description: "Visual contrast level of the divider.",
       options: ["default", "strong", "subtle"],
     },
   },

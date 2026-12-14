@@ -6,6 +6,12 @@ import type { Role } from "@core/type/role.type";
 import { APP_ROUTES } from "@shared/constants/app-routes.constant";
 import { map } from "rxjs";
 
+/**
+ * Creates a route guard that permits navigation only when the current user's role is included in `allowedRoles`.
+ *
+ * @param allowedRoles - Roles authorized to activate the guarded route.
+ * @returns An Angular `CanActivateFn` that redirects to login when unauthenticated or to parking lots when unauthorized.
+ */
 export const roleGuard =
   (allowedRoles: Role[]): CanActivateFn =>
   () => {

@@ -13,6 +13,10 @@ import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * {@link DashboardSummaryStrategy} handling single-facility dashboard summaries when {@code parkingId} is present,
+ * enforcing that the target parking lot belongs to the querying tenant.
+ */
 @RequiredArgsConstructor
 public class SingleParkingDashboardSummaryStrategy implements DashboardSummaryStrategy {
 

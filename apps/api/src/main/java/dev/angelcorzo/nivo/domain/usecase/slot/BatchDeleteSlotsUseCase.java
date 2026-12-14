@@ -8,11 +8,22 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Batch-deletes parking slots scoped to the currently authenticated tenant.
+ */
 @RequiredArgsConstructor
 public class BatchDeleteSlotsUseCase {
   private final SlotsRepository slotRepository;
   private final AuthenticationContextGateway authenticationContext;
 
+  /**
+   * Deletes the supplied slot IDs within the authenticated tenant boundary; no-op when {@code slotIds} is empty.
+   *
+   * @param slotIds
+   *          identifiers of slots to delete
+   * @throws InvalidDomainException
+   *           if no tenant context is available
+   */
   public void execute(List<UUID> slotIds) {
     if (slotIds == null || slotIds.isEmpty()) {
       return;

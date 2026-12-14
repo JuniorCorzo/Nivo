@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component } from "@angular/core";
 
+/** Level-1 display heading typography primitive (`3xl`, bold). */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -12,6 +13,7 @@ import { ChangeDetectionStrategy, Component } from "@angular/core";
 })
 export class TypographyH1 {}
 
+/** Level-2 section heading typography primitive (`2xl`, semibold). */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -24,6 +26,7 @@ export class TypographyH1 {}
 })
 export class TypographyH2 {}
 
+/** Level-3 subsection heading typography primitive (`xl`, semibold). */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -36,6 +39,7 @@ export class TypographyH2 {}
 })
 export class TypographyH3 {}
 
+/** Level-4 heading typography primitive (`lg`, semibold). */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -48,6 +52,7 @@ export class TypographyH3 {}
 })
 export class TypographyH4 {}
 
+/** Level-5 heading typography primitive (`base`, semibold). */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -60,6 +65,7 @@ export class TypographyH4 {}
 })
 export class TypographyH5 {}
 
+/** Level-6 heading typography primitive (`sm`, semibold). */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -72,6 +78,7 @@ export class TypographyH5 {}
 })
 export class TypographyH6 {}
 
+/** Body paragraph typography primitive with comfortable line height. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -83,6 +90,7 @@ export class TypographyH6 {}
 })
 export class TypographyP {}
 
+/** Inline sans-serif text primitive (`sm`). */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -94,6 +102,7 @@ export class TypographyP {}
 })
 export class TypographySpan {}
 
+/** Secondary muted text primitive for captions, helper labels, and metadata. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -105,6 +114,7 @@ export class TypographySpan {}
 })
 export class TypographyMuted {}
 
+/** Monospace text primitive suited for license plates, ticket codes, and numeric amounts. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {

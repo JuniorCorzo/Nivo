@@ -17,6 +17,14 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
 
+/**
+ * Converts a decoded Spring Security {@link Jwt} into an authenticated {@link UsernamePasswordAuthenticationToken}
+ * carrying a {@link UserAuthentication} principal.
+ *
+ * <p>
+ * Enforces token validity through {@link ValidateAccessTokenUseCase}, requires {@code sub}, {@code tenantId}, and
+ * {@code role} claims, and tags the active Sentry scope with {@code tenant_id} and user ID for error correlation.
+ */
 @Slf4j
 @Configuration
 @RequiredArgsConstructor

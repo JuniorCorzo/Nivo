@@ -6,6 +6,10 @@ import { map } from "rxjs";
 import { SidebarDesktop } from "../sidebar-desktop/sidebar-desktop";
 import { SidebarMobile } from "../sidebar-mobile/sidebar-mobile";
 
+/**
+ * Responsive application sidebar wrapper that renders {@link SidebarMobile} below `768px`
+ * and {@link SidebarDesktop} on tablet/desktop viewports.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [SidebarMobile, SidebarDesktop],

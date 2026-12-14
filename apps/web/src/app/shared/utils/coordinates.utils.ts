@@ -2,6 +2,7 @@ import type { Coordinates } from "@core/type/coordinates.type";
 
 const DEFAULT_FRACTION_DIGITS = 4;
 
+/** Formats a single numeric latitude or longitude to 4 fixed decimal places, or `undefined` if invalid. */
 export const formatCoordinate = (
   coordinate?: number | null,
   locale = "es-CO"
@@ -20,6 +21,7 @@ export const formatCoordinate = (
   }).format(coordinate);
 };
 
+/** Formats a {@link Coordinates} pair into a display string separated by `separator`, or `""` when invalid. */
 export const formatCoordinates = (
   coordinates?: Coordinates | null,
   separator = ", "

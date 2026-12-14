@@ -26,6 +26,10 @@ import { NG_VALUE_ACCESSOR } from "@angular/forms";
 import type { ControlValueAccessor } from "@angular/forms";
 import type { ValidationError } from "@angular/forms/signals";
 
+/**
+ * Searchable autocomplete combobox built on `@angular/aria/combobox` and CDK Overlay.
+ * Implements {@link ControlValueAccessor} for reactive and template-driven forms.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
@@ -155,22 +159,33 @@ export class ComboboxComponent<T = unknown>
   implements ControlValueAccessor, OnDestroy
 {
   // --- Public inputs ---
+  /** Unique element ID linking the `<label>` and `<input>`. */
   readonly id = input<string>(
     `nv-combobox-${Math.random().toString(36).slice(2)}`
   );
+  /** Optional field label rendered above the input. */
   readonly label = input<string>("");
+  /** Displays a required indicator next to the label when `true`. */
   readonly required = input<boolean>(false);
+  /** Placeholder text shown when the search input is empty. */
   readonly placeholder = input<string>("");
+  /** Full collection of selectable items to filter and render in the dropdown. */
   readonly items = input<T[]>([]);
+  /** Projects an item into its human-readable option and input display string. */
   readonly displayFn = input<(item: T) => string>(String);
+  /** Optional custom predicate for filtering items against the debounced search query. */
   readonly filterFn = input<
     ((item: T, query: string) => boolean) | undefined
   >();
+  /** Displays a loading indicator inside the popup while async options are fetched. */
   readonly loading = input<boolean>(false);
+  /** Validation error string or Signal Forms error list rendered in the popup or below the field. */
   readonly error = input<
     string | ValidationError.WithFieldTree[] | undefined
   >();
+  /** Disables typing and option selection when `true`. */
   readonly disabled = input<boolean>(false);
+  /** Debounce delay in milliseconds before applying the search filter. */
   readonly debounceMs = input<number>(300);
 
   readonly errorMessages = computed(() => {
@@ -190,6 +205,7 @@ export class ComboboxComponent<T = unknown>
   readonly hasErrors = computed(() => this.errorMessages().length > 0);
 
   // --- Output ---
+  /** Emits the chosen item when the user confirms a selection via pointer or keyboard. */
   readonly selectionChange = output<T>();
 
   // --- Internal state ---

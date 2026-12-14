@@ -20,6 +20,10 @@ import dev.angelcorzo.nivo.domain.usecase.rate.SimulateRateUseCase;
 import dev.angelcorzo.nivo.domain.usecase.rate.dtos.PriceDetailed;
 import dev.angelcorzo.nivo.domain.usecase.rate.dtos.SimulateRateCommand;
 
+/**
+ * Unauthenticated REST entrypoint exposing parking fee simulation via {@link SimulateRateUseCase} without persisting
+ * tickets or payments.
+ */
 @RestController
 @RequestMapping("/public/simulator")
 @Tag(name = "Public Simulator", description = "Public parking fee simulation API without authentication")

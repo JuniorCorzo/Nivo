@@ -13,12 +13,23 @@ import java.util.UUID;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Deletes all slots in a parking lot matching a normalized {@code (slotType, prefix, zone)} group key.
+ */
 @RequiredArgsConstructor
 public class DeleteSlotGroupUseCase {
 
   private final SlotsRepository slotsRepository;
   private final ParkingLotsRepository parkingLotsRepository;
 
+  /**
+   * Resolves the parking lot's owning tenant and batch-deletes all slots matching the group criteria.
+   *
+   * @param command
+   *          group deletion criteria (parking ID, slot type, optional prefix and zone)
+   * @throws ParkingNotExistsException
+   *           if the target parking lot does not exist
+   */
   public void execute(DeleteSlotGroupCommand command) {
     final ParkingLots parkingLot = this.parkingLotsRepository.findById(command.parkingId())
       .orElseThrow(() -> new ParkingNotExistsException(command.parkingId()));

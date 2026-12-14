@@ -7,6 +7,7 @@ import type { SlotDistribution } from "@core/type/slot-distribution.type";
 import type { TenantInfoModel } from "./tenants.model";
 import type { UserInfoModel } from "./user.model";
 
+/** Full parking lot domain model returned by single-lot endpoints. */
 export type ParkingLotsModel = BaseModel & {
   name: string;
   address: Address;
@@ -21,6 +22,7 @@ export type ParkingLotsModel = BaseModel & {
   ivaRate: number;
 };
 
+/** Summary representation of a parking lot used in listing tables and cards. */
 export interface ParkingLotListItemModel {
   address: Address;
   coordinates: Coordinates;
@@ -39,6 +41,7 @@ export interface ParkingLotListItemModel {
   ivaRate?: number;
 }
 
+/** Payload for creating or updating a parking lot and its optional initial slot groups. */
 export interface UpsertParkingLotsModel {
   id?: string;
   name: string;

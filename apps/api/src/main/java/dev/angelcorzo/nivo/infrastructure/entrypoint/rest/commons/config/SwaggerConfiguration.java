@@ -9,6 +9,10 @@ import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+/**
+ * OpenAPI 3 and Scalar documentation configuration defining API metadata, Bearer JWT and {@code refreshToken} cookie
+ * security schemes, WebSocket/STOMP usage notes, and the Scalar pre-request helper script.
+ */
 @Configuration
 public class SwaggerConfiguration {
 

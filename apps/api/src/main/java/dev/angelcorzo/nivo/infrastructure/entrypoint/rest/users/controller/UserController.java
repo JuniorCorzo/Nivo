@@ -31,6 +31,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * REST entrypoint for tenant user management: role-based invitations, public invitation acceptance, role updates, soft
+ * deactivation, and current user profile retrieval.
+ */
 @RestController
 @RequestMapping("/users")
 @RequiredArgsConstructor

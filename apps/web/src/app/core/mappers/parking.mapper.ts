@@ -30,6 +30,7 @@ const mapToCreatedSlot = (model: SlotDistribution): CreatedSlots => ({
   zone: model.zone,
 });
 
+/** Maps a parking lot API response into a {@link ParkingLotsModel} with parsed `Date` timestamps. */
 export const mapToParkingLotsModel = (
   response: ParkingLotsResponse
 ): ParkingLotsModel => ({
@@ -49,6 +50,7 @@ export const mapToParkingLotsModel = (
   updatedAt: new Date(response.updatedAt),
 });
 
+/** Maps a parking lot summary DTO into a {@link ParkingLotListItemModel}. */
 export const mapToParkingLotListItemModel = (
   response: ParkingLotListItemResponse
 ): ParkingLotListItemModel => ({
@@ -71,6 +73,7 @@ export const mapToParkingLotListItemModel = (
   updatedAt: response.updatedAt,
 });
 
+/** Converts a {@link ParkingLotListItemModel} into form-ready {@link UpsertParkingLotsModel} values. */
 export const mapListItemToUpsertParkingLotsModel = (
   model: ParkingLotListItemModel
 ): UpsertParkingLotsModel => ({
@@ -98,6 +101,7 @@ export const mapListItemToUpsertParkingLotsModel = (
   timezone: "UTC-05:00",
 });
 
+/** Serializes a {@link UpsertParkingLotsModel} into the API `UpsertParkingLotsRequest` payload. */
 export const mapToUpsertParkingLotsRequest = (
   model: UpsertParkingLotsModel
 ): UpsertParkingLotsRequest => ({

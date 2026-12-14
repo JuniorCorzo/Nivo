@@ -18,6 +18,11 @@ import java.math.BigDecimal;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * {@link PaymentStrategy} for digital payment-link ({@code PAY_LINK}) checkouts: creates a pending payment intent,
+ * invokes {@link PaymentProviderGateway}, stores provider checkout metadata, prepares the ticket for checkout, and
+ * sends the checkout notification to the driver.
+ */
 @RequiredArgsConstructor
 public class PayLinkPaymentStrategy implements PaymentStrategy {
   private final PaymentsRepository paymentsRepository;

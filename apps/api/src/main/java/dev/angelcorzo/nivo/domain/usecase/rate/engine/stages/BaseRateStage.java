@@ -11,6 +11,10 @@ import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
 
+/**
+ * {@link PricingStage} computing the base parking fee from the rate's unit price, time unit, and minimum charge
+ * duration via {@link ParkingFeeCalculator}. Skips execution if the context is already settled.
+ */
 public class BaseRateStage implements PricingStage {
 
   @Override

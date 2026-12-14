@@ -24,6 +24,9 @@ import type { Observable } from "rxjs";
 import { forkJoin, of } from "rxjs";
 import { catchError, map, switchMap, tap } from "rxjs/operators";
 
+/**
+ * Manages parking ticket check-in, live pricing calculation, checkout, and active ticket signal state.
+ */
 @Injectable({
   providedIn: "root",
 })

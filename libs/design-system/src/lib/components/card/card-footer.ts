@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component } from "@angular/core";
 
+/**
+ * Bottom action row of a {@link CardComponent} aligned horizontally.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {

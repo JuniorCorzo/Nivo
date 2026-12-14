@@ -22,6 +22,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * REST entrypoint managing per-user notification event and delivery-channel preferences.
+ */
 @RestController
 @RequestMapping("/notification-preferences")
 @Tag(name = "Notification Preferences", description = "User notification preferences and channel toggles")

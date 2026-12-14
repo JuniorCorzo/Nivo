@@ -75,6 +75,7 @@ const meta: Meta<ToastsComponent> = {
       providers: [],
     }),
   ],
+  tags: ["autodocs"],
   title: "Components/Toasts",
 };
 

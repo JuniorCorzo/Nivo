@@ -4,6 +4,16 @@ import dev.angelcorzo.nivo.domain.model.commons.exceptions.InvalidDomainExceptio
 import java.time.Duration;
 import java.time.OffsetDateTime;
 
+/**
+ * Validated, non-negative stay interval between vehicle {@code entryTime} and {@code exitTime}.
+ *
+ * @param entryTime
+ *          non-null vehicle check-in timestamp
+ * @param exitTime
+ *          non-null check-out or calculation timestamp, never before {@code entryTime}
+ * @param duration
+ *          elapsed duration (computed automatically when {@code null})
+ */
 public record StayInterval(OffsetDateTime entryTime, OffsetDateTime exitTime, Duration duration) {
   public StayInterval {
     if (entryTime == null || exitTime == null) {

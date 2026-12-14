@@ -8,6 +8,9 @@ import dev.angelcorzo.nivo.domain.model.slots.gateways.SlotsRepository;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Deletes a tenant-owned parking lot and soft-deletes all of its associated slots, enforcing multi-tenant ownership.
+ */
 @RequiredArgsConstructor
 public class DeleteParkingLotUseCase {
 
@@ -19,6 +22,16 @@ public class DeleteParkingLotUseCase {
     this.execute(parkingId, this.authenticationContext.getCurrentTenantId());
   }
 
+  /**
+   * Soft-deletes the parking lot's slots and removes the parking lot after verifying tenant ownership.
+   *
+   * @param parkingId
+   *          parking lot identifier
+   * @param tenantId
+   *          expected owning tenant identifier
+   * @throws ParkingNotExistsException
+   *           if the parking lot does not exist or belongs to another tenant
+   */
   public void execute(UUID parkingId, UUID tenantId) {
     ParkingLots parkingLot = parkingLotsRepository.findById(parkingId)
       .orElseThrow(() -> new ParkingNotExistsException(parkingId));

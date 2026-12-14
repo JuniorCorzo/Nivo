@@ -17,6 +17,10 @@ import { filter } from "rxjs";
 
 import { SidebarBase } from "../sidebar-base/sidebar-base";
 
+/**
+ * Mobile top navigation bar and slide-over drawer hosting {@link SidebarBase},
+ * automatically closing on route navigation or Escape key press.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, NgIcon, BadgeComponent, ButtonComponent, SidebarBase],
@@ -62,10 +66,12 @@ export class SidebarMobile {
     }
   }
 
+  /** Opens the mobile navigation drawer. */
   public openDrawer(): void {
     this.mobileDrawerOpen.set(true);
   }
 
+  /** Closes the mobile navigation drawer. */
   public closeDrawer(): void {
     this.mobileDrawerOpen.set(false);
   }

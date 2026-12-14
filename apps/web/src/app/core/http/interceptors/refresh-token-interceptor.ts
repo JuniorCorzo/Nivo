@@ -34,6 +34,11 @@ class StaleSessionError extends Error {
 let isRefresh = false;
 const refreshResult$ = new BehaviorSubject<RefreshResult | null>(null);
 
+/**
+ * Resets internal refresh-in-flight state between unit tests.
+ *
+ * @internal
+ */
 export const _resetRefreshTokenState = () => {
   isRefresh = false;
   refreshResult$.next(null);
@@ -121,6 +126,10 @@ const handleUnauthorized = (
   );
 };
 
+/**
+ * HTTP interceptor that transparently refreshes an expired access token on `401 Unauthorized` responses
+ * for authorized requests, queueing concurrent failures behind a single in-flight refresh call.
+ */
 export const refreshTokenInterceptor: HttpInterceptorFn = (req, next) => {
   if (!req.context.get(AUTHORIZED)) {
     return next(req);

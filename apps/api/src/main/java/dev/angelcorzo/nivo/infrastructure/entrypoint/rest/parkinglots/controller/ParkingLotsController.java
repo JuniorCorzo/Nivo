@@ -38,6 +38,10 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * REST entrypoint for multi-tenant parking lot lifecycle management, operational telemetry, tariff rate association,
+ * and slot-group deletion.
+ */
 @RestController
 @RequestMapping("/parking-lots")
 @Tag(name = "Parking Lots", description = "Parking lots configuration, rates and slot groups")

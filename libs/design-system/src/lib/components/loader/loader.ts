@@ -5,9 +5,14 @@ import {
   input,
 } from "@angular/core";
 
+/** Color tone presets supported by {@link LoaderComponent}. */
 export type LoaderVariant = "default" | "primary" | "muted" | "white";
+/** Diameter presets supported by {@link LoaderComponent}. */
 export type LoaderSize = "sm" | "md" | "lg";
 
+/**
+ * Accessible animated spinner (`role="status"`) indicating an ongoing asynchronous operation.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -43,9 +48,13 @@ export type LoaderSize = "sm" | "md" | "lg";
   `,
 })
 export class LoaderComponent {
+  /** Color variant of the spinner stroke. */
   readonly variant = input<LoaderVariant>("default");
+  /** Spinner diameter preset (`sm`, `md`, or `lg`). */
   readonly size = input<LoaderSize>("md");
+  /** Screen-reader-only status text announced while loading. */
   readonly label = input<string>("Cargando...");
+  /** Additional CSS utility classes appended to the spinner `<svg>` element. */
   readonly className = input<string>("", { alias: "class" });
 
   readonly svgClasses = computed(() => {

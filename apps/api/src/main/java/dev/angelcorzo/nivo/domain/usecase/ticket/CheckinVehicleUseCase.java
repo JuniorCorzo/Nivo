@@ -31,6 +31,11 @@ import java.util.UUID;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Registers a vehicle check-in, validates tenant ownership of the slot and tariff rate, validates or generates the
+ * plate/unplated ticket code, transitions the slot to {@code OCCUPIED}, persists the {@code OPEN} ticket, and notifies
+ * registered drivers.
+ */
 @RequiredArgsConstructor
 public class CheckinVehicleUseCase {
   private final ParkingTicketsRepository parkingTicketsRepository;
@@ -41,6 +46,23 @@ public class CheckinVehicleUseCase {
   private final TicketNotifier ticketNotifier;
   private final UnplatedTicketSequenceGateway unplatedTicketSequenceGateway;
 
+  /**
+   * Executes vehicle check-in on an active {@code AVAILABLE} slot and opens a new parking ticket.
+   *
+   * @param command
+   *          check-in command containing slot, tenant, rate, plate/country, and optional contact/photo metadata
+   * @return newly opened parking ticket
+   * @throws SlotNotFoundException
+   *           if the slot does not exist or belongs to another tenant
+   * @throws SlotCannotBeModifiedException
+   *           if the slot is inactive or not {@code AVAILABLE}
+   * @throws TenantNotExistsException
+   *           if the tenant does not exist
+   * @throws RateNotFoundException
+   *           if the rate does not exist, is soft-deleted, or belongs to another tenant
+   * @throws UnplatedVehiclePhotoRequiredException
+   *           if {@code plateCountry} is {@code UNPLATED} without a photo URL
+   */
   public ParkingTickets execute(final CreatedParkingTicket command) {
     final Slots slot = this.slotsRepository.findById(command.slotId())
       .orElseThrow(() -> new SlotNotFoundException(command.slotId()));

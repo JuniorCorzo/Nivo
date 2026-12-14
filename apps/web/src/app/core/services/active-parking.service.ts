@@ -2,8 +2,13 @@ import { computed, inject, Injectable, signal } from "@angular/core";
 import type { ParkingLotListItemModel } from "@core/models/parking.model";
 import { ParkingService } from "@core/services/parking-service";
 
+/** `localStorage` key used to persist the operator's currently selected parking lot ID. */
 export const ACTIVE_PARKING_STORAGE_KEY = "nivo_active_parking_id";
 
+/**
+ * Signal-backed store tracking the active parking lot context across the application,
+ * persisted in `localStorage` and falling back to the first available lot.
+ */
 @Injectable({
   providedIn: "root",
 })
@@ -44,15 +49,18 @@ export class ActiveParkingService {
     () => this.activeParkingLot()?.name ?? ""
   );
 
+  /** Updates the active parking lot ID and persists the choice to `localStorage`. */
   public setActiveParkingId(id: string | null): void {
     this._activeParkingId.set(id);
     ActiveParkingService.persistStoredId(id);
   }
 
+  /** Selects the active parking lot by model instance, or clears it when `null`. */
   public setActiveParking(lot: ParkingLotListItemModel | null): void {
     this.setActiveParkingId(lot?.id ?? null);
   }
 
+  /** Clears the active parking lot selection and removes it from `localStorage`. */
   public clearActiveParking(): void {
     this.setActiveParkingId(null);
   }

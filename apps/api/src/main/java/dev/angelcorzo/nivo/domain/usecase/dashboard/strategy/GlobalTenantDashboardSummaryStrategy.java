@@ -11,6 +11,9 @@ import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * {@link DashboardSummaryStrategy} handling tenant-wide consolidated summaries when no {@code parkingId} is specified.
+ */
 @RequiredArgsConstructor
 public class GlobalTenantDashboardSummaryStrategy implements DashboardSummaryStrategy {
 

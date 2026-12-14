@@ -39,6 +39,31 @@ tasks.withType(JavaCompile).configureEach {
     ]
 }
 
+tasks.register('delombok', JavaExec) {
+    group = 'documentation'
+    description = 'Delomboks main Java sources so Javadoc can resolve Lombok-generated symbols'
+    def outputDir = layout.buildDirectory.dir('generated/sources/delombok/java/main')
+    inputs.dir('src/main/java')
+    outputs.dir(outputDir)
+    classpath = configurations.compileClasspath
+    mainClass = 'lombok.launch.Main'
+    args 'delombok',
+        file('src/main/java').absolutePath,
+        '-d', outputDir.get().asFile.absolutePath,
+        '-c', configurations.compileClasspath.asPath,
+        '--encoding=UTF-8'
+}
+
+tasks.withType(Javadoc).configureEach {
+    dependsOn tasks.named('delombok')
+    source = layout.buildDirectory.dir('generated/sources/delombok/java/main')
+    options.encoding = 'UTF-8'
+    options.charSet = 'UTF-8'
+    options.docEncoding = 'UTF-8'
+    options.addStringOption('Xdoclint:all,-missing', '-quiet')
+    options.addBooleanOption('html5', true)
+}
+
 repositories {
     mavenCentral()
     maven {

@@ -16,6 +16,10 @@ import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Builds a side-by-side ranking of all parking lots owned by a tenant, sorted by descending occupancy rate using
+ * today's daily summary and latest hourly occupancy telemetry.
+ */
 @RequiredArgsConstructor
 public class GetParkingsComparisonUseCase {
 
@@ -29,6 +33,17 @@ public class GetParkingsComparisonUseCase {
     return execute(tenantId, startDate, endDate);
   }
 
+  /**
+   * Computes comparative KPIs across all facilities belonging to {@code tenantId}.
+   *
+   * @param tenantId
+   *          tenant identifier enforcing multi-tenant isolation
+   * @param startDate
+   *          optional comparison window start date
+   * @param endDate
+   *          optional comparison window end date
+   * @return facility comparison entries ordered by descending occupancy rate
+   */
   public List<ParkingComparisonDTO> execute(final UUID tenantId, final LocalDate startDate, final LocalDate endDate) {
     final LocalDate today = LocalDate.now();
     final List<ParkingLotListItem> parkings = parkingLotsRepository.findByTenantId(tenantId);

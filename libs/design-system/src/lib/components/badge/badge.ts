@@ -5,6 +5,7 @@ import {
   input,
 } from "@angular/core";
 
+/** Visual style variants supported by {@link BadgeComponent}. */
 export type BadgeVariant =
   | "default"
   | "secondary"
@@ -14,6 +15,9 @@ export type BadgeVariant =
   | "info"
   | "outline";
 
+/**
+ * Compact pill label for displaying status indicators, categories, or counts.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -24,6 +28,7 @@ export type BadgeVariant =
   template: `<ng-content />`,
 })
 export class BadgeComponent {
+  /** Visual tone and border style of the badge. */
   readonly variant = input<BadgeVariant>("default");
 
   readonly classes = computed(() => {

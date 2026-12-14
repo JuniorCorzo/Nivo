@@ -11,6 +11,10 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Retrieves hourly occupancy time-series buckets for either a specific parking lot or aggregated across all facilities
+ * belonging to the tenant.
+ */
 @RequiredArgsConstructor
 public class GetHourlyOccupancyUseCase {
 
@@ -23,6 +27,19 @@ public class GetHourlyOccupancyUseCase {
     return execute(tenantId, parkingId, start, end);
   }
 
+  /**
+   * Queries hourly occupancy for the given tenant, optionally filtered to a single parking lot and time window.
+   *
+   * @param tenantId
+   *          tenant identifier enforcing multi-tenant isolation
+   * @param parkingId
+   *          optional parking lot ID; when {@code null}, buckets are aggregated across all tenant facilities
+   * @param start
+   *          optional inclusive start timestamp
+   * @param end
+   *          optional inclusive end timestamp
+   * @return chronologically ordered hourly occupancy snapshots
+   */
   public List<HourlyOccupancyDTO> execute(final UUID tenantId, final UUID parkingId, final OffsetDateTime start,
     final OffsetDateTime end) {
     if (parkingId != null) {

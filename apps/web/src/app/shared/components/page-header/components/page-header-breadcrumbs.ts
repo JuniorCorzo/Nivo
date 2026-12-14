@@ -23,6 +23,9 @@ import {
 
 import type { PageHeaderBreadcrumbItem } from "../page-header.types";
 
+/**
+ * Renders the horizontal breadcrumb navigation trail inside `PageHeaderComponent`.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, NgIcon],
@@ -52,5 +55,6 @@ import type { PageHeaderBreadcrumbItem } from "../page-header.types";
   templateUrl: "./page-header-breadcrumbs.html",
 })
 export class PageHeaderBreadcrumbsComponent {
+  /** Ordered breadcrumb items to display from root to current page. */
   readonly breadcrumbs = input.required<PageHeaderBreadcrumbItem[]>();
 }

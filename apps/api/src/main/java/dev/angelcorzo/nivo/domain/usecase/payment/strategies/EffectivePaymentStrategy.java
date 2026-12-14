@@ -16,6 +16,10 @@ import dev.angelcorzo.nivo.domain.usecase.payment.strategies.commands.PaymentCom
 import java.math.BigDecimal;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * {@link PaymentStrategy} for cash ({@code EFFECTIVE}) checkouts: records the paid payment, closes the ticket
+ * immediately, logs an approved transaction, and dispatches ticket/payment notifications.
+ */
 @RequiredArgsConstructor
 public class EffectivePaymentStrategy implements PaymentStrategy {
   private final PaymentsRepository paymentsRepository;

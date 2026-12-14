@@ -11,6 +11,7 @@ import { NgIcon, provideIcons } from "@ng-icons/core";
 import { lucideEllipsis } from "@ng-icons/lucide";
 import { ButtonComponent } from "@nivo-sass/design-system";
 
+/** Action entry rendered inside a {@link MeatballMenu} dropdown overlay. */
 export interface MeatballMenuItem {
   label: string;
   icon?: string;
@@ -19,6 +20,9 @@ export interface MeatballMenuItem {
   disabled?: boolean;
 }
 
+/**
+ * Overflow ellipsis button that opens a CDK-connected dropdown menu of contextual row or header actions.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: "inline-flex" },
@@ -29,11 +33,15 @@ export interface MeatballMenuItem {
   templateUrl: "./meatball-menu.html",
 })
 export class MeatballMenu {
+  /** Menu items rendered inside the dropdown overlay. */
   readonly items = input<MeatballMenuItem[]>();
+  /** Visual variant forwarded to the trigger `ButtonComponent`. */
   readonly variant = input<"default" | "secondary" | "outline" | "ghost">(
     "outline"
   );
+  /** Size preset forwarded to the trigger `ButtonComponent`. */
   readonly size = input<"sm" | "md" | "lg" | "icon">("icon");
+  /** Accessible label assigned to the trigger button. */
   readonly ariaLabel = input<string>("Más opciones");
 
   readonly isOpen = signal(false);

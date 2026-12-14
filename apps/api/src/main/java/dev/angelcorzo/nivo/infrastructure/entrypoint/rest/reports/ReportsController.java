@@ -2,6 +2,9 @@ package dev.angelcorzo.nivo.infrastructure.entrypoint.rest.reports;
 
 import dev.angelcorzo.nivo.domain.usecase.dashboard.dtos.OperationalReportDTO;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -45,8 +48,11 @@ public class ReportsController {
    */
   @GetMapping("/operational")
   @Operation(summary = "Get operational report paginated", description = "Paginated tickets report across single or all parking facilities")
+  @ApiResponses({@ApiResponse(responseCode = "200", description = "Operational report retrieved successfully"),
+    @ApiResponse(responseCode = "401", description = "Unauthorized"),
+    @ApiResponse(responseCode = "403", description = "Forbidden - Manager, Owner, or Auditor role required")})
   public ResponseEntity<Page<OperationalReportDTO>> getOperationalReport(
-    @RequestParam(required = false) final UUID parkingId,
+    @Parameter(description = "Optional parking lot ID; omit to include all tenant facilities") @RequestParam(required = false) final UUID parkingId,
     @PageableDefault(size = 20) final Pageable pageable) {
     return ResponseEntity.ok(this.operationalReportsService.getOperationalReport(parkingId, pageable));
   }
@@ -63,8 +69,12 @@ public class ReportsController {
    */
   @GetMapping("/operational/csv")
   @Operation(summary = "Export operational report to CSV", description = "Continuous streaming CSV download with zero buffer accumulation")
+  @ApiResponses({@ApiResponse(responseCode = "200", description = "CSV stream started successfully"),
+    @ApiResponse(responseCode = "401", description = "Unauthorized"),
+    @ApiResponse(responseCode = "403", description = "Forbidden - Manager, Owner, or Auditor role required")})
   public void exportOperationalReportCsv(
-    @RequestParam(required = false) final UUID parkingId, final HttpServletResponse response)
+    @Parameter(description = "Optional parking lot ID; omit to export all tenant facilities") @RequestParam(required = false) final UUID parkingId,
+    final HttpServletResponse response)
     throws IOException {
     this.operationalReportsService.exportOperationalReportCsv(parkingId, response);
   }

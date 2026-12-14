@@ -19,6 +19,10 @@ import java.util.UUID;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Creates a new tariff {@link Rates} configuration for a parking lot after validating parking lot existence, optional
+ * special policy existence, and value-object invariants ({@link RatePrice}, {@link MinChargeDuration}).
+ */
 @RequiredArgsConstructor
 public class RateConfigurationUseCase {
   private final RatesRepository ratesRepository;
@@ -26,6 +30,17 @@ public class RateConfigurationUseCase {
   private final ParkingLotsRepository parkingLotsRepository;
   private final TenantsRepository tenantsRepository;
 
+  /**
+   * Validates references and persists a new tariff rate.
+   *
+   * @param tariff
+   *          validated tariff creation command
+   * @return persisted rate aggregate
+   * @throws ParkingNotExistsException
+   *           if the target parking lot does not exist
+   * @throws SpecialPolicyNotFoundException
+   *           if a non-null special policy ID does not exist
+   */
   public Rates execute(final CreateTariff tariff) {
     this.validate(tariff);
 

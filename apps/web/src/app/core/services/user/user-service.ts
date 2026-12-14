@@ -6,6 +6,10 @@ import type { Role } from "@core/type/role.type";
 import { catchError, map, of, shareReplay, tap } from "rxjs";
 import type { Observable } from "rxjs";
 
+/**
+ * Manages the authenticated user profile and tenant user administration (listing, invitations, role changes, deactivation).
+ * Deduplicates concurrent `getCurrentUser` requests and guards against stale responses across session transitions.
+ */
 @Injectable({
   providedIn: "root",
 })
@@ -21,6 +25,7 @@ export class UserService {
 
   private usersService = inject(UsersService);
 
+  /** Clears cached current-user and tenant user list state and invalidates any in-flight profile request. */
   public clearCurrentUser(): void {
     this.userGeneration += 1;
     this.currentUserSignal.set(null);
@@ -28,6 +33,7 @@ export class UserService {
     this.usersSignal.set([]);
   }
 
+  /** Loads and caches the authenticated user profile, replaying the shared request to concurrent subscribers. */
   public loadCurrentUser(): Observable<UserModel | null> {
     if (this.currentUserSignal() !== null) {
       return of(this.currentUserSignal());
@@ -58,6 +64,7 @@ export class UserService {
     return this.currentUserRequest$;
   }
 
+  /** Fetches all users belonging to the current tenant and updates the {@link users} signal. */
   public listUsers(): Observable<UserModel[]> {
     return this.usersService.getUsers().pipe(
       map((response) => (response.data ?? []).map(mapToUserModel)),
@@ -65,6 +72,7 @@ export class UserService {
     );
   }
 
+  /** Sends a tenant invitation email assigning the specified `role`. */
   public inviteUser(
     email: string,
     role: Role,
@@ -82,6 +90,7 @@ export class UserService {
     });
   }
 
+  /** Updates a tenant user's RBAC role and replaces the updated record in {@link users}. */
   public modifyRole(userId: string, role: Role): Observable<UserModel> {
     const tenantId = this.currentUser()?.tenant?.id ?? "";
     return this.usersService
@@ -102,6 +111,7 @@ export class UserService {
       );
   }
 
+  /** Deactivates a tenant user and removes them from the reactive {@link users} list. */
   public deactivateUser(userId: string): Observable<void> {
     const tenantId = this.currentUser()?.tenant?.id ?? "";
     const deactivatedBy = this.currentUser()?.id ?? "";

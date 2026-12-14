@@ -28,6 +28,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * REST entrypoint for operational parking ticket workflows: vehicle check-in, check-out with payment initiation, active
+ * ticket lookup by slot, and per-facility ticket listing.
+ */
 @RestController
 @RequestMapping("/tickets")
 @Tag(name = "Parking Tickets", description = "Vehicle check-in and check-out ticket management")

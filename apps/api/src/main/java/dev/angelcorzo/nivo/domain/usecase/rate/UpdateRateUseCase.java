@@ -13,11 +13,23 @@ import java.math.BigDecimal;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Updates an existing tariff {@link Rates} configuration after verifying multi-tenant ownership.
+ */
 @RequiredArgsConstructor
 public class UpdateRateUseCase {
   private final RatesRepository ratesRepository;
   private final AuthenticationContextGateway authenticationContext;
 
+  /**
+   * Validates tenant ownership and saves the updated tariff fields.
+   *
+   * @param updateRate
+   *          validated rate update payload
+   * @return updated rate aggregate
+   * @throws RateNotFoundException
+   *           if the rate does not exist or belongs to another tenant
+   */
   public Rates execute(UpdateRate updateRate) {
     final UUID tenantId = this.authenticationContext != null
       ? this.authenticationContext.getCurrentTenantId()

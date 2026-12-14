@@ -9,11 +9,34 @@ import dev.angelcorzo.nivo.domain.model.notificationpreferences.gateways.Notific
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Publishes asynchronous {@link SendNotificationEvent} messages onto the {@link EventBus} after checking per-user
+ * preferences for non-transactional events.
+ *
+ * <p>
+ * Transactional events bypass user opt-out preferences to guarantee delivery of critical security or receipt notices.
+ */
 @RequiredArgsConstructor
 public class SendNotificationsUseCase {
   private final EventBus eventBus;
   private final NotificationPreferencesRepository notificationPreferencesRepository;
 
+  /**
+   * Dispatches a notification event on the specified channel if transactional or enabled by recipient preferences.
+   *
+   * @param event
+   *          domain notification event type
+   * @param channel
+   *          target delivery channel (e.g. email, SMS)
+   * @param to
+   *          recipient address or phone number
+   * @param content
+   *          structured template payload
+   * @param tenantId
+   *          tenant identifier associated with the notification
+   * @param actorUserId
+   *          optional user ID who triggered the event
+   */
   public void send(NotificationEvents event, NotificationsChannel channel, String to, NotificationsData content,
     UUID tenantId, UUID actorUserId) {
     if (!event.isTransactional() && !this.notificationPreferencesRepository.isEnable(event, channel, to)) {

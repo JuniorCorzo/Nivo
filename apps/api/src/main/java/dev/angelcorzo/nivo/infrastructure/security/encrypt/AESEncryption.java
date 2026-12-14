@@ -15,6 +15,13 @@ import org.bouncycastle.util.encoders.Base64;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+/**
+ * Authenticated symmetric encryption adapter backed by {@code AES/GCM/NoPadding} with a random 96-bit IV and 128-bit
+ * authentication tag per operation.
+ *
+ * <p>
+ * Payloads are serialized to JSON via {@link ObjectMapper}, prefixed with their random IV, and Base64-encoded.
+ */
 @Slf4j
 @Service
 public class AESEncryption implements EncryptionGateway {

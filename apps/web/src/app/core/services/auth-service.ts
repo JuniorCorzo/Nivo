@@ -11,6 +11,10 @@ import { APP_ROUTES } from "@shared/constants/app-routes.constant";
 import type { Observable } from "rxjs";
 import { catchError, EMPTY, finalize, map, of, throwError } from "rxjs";
 
+/**
+ * Manages user authentication state, in-memory JWT access tokens, session refresh, and logout flow.
+ * Tracks a monotonic `sessionGeneration` counter to discard stale in-flight refresh responses after logout/re-login.
+ */
 @Injectable({
   providedIn: "root",
 })
@@ -33,6 +37,7 @@ export class AuthService {
     return httpContext;
   }
 
+  /** Authenticates with email/password credentials, stores the access token, and triggers current-user loading. */
   login(email: string, password: string): Observable<boolean> {
     return this.authController
       .login({ body: { email, password } }, AuthService.httpContext())
@@ -51,6 +56,7 @@ export class AuthService {
       );
   }
 
+  /** Requests a fresh access token using the HTTP-only refresh cookie, ignoring stale responses if the session generation changed. */
   refreshSession(): Observable<string | null> {
     const requestGeneration = this.sessionGenerationSignal();
     return this.authController
@@ -76,6 +82,7 @@ export class AuthService {
       );
   }
 
+  /** Clears local session state immediately, revokes the backend session cookie, and navigates to the login screen. */
   logout() {
     this.accessToken.set(null);
     this.userService.clearCurrentUser();

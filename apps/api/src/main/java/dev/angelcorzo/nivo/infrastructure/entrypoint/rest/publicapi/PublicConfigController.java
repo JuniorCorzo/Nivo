@@ -14,6 +14,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import dev.angelcorzo.nivo.domain.model.commons.valueobjects.AppProperties;
 import dev.angelcorzo.nivo.domain.model.payments.gateways.PaymentProviderGateway;
 
+/**
+ * Unauthenticated REST entrypoint exposing public feature flags (self-registration availability and digital payment
+ * provider readiness) for frontend bootstrap.
+ */
 @RestController
 @RequestMapping("/public/config")
 @Tag(name = "Public Configuration", description = "Public feature flags and application configuration")

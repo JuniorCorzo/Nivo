@@ -1,3 +1,4 @@
+/** Formats an ISO date/timestamp string as `DD/MM/YYYY · HH:mm`, returning the raw input if unparseable. */
 export const formatDateTime = (dateStr?: string | null): string => {
   if (!dateStr) {
     return "";
@@ -14,6 +15,7 @@ export const formatDateTime = (dateStr?: string | null): string => {
   return `${day}/${month}/${year} · ${hours}:${minutes}`;
 };
 
+/** Namespace wrapper exposing date/time formatting helpers. */
 export const DateConverter = {
   formatDateTime,
 } as const;

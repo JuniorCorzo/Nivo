@@ -17,6 +17,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * Unauthenticated REST entrypoint allowing drivers to view sanitized parking ticket details by ticket UUID.
+ */
 @RestController
 @RequestMapping("/public/tickets")
 @Tag(name = "Public Tickets", description = "Public parking ticket access for drivers")

@@ -14,6 +14,10 @@ import org.springframework.web.bind.MissingRequestCookieException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 
+/**
+ * Global REST exception handler translating domain {@link AppException} instances, validation errors, missing cookies,
+ * and unexpected failures into uniform {@link ResponseError} envelopes while rethrowing Spring Security exceptions.
+ */
 @Slf4j
 @ControllerAdvice
 public class ExceptionHandlerController {

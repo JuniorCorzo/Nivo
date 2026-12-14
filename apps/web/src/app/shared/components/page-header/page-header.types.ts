@@ -1,3 +1,4 @@
+/** Badge color variants supported in `PageHeaderComponent`. */
 export type PageHeaderBadgeVariant =
   | "info"
   | "success"
@@ -5,6 +6,7 @@ export type PageHeaderBadgeVariant =
   | "destructive"
   | "secondary";
 
+/** Single breadcrumb segment rendered in `PageHeaderBreadcrumbsComponent`. */
 export interface PageHeaderBreadcrumbItem {
   label: string;
   url?: string;
@@ -12,6 +14,7 @@ export interface PageHeaderBreadcrumbItem {
   isParking?: boolean;
 }
 
+/** Resolves a Lucide icon name for a breadcrumb item using its explicit icon, parking flag, or label keywords. */
 export const resolveBreadcrumbIcon = (
   item: PageHeaderBreadcrumbItem
 ): string => {

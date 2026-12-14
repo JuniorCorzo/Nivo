@@ -19,6 +19,7 @@ import type {
   TicketSummary,
 } from "@core/models/ticket.model";
 
+/** Maps a backend ticket DTO into a normalized {@link TicketSummary}. */
 export const mapToTicketSummary = (dto: ParkingTicketsDto): TicketSummary => ({
   barcode: dto.id ?? "",
   createdAt: dto.createdAt,
@@ -41,6 +42,7 @@ export const mapToTicketSummary = (dto: ParkingTicketsDto): TicketSummary => ({
   updatedAt: dto.updatedAt,
 });
 
+/** Serializes a check-in {@link CreateTicketPayload} into a `CreateTicket` DTO with trimmed, uppercased plate. */
 export const mapToCreateTicketDto = (
   payload: CreateTicketPayload
 ): CreateTicket => ({
@@ -53,6 +55,7 @@ export const mapToCreateTicketDto = (
   slotId: payload.slotId,
 });
 
+/** Builds the appropriate checkout command DTO (`EMAIL` or `URL`) from a {@link CheckOutPayload}. */
 export const mapToCheckOutCommand = (
   payload: CheckOutPayload
 ): NoSendCheckOutCommand | EmailCheckOutCommand => {
@@ -78,6 +81,7 @@ const mapPriceLine = (dto: PriceLine): PriceLineModel => ({
   concept: dto.concept ?? "",
 });
 
+/** Maps a detailed pricing breakdown DTO into a {@link PriceDetailedModel}. */
 export const mapToPriceDetailedModel = (
   dto: PriceDetailed
 ): PriceDetailedModel => ({
@@ -89,6 +93,7 @@ export const mapToPriceDetailedModel = (
   total: dto.total ?? 0,
 });
 
+/** Maps a payment API DTO into a {@link PaymentRecord}. */
 export const mapToPaymentRecord = (dto: PaymentsDto): PaymentRecord => ({
   amount: dto.amount ?? 0,
   createdAt: dto.createdAt,
@@ -98,6 +103,7 @@ export const mapToPaymentRecord = (dto: PaymentsDto): PaymentRecord => ({
   status: dto.status ?? "PAID",
 });
 
+/** Maps a public-facing ticket DTO into a {@link PublicTicketModel}. */
 export const mapToPublicTicketModel = (
   dto: PublicTicketDto
 ): PublicTicketModel => {

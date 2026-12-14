@@ -9,6 +9,10 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Retrieves tenant-scoped operational ticket and payment reports for both paginated API responses and full CSV
+ * streaming exports.
+ */
 @RequiredArgsConstructor
 public class GetOperationalReportUseCase {
 
@@ -20,6 +24,19 @@ public class GetOperationalReportUseCase {
     return execute(tenantId, parkingId, page, size);
   }
 
+  /**
+   * Returns a paginated slice of operational report rows scoped to {@code tenantId}.
+   *
+   * @param tenantId
+   *          tenant identifier enforcing multi-tenant isolation
+   * @param parkingId
+   *          optional parking lot filter; {@code null} includes all tenant facilities
+   * @param page
+   *          zero-based page index
+   * @param size
+   *          maximum items per page
+   * @return paginated operational report result
+   */
   public PageResult<OperationalReportDTO> execute(final UUID tenantId, final UUID parkingId, final int page,
     final int size) {
     final PageResult<OperationalReportModel> pageResult = reportGateway.findOperationalReports(tenantId, parkingId,
@@ -38,6 +55,15 @@ public class GetOperationalReportUseCase {
     return executeForExport(tenantId, parkingId);
   }
 
+  /**
+   * Fetches all matching operational report rows for export, scoped to {@code tenantId}.
+   *
+   * @param tenantId
+   *          tenant identifier enforcing multi-tenant isolation
+   * @param parkingId
+   *          optional parking lot filter; {@code null} includes all tenant facilities
+   * @return complete list of operational report DTOs
+   */
   public List<OperationalReportDTO> executeForExport(final UUID tenantId, final UUID parkingId) {
     return reportGateway.findAllForExport(tenantId, parkingId).stream().map(this::toDTO).toList();
   }

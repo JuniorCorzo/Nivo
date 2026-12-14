@@ -1,3 +1,4 @@
+/** Snapshot of an occupied slot included in live parking telemetry. */
 export interface OccupiedSlotDetail {
   slotNumber: string;
   zone?: string;
@@ -6,6 +7,7 @@ export interface OccupiedSlotDetail {
   licensePlate?: string;
 }
 
+/** Real-time occupancy, shift revenue, and rotation telemetry for a single parking lot. */
 export interface ParkingTelemetryModel {
   parkingId: string;
   totalCapacity: number;

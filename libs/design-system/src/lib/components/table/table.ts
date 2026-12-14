@@ -5,6 +5,9 @@ import {
   input,
 } from "@angular/core";
 
+/**
+ * Styled native `<table>` primitive for tabular data display.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -15,6 +18,7 @@ import {
   template: `<ng-content />`,
 })
 export class TableComponent {
+  /** Additional CSS utility classes appended to the `<table>` host. */
   readonly class = input<string>("");
   readonly classes = computed(() => {
     const base = "w-full caption-bottom text-sm text-[var(--foreground)]";

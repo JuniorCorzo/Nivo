@@ -12,12 +12,24 @@ import java.time.OffsetDateTime;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Executes a stateless parking fee simulation through {@link PricingEngine} without reading or persisting tickets.
+ */
 @RequiredArgsConstructor
 public class SimulateRateUseCase {
 
   private final PricingEngine pricingEngine;
   private final Clock clock;
 
+  /**
+   * Simulates a parking stay of {@code command.minutesStayed()} ending at the current clock instant.
+   *
+   * @param command
+   *          simulation inputs (rate parameters, policy overrides, and stay duration)
+   * @return itemized simulated price breakdown
+   * @throws NullPointerException
+   *           if {@code command} is {@code null}
+   */
   public PriceDetailed execute(final SimulateRateCommand command) {
     Objects.requireNonNull(command, "SimulateRateCommand cannot be null");
     final RateReference rate = command.toRateReference();

@@ -15,6 +15,9 @@ import { map } from "rxjs";
 
 import { SidebarBase } from "../sidebar-base/sidebar-base";
 
+/**
+ * Collapsible desktop navigation sidebar that auto-collapses on tablet viewports (`768px`–`1024px`).
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon, RouterLink, SidebarBase, ButtonComponent],
@@ -43,6 +46,7 @@ export class SidebarDesktop {
 
   public readonly collapsed = linkedSignal(() => this.isTablet() ?? false);
 
+  /** Toggles the desktop sidebar between expanded and icon-only collapsed modes. */
   public toggleCollapsed(): void {
     this.collapsed.update((v) => !v);
   }

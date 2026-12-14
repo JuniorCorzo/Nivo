@@ -49,6 +49,9 @@ const USER_MENU_OVERLAY_POSITIONS: ConnectedPosition[] = [
   },
 ];
 
+/**
+ * Authenticated user profile trigger and CDK-connected popover menu containing theme switching and logout controls.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
@@ -66,6 +69,7 @@ const USER_MENU_OVERLAY_POSITIONS: ConnectedPosition[] = [
   templateUrl: "./user-menu.html",
 })
 export class UserMenu {
+  /** Renders a compact avatar-only trigger when the sidebar is collapsed. */
   readonly collapsed = input(false);
   readonly isOpen = signal(false);
 

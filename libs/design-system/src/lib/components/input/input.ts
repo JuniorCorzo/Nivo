@@ -15,6 +15,10 @@ import { lucideEye, lucideEyeClosed } from "@ng-icons/lucide";
 
 let nextInputId = 0;
 
+/**
+ * Form text input with label, leading icon, password visibility toggle, hints, and validation error display.
+ * Implements {@link ControlValueAccessor} for Angular forms integration.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon],
@@ -115,19 +119,28 @@ let nextInputId = 0;
   `,
 })
 export class InputComponent implements ControlValueAccessor {
+  /** Unique element ID linking the `<label>`, `<input>`, and error/hint descriptions. */
   readonly id = input<string>(`nv-input-${++nextInputId}`);
+  /** Optional label text rendered above the input field. */
   readonly label = input<string>("");
+  /** Displays a required asterisk next to the label when `true`. */
   readonly required = input<boolean>(false);
+  /** Native HTML input `type` (e.g., `text`, `email`, `password`, `number`). */
   readonly type = input<string>("text");
+  /** Placeholder text displayed when the field is empty. */
   readonly placeholder = input<string>("");
+  /** Disables user input when `true`. */
   readonly disabled = input<boolean>(false);
   private readonly formDisabled = signal(false);
   readonly isDisabled = computed(() => this.disabled() || this.formDisabled());
 
+  /** Optional `@ng-icons` icon name rendered inside the leading edge of the input. */
   readonly startIcon = input<string | undefined>();
+  /** Validation errors displayed below the field; switches border styling to destructive when non-empty. */
   readonly error = input<
     ValidationError.WithFieldTree[] | Array<{ message: string }> | undefined
   >();
+  /** Helper text displayed beneath the input when there are no validation errors. */
   readonly hint = input<string>("");
   readonly hasErrors = computed(() => (this.error()?.length ?? 0) > 0);
 
@@ -147,6 +160,7 @@ export class InputComponent implements ControlValueAccessor {
   );
 
   readonly innerValue = signal("");
+  /** Initial or externally synced value written to the internal input signal. */
   readonly value = input<string>("");
 
   private onModelChange?: (value: string) => void;

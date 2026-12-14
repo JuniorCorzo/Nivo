@@ -1,5 +1,8 @@
 import { ChangeDetectionStrategy, Component } from "@angular/core";
 
+/**
+ * Secondary muted subtitle rendered inside a {@link CardHeaderComponent}.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
