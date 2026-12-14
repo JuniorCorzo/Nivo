@@ -27,6 +27,7 @@ import { APP_TEXTS } from "@shared/constants/app-texts.constant";
 import type { SidebarNavItem } from "@shared/constants/app-texts.constant";
 import { filter } from "rxjs";
 
+/** Navigation link item resolved with active-route state and concrete URL for sidebar rendering. */
 export interface ResolvedSidebarNavItem {
   hasLiveCount?: boolean;
   hasLiveDot?: boolean;
@@ -37,6 +38,7 @@ export interface ResolvedSidebarNavItem {
   url: string;
 }
 
+/** Named group of resolved sidebar navigation items filtered by the current user's role. */
 export interface ResolvedSidebarNavGroup {
   items: ResolvedSidebarNavItem[];
   label: string;
@@ -46,6 +48,10 @@ const isUrlResolver = (
   url: string | ((activeId?: string) => string)
 ): url is (activeId?: string) => string => typeof url === "function";
 
+/**
+ * Shared navigation list and footer rendered inside both `SidebarDesktop` and `SidebarMobile`.
+ * Filters navigation items by user role and resolves parking-scoped URLs from {@link ActiveParkingService}.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -66,6 +72,7 @@ const isUrlResolver = (
   templateUrl: "./sidebar-base.html",
 })
 export class SidebarBase {
+  /** Hides text labels and displays icons only when `true`. */
   readonly collapsed = input<boolean>(false);
   protected readonly homeUrl = APP_ROUTES.app.parkingLots;
 

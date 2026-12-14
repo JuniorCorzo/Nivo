@@ -23,6 +23,9 @@ import type { SlotDistribution } from "@core/type/slot-distribution.type";
 import type { Observable } from "rxjs";
 import { map, tap } from "rxjs/operators";
 
+/**
+ * Signal-backed CRUD and telemetry service for managing tenant parking lots and their slot groups.
+ */
 @Injectable({
   providedIn: "root",
 })
@@ -44,6 +47,7 @@ export class ParkingService {
     this.updateState();
   }
 
+  /** Re-fetches the parking lot list and updates the {@link parkingLots} signal. */
   public refresh(): void {
     this.updateState();
   }
@@ -122,6 +126,7 @@ export class ParkingService {
       );
   }
 
+  /** Deletes a slot group matching the given prefix, zone, and slot type within a parking lot. */
   deleteSlotGroup(parkingId: string, slot: SlotDistribution): Observable<void> {
     return this.parkingLotsService
       .deleteSlotGroup(
@@ -155,6 +160,7 @@ export class ParkingService {
       );
   }
 
+  /** Loads a parking lot by ID and maps it into an editable {@link UpsertParkingLotsModel}. */
   getUpsertById(id: string): Observable<UpsertParkingLotsModel> {
     return this.getById(id).pipe(
       map((parking) => mapListItemToUpsertParkingLotsModel(parking))

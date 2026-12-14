@@ -3,6 +3,9 @@ import { PublicConfigurationService } from "@core/api/generated/services/public-
 import { catchError, of, tap } from "rxjs";
 import type { Observable } from "rxjs";
 
+/**
+ * Loads and exposes remote feature flags from the public backend configuration endpoint.
+ */
 @Injectable({
   providedIn: "root",
 })
@@ -11,9 +14,12 @@ export class FeatureFlagService {
   private readonly isEnabledSignal = signal<boolean>(false);
   private readonly isPaymentEnabledSignal = signal<boolean>(false);
 
+  /** Whether self-service tenant/account registration is currently enabled. */
   readonly accountCreationEnabled = this.isEnabledSignal.asReadonly();
+  /** Whether online payment link settlement is currently enabled. */
   readonly paymentEnabled = this.isPaymentEnabledSignal.asReadonly();
 
+  /** Fetches remote configuration flags and updates local signals, failing gracefully on network errors. */
   loadRemoteConfig(): Observable<unknown> {
     return this.publicConfigService.getConfig().pipe(
       tap((res) => {

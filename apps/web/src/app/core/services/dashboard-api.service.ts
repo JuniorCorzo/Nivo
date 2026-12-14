@@ -21,6 +21,9 @@ import type { Observable } from "rxjs";
 import { of } from "rxjs";
 import { map, tap } from "rxjs/operators";
 
+/**
+ * API client for dashboard analytics and operational reports with a lightweight in-memory TTL cache.
+ */
 @Injectable({
   providedIn: "root",
 })
@@ -54,6 +57,7 @@ export class DashboardApiService {
     return entry.data as T;
   }
 
+  /** Stores a value in the in-memory cache for `ttlMs` milliseconds. */
   public setCache(key: string, data: unknown, ttlMs = this.defaultTtlMs): void {
     this.cache.set(key, {
       data,
@@ -61,10 +65,12 @@ export class DashboardApiService {
     });
   }
 
+  /** Removes all entries from the in-memory dashboard cache. */
   public clearCache(): void {
     this.cache.clear();
   }
 
+  /** Evicts all cache entries whose keys include the given substring `pattern`. */
   public invalidate(pattern: string): void {
     for (const key of this.cache.keys()) {
       if (key.includes(pattern)) {
@@ -73,6 +79,7 @@ export class DashboardApiService {
     }
   }
 
+  /** Fetches the aggregated dashboard KPI summary for a global or single-lot scope. */
   getSummary(
     parkingId?: string,
     date?: string
@@ -106,6 +113,7 @@ export class DashboardApiService {
     return withoutMs.length >= 16 ? withoutMs.slice(0, 16) : withoutMs;
   }
 
+  /** Fetches hourly check-in/check-out and occupancy buckets for the requested date window. */
   getHourlyOccupancy(
     parkingId?: string,
     startDate?: string,
@@ -145,6 +153,7 @@ export class DashboardApiService {
     return val.includes("T") ? val.split("T")[0] : val;
   }
 
+  /** Fetches comparative occupancy and revenue metrics across all tenant parking lots. */
   getParkingsComparison(
     startDate?: string,
     endDate?: string
@@ -172,6 +181,7 @@ export class DashboardApiService {
       );
   }
 
+  /** Fetches a paginated operational ticket report for a global or single-lot scope. */
   getOperationalReport(
     page = 0,
     parkingId?: string,

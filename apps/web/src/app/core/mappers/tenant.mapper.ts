@@ -4,6 +4,7 @@ import type { TenantInfoModel } from "@core/models/tenants.model";
 
 import { mapToCreatedRegisterDto } from "./user.mapper";
 
+/** Normalizes tenant identity fields into a {@link TenantInfoModel}. */
 export const mapToTenantInfoModel = (
   data: TenantInfoModel
 ): TenantInfoModel => ({
@@ -11,6 +12,7 @@ export const mapToTenantInfoModel = (
   id: data.id,
 });
 
+/** Serializes a {@link RegisterTenant} signup form payload into `RegisterTenantDto`. */
 export const mapToRegisterTenantDto = (
   model: RegisterTenant
 ): RegisterTenantDto => ({

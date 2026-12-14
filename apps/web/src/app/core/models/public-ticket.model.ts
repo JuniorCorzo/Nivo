@@ -1,5 +1,6 @@
 import type { PlateCountry, TicketStatus } from "./ticket.model";
 
+/** Driver-facing public ticket status model retrieved via QR/share link without authentication. */
 export interface PublicTicketModel {
   id: string;
   plate: string;

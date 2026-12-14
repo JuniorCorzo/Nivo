@@ -15,6 +15,10 @@ import { PercentageConverter } from "../../utils/percentage.utils";
 
 const isStringError = (err: unknown): err is string => typeof err === "string";
 
+/**
+ * Numeric percentage form control (e.g. `19`) that converts to and from a decimal rate (e.g. `0.19`) for Angular forms.
+ * Implements `ControlValueAccessor`.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [InputComponent],
@@ -44,9 +48,13 @@ const isStringError = (err: unknown): err is string => typeof err === "string";
   `,
 })
 export class PercentageInputComponent implements ControlValueAccessor {
+  /** Element ID forwarded to the inner `InputComponent`. */
   readonly id = input<string>("percentage-input");
+  /** Field label rendered above the percentage input. */
   readonly label = input<string>("Tasa IVA (%)");
+  /** Placeholder text displayed when empty. */
   readonly placeholder = input<string>("19");
+  /** Validation error string or Signal Forms error list forwarded to the inner input. */
   readonly error = input<
     string | ValidationError.WithFieldTree[] | undefined
   >();

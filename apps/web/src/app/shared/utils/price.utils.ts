@@ -1,3 +1,4 @@
+/** Formats a non-negative monetary amount with a leading `$` and localized thousands separators, or `"-"` when invalid. */
 export const formatPrice = (
   price?: number | null,
   locale = "es-CO"
@@ -14,6 +15,7 @@ export const formatPrice = (
   return `$ ${new Intl.NumberFormat(locale).format(price)}`;
 };
 
+/** Namespace wrapper exposing price formatting helpers. */
 export const PriceConverter = {
   formatPrice,
 } as const;

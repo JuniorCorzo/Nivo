@@ -5,8 +5,10 @@ import { ActiveParkingService } from "@core/services/active-parking.service";
 import type { PageHeaderBreadcrumbItem } from "@shared/components/page-header/page-header";
 import { filter } from "rxjs/operators";
 
+/** Top-level navigation context scope: tenant-wide or scoped to a single parking lot. */
 export type NavigationScope = "tenant" | "parking";
 
+/** Route metadata declared under `data.navContext` to configure page headers and back links. */
 export interface RouteNavContext {
   scope: NavigationScope;
   title?: string;
@@ -16,6 +18,7 @@ export interface RouteNavContext {
   isRoot?: boolean;
 }
 
+/** Route metadata declared under `data.breadcrumb` to build header breadcrumb trails. */
 export interface RouteBreadcrumb {
   label: string;
   icon: string;
@@ -24,6 +27,9 @@ export interface RouteBreadcrumb {
   isRoot?: boolean;
 }
 
+/**
+ * Derives reactive navigation context, breadcrumb trails, and mobile path strings from active Angular route data.
+ */
 @Injectable({
   providedIn: "root",
 })

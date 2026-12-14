@@ -1,13 +1,16 @@
+/** Minimal parking lot option displayed in dashboard scope selectors. */
 export interface ParkingItem {
   id: string;
   name: string;
 }
 
+/** Active dashboard aggregation scope (`GLOBAL` across all lots or `SINGLE` parking lot). */
 export interface ScopeState {
   mode: "GLOBAL" | "SINGLE";
   parkingId?: string;
 }
 
+/** Aggregated KPI summary rendered on the analytics dashboard. */
 export interface DashboardSummaryModel {
   scope: string;
   parkingId?: string;
@@ -27,6 +30,7 @@ export interface DashboardSummaryModel {
   gracePeriodMinutes?: number;
 }
 
+/** Single hourly bucket of check-ins, check-outs, and estimated occupancy rate. */
 export interface HourlyOccupancyPointModel {
   hourBucket: string;
   checkins: number;
@@ -35,6 +39,7 @@ export interface HourlyOccupancyPointModel {
   estimatedOccupancyRate: number;
 }
 
+/** Per-parking lot metrics row used in multi-lot comparison views. */
 export interface ParkingComparisonItemModel {
   parkingId: string;
   parkingName: string;
@@ -46,6 +51,7 @@ export interface ParkingComparisonItemModel {
   avgStayMinutes: number;
 }
 
+/** Ticket-level operational report entry combining stay duration and payment details. */
 export interface OperationalReportItemModel {
   ticketId: string;
   licensePlate: string;
@@ -62,6 +68,7 @@ export interface OperationalReportItemModel {
   paidAmount?: number;
 }
 
+/** Paginated slice of {@link OperationalReportItemModel} records. */
 export interface PaginatedOperationalReportModel {
   items: OperationalReportItemModel[];
   page: number;

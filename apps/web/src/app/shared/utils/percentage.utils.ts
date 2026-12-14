@@ -1,3 +1,4 @@
+/** Converts a decimal tax/rate fraction (e.g., `0.19`) into a percentage number (`19`). */
 export const rateToPercentage = (rate?: number | null): number => {
   if (
     rate === null ||
@@ -10,6 +11,7 @@ export const rateToPercentage = (rate?: number | null): number => {
   return Math.round(rate * 100 * 10_000) / 10_000;
 };
 
+/** Converts a percentage number (e.g., `19`) into a decimal fraction (`0.19`). */
 export const percentageToRate = (percentage?: number | null): number => {
   if (
     percentage === null ||
@@ -22,6 +24,7 @@ export const percentageToRate = (percentage?: number | null): number => {
   return Math.round((percentage / 100) * 10_000) / 10_000;
 };
 
+/** Formats an IVA rate (decimal `0.19` or percentage `19`) as a localized percent string, or `"-"` if invalid. */
 export const formatIvaRate = (
   rate?: number | null,
   locale = "es-CO"
@@ -42,6 +45,7 @@ export const formatIvaRate = (
   }).format(normalizedRate);
 };
 
+/** Namespace wrapper exposing percentage/rate conversion and IVA formatting helpers. */
 export const PercentageConverter = {
   formatIvaRate,
   percentageToRate,

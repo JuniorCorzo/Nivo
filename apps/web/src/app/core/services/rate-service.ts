@@ -40,6 +40,10 @@ interface ScopeSnapshot {
   generation: number;
 }
 
+/**
+ * Manages parking rates, tenant special pricing policies, and interactive rate simulations.
+ * Automatically scopes and invalidates cached signal state whenever the authenticated session or tenant changes.
+ */
 @Injectable({
   providedIn: "root",
 })
@@ -117,6 +121,7 @@ export class RateService {
     return matchesOrUpgraded && this.scopeGeneration === snapshot.generation;
   }
 
+  /** Clears all cached rates and special policies from local signal state. */
   clearCache(): void {
     this.ratesState.set({});
     this.specialPoliciesState.set([]);
@@ -128,6 +133,7 @@ export class RateService {
     return context;
   }
 
+  /** Fetches rates for a parking lot, returning cached values unless `force` is `true`. */
   getRatesByParkingId(
     parkingId: string,
     force = false
@@ -158,6 +164,7 @@ export class RateService {
       );
   }
 
+  /** Creates a new rate for a parking lot and appends it to the cached parking-rate state. */
   createRate(model: CreateRateModel): Observable<RateModel> {
     const scope = this.captureScope();
     const dto = mapToCreateRateDto(model);
@@ -185,6 +192,7 @@ export class RateService {
       );
   }
 
+  /** Updates an existing rate and synchronizes the cached parking-rate list. */
   updateRate(model: UpdateRateModel, parkingId: string): Observable<RateModel> {
     const scope = this.captureScope();
     const dto = mapToUpdateRateDto(model);

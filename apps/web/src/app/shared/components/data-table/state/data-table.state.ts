@@ -18,6 +18,7 @@ import {
   getSortedRowModel,
 } from "@tanstack/angular-table";
 
+/** Options passed to {@link DataTableState.createTable} to configure a reactive TanStack table. */
 export interface CreateTableOptions<TData extends RowData> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   columns: ColumnDef<TData, any>[] | (() => ColumnDef<TData, any>[]);
@@ -27,6 +28,10 @@ export interface CreateTableOptions<TData extends RowData> {
   initialVisibility?: VisibilityState;
 }
 
+/**
+ * Component-scoped signal state store managing global search, column filters, sorting, pagination,
+ * and column visibility for a TanStack Angular `Table`.
+ */
 @Injectable()
 export class DataTableState<TData extends RowData> {
   readonly globalFilter = signal<string>("");
@@ -38,11 +43,13 @@ export class DataTableState<TData extends RowData> {
   readonly sorting = signal<SortingState>([]);
   readonly columnVisibility = signal<VisibilityState>({});
 
+  /** Updates the global search filter and resets pagination to the first page. */
   setGlobalFilter(value: string): void {
     this.globalFilter.set(value);
     this.pagination.update((prev) => ({ ...prev, pageIndex: 0 }));
   }
 
+  /** Sets or clears a column filter by `id` (treating empty values and `"ALL"` as cleared) and resets pagination. */
   setColumnFilter(id: string, value: unknown): void {
     this.columnFilters.update((filters) => {
       const remaining = filters.filter((f) => f.id !== id);
@@ -59,6 +66,7 @@ export class DataTableState<TData extends RowData> {
     this.pagination.update((prev) => ({ ...prev, pageIndex: 0 }));
   }
 
+  /** Returns the current filter value for column `id`, or `undefined` when unset. */
   getColumnFilterValue<TFilterValue = string>(
     id: string
   ): TFilterValue | undefined {
@@ -70,12 +78,14 @@ export class DataTableState<TData extends RowData> {
     return filter.value as TFilterValue;
   }
 
+  /** Clears global and column filters and resets pagination to page 0. */
   resetFilters(): void {
     this.globalFilter.set("");
     this.columnFilters.set([]);
     this.pagination.update((prev) => ({ ...prev, pageIndex: 0 }));
   }
 
+  /** Creates and wires a reactive TanStack Angular `Table` instance backed by this store's signals. */
   createTable(options: CreateTableOptions<TData>): Table<TData> {
     if (options.initialVisibility) {
       this.columnVisibility.set(options.initialVisibility);

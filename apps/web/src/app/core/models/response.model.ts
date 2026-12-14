@@ -1,3 +1,4 @@
+/** Standard API success response envelope wrapping payload `T`. */
 export interface ResponseModel<T> {
   status: string;
   data: T;
@@ -5,6 +6,7 @@ export interface ResponseModel<T> {
   timestamp: string;
 }
 
+/** Standard API error response envelope returned on non-2xx HTTP responses. */
 export interface ResponseErrorModel {
   status: string;
   error: string;

@@ -4,6 +4,7 @@ const ratesSegment = "rates";
 const operationsSegment = "operations";
 const ticketsSegment = "tickets";
 
+/** Relative route path templates used when configuring Angular router definitions. */
 export const APP_ROUTE_PATHS = {
   app: {
     createParkingLotRate: `${parkingLotsSegment}/:parkingId/${ratesSegment}/new`,
@@ -29,6 +30,7 @@ export const APP_ROUTE_PATHS = {
 } as const;
 
 const parkingLotsRoute = `/app/${parkingLotsSegment}`;
+/** Absolute route URLs and parameterized URL builders used for navigation links and guards. */
 export const APP_ROUTES = {
   app: {
     createParkingLotRate: (parkingId: string) =>

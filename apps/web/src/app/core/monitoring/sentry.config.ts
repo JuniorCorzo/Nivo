@@ -13,6 +13,7 @@ import {
   TraceService,
 } from "@sentry/angular";
 
+/** Runtime options used to configure Sentry error tracking and browser tracing. */
 export interface SentryConfigOptions {
   dsn?: string;
   enabled?: boolean;

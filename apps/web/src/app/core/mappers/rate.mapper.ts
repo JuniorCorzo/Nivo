@@ -16,6 +16,7 @@ import type {
   UpdateRateModel,
 } from "@core/models/rate.model";
 
+/** Maps a special policy DTO into a {@link SpecialPolicyModel}, or `undefined` when absent. */
 export const mapToSpecialPolicyModel = (
   data?: SpecialPoliciesInfo | SpecialPoliciesDto | null
 ): SpecialPolicyModel | undefined => {
@@ -38,6 +39,7 @@ export const mapToSpecialPolicyModel = (
   };
 };
 
+/** Maps a rate API DTO into a normalized {@link RateModel}. */
 export const mapToRateModel = (data: RatesDto): RateModel => ({
   createdAt: data.createdAt ?? "",
   description: data.description ?? "",
@@ -54,6 +56,7 @@ export const mapToRateModel = (data: RatesDto): RateModel => ({
   vehicleType: data.vehicleType ?? "CAR",
 });
 
+/** Serializes a {@link CreateRateModel} into the API `CreateRate` request body. */
 export const mapToCreateRateDto = (model: CreateRateModel): CreateRate => ({
   description: model.description ?? "",
   minChargeTimeMinutes: model.minChargeTimeMinutes,
@@ -65,6 +68,7 @@ export const mapToCreateRateDto = (model: CreateRateModel): CreateRate => ({
   vehicleType: model.vehicleType,
 });
 
+/** Serializes an {@link UpdateRateModel} into the API `UpdateRate` request body. */
 export const mapToUpdateRateDto = (model: UpdateRateModel): UpdateRate => ({
   description: model.description ?? "",
   id: model.id,
@@ -75,6 +79,7 @@ export const mapToUpdateRateDto = (model: UpdateRateModel): UpdateRate => ({
   vehicleType: model.vehicleType ?? "CAR",
 });
 
+/** Form value shape collected by the rate creation and editing form. */
 export interface RateFormData {
   name: string;
   description: string;
@@ -85,6 +90,7 @@ export interface RateFormData {
   specialPolicyId?: string | null;
 }
 
+/** Maps rate form values and target parking lot ID into a {@link CreateRateModel}. */
 export const mapFormToCreateRateModel = (
   form: RateFormData,
   parkingId: string
@@ -99,6 +105,7 @@ export const mapFormToCreateRateModel = (
   vehicleType: form.vehicleType,
 });
 
+/** Maps rate form values and existing rate ID into an {@link UpdateRateModel}. */
 export const mapFormToUpdateRateModel = (
   form: RateFormData,
   id: string
@@ -112,6 +119,7 @@ export const mapFormToUpdateRateModel = (
   vehicleType: form.vehicleType,
 });
 
+/** Maps frontend simulation parameters into a `SimulateRateRequest`, omitting undefined optional fields. */
 export const mapToSimulateRateRequest = (
   params: SimulateRateParams
 ): SimulateRateRequest => {
@@ -138,6 +146,7 @@ export const mapToSimulateRateRequest = (
   return request;
 };
 
+/** Maps a rate simulation response DTO into a {@link SimulateRateResult}. */
 export const mapToSimulateRateResult = (
   dto: SimulateRateResponse
 ): SimulateRateResult => ({

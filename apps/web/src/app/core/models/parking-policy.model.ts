@@ -1,5 +1,6 @@
 import type { RatePolicyOperation, RatePolicyTarget } from "./rate.model";
 
+/** Billing and overstay policy settings configured at the parking lot level. */
 export interface ParkingLotPolicyModel {
   /**
    * Free or billed grace window in minutes
@@ -32,6 +33,7 @@ export interface ParkingLotPolicyModel {
   overstayMode?: "FIXED" | "HOURLY_PENALTY";
 }
 
+/** Payload for creating a reusable special pricing policy. */
 export interface CreateSpecialPolicyModel {
   name: string;
   modifies: RatePolicyTarget;
@@ -39,6 +41,7 @@ export interface CreateSpecialPolicyModel {
   valueToModify: number;
 }
 
+/** Preconfigured template for quick creation of common special pricing policies. */
 export interface SpecialPolicyPreset {
   id: string;
   title: string;
@@ -49,6 +52,7 @@ export interface SpecialPolicyPreset {
   badge: string;
 }
 
+/** Built-in catalog of special pricing policy presets offered in the policy editor. */
 export const SPECIAL_POLICY_PRESETS: SpecialPolicyPreset[] = [
   {
     badge: "Lavado / Servicio",

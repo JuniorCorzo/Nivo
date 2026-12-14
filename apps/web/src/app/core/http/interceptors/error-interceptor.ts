@@ -12,6 +12,10 @@ const show = (toastService: ToastService, errorMessage: string) => {
   toastService.showToast({ message: errorMessage, type: "error" });
 };
 
+/**
+ * HTTP interceptor that records API error telemetry, surfaces user-facing error toasts for non-401 failures,
+ * and normalizes error responses via {@link mapResponseError}.
+ */
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const toastService = inject(ToastService);
   const metricsService = inject(MetricsService, { optional: true });

@@ -59,6 +59,9 @@ const SEDE_SWITCHER_OVERLAY_POSITIONS: ConnectedPosition[] = [
 const isStringAddress = (addr: unknown): addr is string =>
   typeof addr === "string";
 
+/**
+ * Sidebar footer containing the active parking lot ("sede") switcher overlay and the {@link UserMenu}.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, OverlayModule, NgIcon, UserMenu],
@@ -75,6 +78,7 @@ const isStringAddress = (addr: unknown): addr is string =>
   templateUrl: "./sidebar-footer.html",
 })
 export class SidebarFooter {
+  /** Renders a compact icon-only switcher when the desktop sidebar is collapsed. */
   readonly collapsed = input(false);
   readonly isOpen = signal(false);
 

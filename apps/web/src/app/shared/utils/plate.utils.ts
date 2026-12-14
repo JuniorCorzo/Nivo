@@ -1,6 +1,8 @@
 import type { PlateCountry } from "@core/models/ticket.model";
 
+/** Plated vehicle origin country (excluding `UNPLATED`). */
 export type PlatedCountry = Exclude<PlateCountry, "UNPLATED">;
+/** Country selection mode for plate inputs and formatters, including automatic detection (`AUTO`). */
 export type PlateCountryMode = PlateCountry | "AUTO";
 
 const PLATE_COUNTRIES = ["CO", "VE", "UNPLATED"] as const;
@@ -9,18 +11,22 @@ const PLATE_COUNTRY_MODES = ["CO", "VE", "UNPLATED", "AUTO"] as const;
 const PLATE_COUNTRY_SET = new Set<string>(PLATE_COUNTRIES);
 const PLATE_COUNTRY_MODE_SET = new Set<string>(PLATE_COUNTRY_MODES);
 
+/** Runtime type guard verifying whether `value` is a supported {@link PlateCountry}. */
 export const isPlateCountry = (value: unknown): value is PlateCountry =>
   typeof value === "string" && PLATE_COUNTRY_SET.has(value);
 
+/** Runtime type guard verifying whether `value` is a supported {@link PlateCountryMode}. */
 export const isPlateCountryMode = (value: unknown): value is PlateCountryMode =>
   typeof value === "string" && PLATE_COUNTRY_MODE_SET.has(value);
 
+/** Configuration options for {@link formatPlate}. */
 export interface FormatPlateOptions {
   country?: PlateCountryMode | null;
   isUnplated?: boolean | null;
   fallback?: string;
 }
 
+/** Country-specific plate formatting, length bounds, and regex validation contract. */
 export interface PlateStateSpec {
   readonly country: PlateCountry;
   readonly maxRawLength: number;
@@ -138,6 +144,7 @@ const formatUnplated = (
   return trimmed;
 };
 
+/** Lookup table of formatting and validation specifications keyed by {@link PlateCountry}. */
 export const PLATE_STATE_MACHINE = {
   CO: {
     completePattern: CO_COMPLETE_REGEX,

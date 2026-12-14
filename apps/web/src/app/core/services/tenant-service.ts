@@ -7,12 +7,16 @@ import { mapToUserModel } from "@core/mappers/user.mapper";
 import type { RegisterTenant } from "@core/models/auth.model";
 import { map } from "rxjs";
 
+/**
+ * Handles public tenant organization onboarding and initial owner registration.
+ */
 @Injectable({
   providedIn: "root",
 })
 export class TenantService {
   private tenantsService = inject(TenantsService);
 
+  /** Registers a new tenant company and its initial owner user without requiring an auth token. */
   registerTenant(registerTenant: RegisterTenant) {
     const requestBody = mapToRegisterTenantDto(registerTenant);
 

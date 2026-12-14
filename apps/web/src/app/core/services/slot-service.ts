@@ -40,6 +40,9 @@ export const mapToSlotSummary = (data: SlotSummaryResponse): SlotSummary => ({
   zone: data.zone ?? "",
 });
 
+/**
+ * Manages parking slot summaries, batch slot creation/deletion, metadata updates, and group renaming.
+ */
 @Injectable({
   providedIn: "root",
 })
@@ -57,6 +60,7 @@ export class SlotService {
     return context;
   }
 
+  /** Loads all slot summaries for a parking lot and updates the reactive {@link summaries} map. */
   getAllSlotSummariesByParkingId(parkingId: string): Observable<SlotSummary[]> {
     return this.slotsService
       .listSlotSummaries({ parking: parkingId }, SlotService.httpContext())
@@ -73,10 +77,12 @@ export class SlotService {
       );
   }
 
+  /** Alias for {@link createBatch}. */
   create(model: BatchCreateSlotModel): Observable<void> {
     return this.createBatch(model);
   }
 
+  /** Bulk-creates one or more slot groups for a parking lot and refreshes its cached summaries. */
   createBatch(model: BatchCreateSlotModel): Observable<void> {
     return this.slotsService
       .createSlots(
@@ -101,6 +107,7 @@ export class SlotService {
       );
   }
 
+  /** Updates an individual slot's number, status, or type and refreshes parking slot summaries. */
   update(model: UpsertSlotModel): Observable<SlotModel> {
     return this.slotsService
       .updateSlot(
@@ -124,6 +131,7 @@ export class SlotService {
       );
   }
 
+  /** Bulk-updates slot metadata flags (EV charger, accessibility, active state). */
   updateSlotMetadata(payload: UpdateSlotMetadataPayload): Observable<Slot[]> {
     return this.slotsService
       .updateSlotMetadata({ body: payload }, SlotService.httpContext())
@@ -139,6 +147,7 @@ export class SlotService {
       );
   }
 
+  /** Renames a slot group's zone or prefix across all matching slots in the parking lot. */
   updateSlotGroup(payload: UpdateSlotGroupPayload): Observable<Slot[]> {
     return this.slotsService
       .updateSlotGroup({ body: payload }, SlotService.httpContext())
@@ -150,6 +159,7 @@ export class SlotService {
       );
   }
 
+  /** Deletes a single parking slot by ID and refreshes the parking lot's summaries. */
   delete(slotId: string, parkingId: string): Observable<void> {
     return this.slotsService
       .deleteSlot({ slotId }, SlotService.httpContext())
@@ -161,6 +171,7 @@ export class SlotService {
       );
   }
 
+  /** Deletes multiple parking slots in a single batch request and refreshes summaries. */
   deleteBatch(slotIds: string[], parkingId: string): Observable<void> {
     return this.slotsService
       .batchDelete(
@@ -177,6 +188,7 @@ export class SlotService {
       );
   }
 
+  /** Emits a slot ID on {@link delete$} to request deletion confirmation from listening views. */
   requestDelete(id: string): void {
     this.deleteSubject.next(id);
   }

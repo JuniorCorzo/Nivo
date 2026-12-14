@@ -13,6 +13,10 @@ import { Subject } from "rxjs";
 const isStringPayload = (val: unknown): val is string =>
   Object.prototype.toString.call(val) === "[object String]";
 
+/**
+ * Manages the authenticated Server-Sent Events (SSE) stream for live dashboard KPI updates,
+ * with exponential backoff reconnection and drop telemetry.
+ */
 @Injectable({
   providedIn: "root",
 })
@@ -30,6 +34,7 @@ export class DashboardSseService implements OnDestroy {
   private retryCount = 0;
   private reconnectTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
+  /** Builds the SSE endpoint URL, optionally scoped to a single `parkingId`. */
   buildStreamUrl(parkingId?: string): string {
     let base = this.config.rootUrl;
     while (base.endsWith("/")) {
@@ -41,11 +46,13 @@ export class DashboardSseService implements OnDestroy {
     return `${base}/dashboard/stream${query}`;
   }
 
+  /** Computes the exponential reconnection delay in milliseconds, capped at 30 seconds. */
   calculateBackoffDelay(retryCount?: number): number {
     const count = retryCount ?? this.retryCount;
     return Math.min(1000 * 2 ** count, 30_000);
   }
 
+  /** Parses and dispatches an incoming SSE summary event into {@link updates} and {@link updates$}. */
   handleSseMessage(eventName: string, data: unknown): void {
     if (!data) {
       return;
@@ -72,6 +79,7 @@ export class DashboardSseService implements OnDestroy {
     }
   }
 
+  /** Opens a streaming `fetch` connection to the dashboard SSE endpoint using the current Bearer token. */
   async connect(parkingId?: string): Promise<void> {
     this.disconnect();
 
@@ -162,6 +170,7 @@ export class DashboardSseService implements OnDestroy {
     }
   }
 
+  /** Aborts any active SSE stream and cancels pending reconnection timers. */
   disconnect(): void {
     if (this.reconnectTimeoutId) {
       clearTimeout(this.reconnectTimeoutId);

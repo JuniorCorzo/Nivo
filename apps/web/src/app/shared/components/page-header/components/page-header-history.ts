@@ -3,6 +3,9 @@ import { NgIcon, provideIcons } from "@ng-icons/core";
 import { lucideChevronLeft, lucideChevronRight } from "@ng-icons/lucide";
 import { ButtonComponent } from "@nivo-sass/design-system";
 
+/**
+ * Compact back/forward browser history button group rendered in `PageHeaderComponent`.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ButtonComponent, NgIcon],
@@ -45,6 +48,8 @@ import { ButtonComponent } from "@nivo-sass/design-system";
   `,
 })
 export class PageHeaderHistoryComponent {
+  /** Emits when the user clicks the back button. */
   readonly back = output();
+  /** Emits when the user clicks the forward button. */
   readonly forward = output();
 }

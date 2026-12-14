@@ -13,6 +13,7 @@ import type {
   ParkingComparisonItemModel,
 } from "@core/models/dashboard.model";
 
+/** Runtime type guard verifying whether an unknown payload conforms to `DashboardSummaryDto`. */
 export const isDashboardSummaryDto = (
   val?: unknown
 ): val is DashboardSummaryDto => {
@@ -36,6 +37,7 @@ export const isDashboardSummaryDto = (
   );
 };
 
+/** Maps a partial dashboard summary DTO into a normalized {@link DashboardSummaryModel} with safe defaults. */
 export const mapToDashboardSummaryModel = (
   dto: Partial<DashboardSummaryDto>
 ): DashboardSummaryModel => ({
@@ -57,6 +59,7 @@ export const mapToDashboardSummaryModel = (
   totalTickets: dto.totalTickets ?? 0,
 });
 
+/** Maps an hourly occupancy DTO into a chart-ready {@link HourlyOccupancyPointModel}. */
 export const mapToHourlyOccupancyPoint = (
   dto: HourlyOccupancyDto
 ): HourlyOccupancyPointModel => ({
@@ -67,6 +70,7 @@ export const mapToHourlyOccupancyPoint = (
   totalCapacity: dto.totalCapacity ?? 0,
 });
 
+/** Maps a per-parking comparison DTO into a {@link ParkingComparisonItemModel}. */
 export const mapToParkingComparisonItem = (
   dto: ParkingComparisonDto
 ): ParkingComparisonItemModel => ({
@@ -80,6 +84,7 @@ export const mapToParkingComparisonItem = (
   totalSlots: dto.totalSlots ?? 0,
 });
 
+/** Maps a single operational report row DTO into an {@link OperationalReportItemModel}. */
 export const mapToOperationalReportItem = (
   dto: OperationalReportDto
 ): OperationalReportItemModel => ({
@@ -98,6 +103,7 @@ export const mapToOperationalReportItem = (
   totalToCharge: dto.totalToCharge ?? undefined,
 });
 
+/** Maps a paged operational report DTO into a {@link PaginatedOperationalReportModel}. */
 export const mapToPaginatedOperationalReport = (
   dto: PageOperationalReportDto
 ): PaginatedOperationalReportModel => ({

@@ -14,6 +14,9 @@ import { APP_TEXTS } from "@shared/constants/app-texts.constant";
 import type { RowData, Table } from "@tanstack/angular-table";
 import { debounceTime, distinctUntilChanged, Subject } from "rxjs";
 
+/**
+ * Debounced global search input bound to a TanStack `Table` instance.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [InputComponent, ButtonComponent, NgIcon],
@@ -33,7 +36,9 @@ export class DataTableSearchComponent<TData extends RowData> {
 
   readonly texts = APP_TEXTS.dataTable.search;
 
+  /** TanStack table instance whose global filter is updated on input. */
   readonly table = input.required<Table<TData>>();
+  /** Placeholder text displayed inside the search input. */
   readonly placeholder = input<string>(APP_TEXTS.dataTable.search.placeholder);
 
   readonly searchValue = signal<string>("");

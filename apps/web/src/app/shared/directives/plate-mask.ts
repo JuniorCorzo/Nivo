@@ -30,6 +30,10 @@ interface RawPlateState {
   readonly rawCharsBeforeCursor: number;
 }
 
+/**
+ * Input mask directive that formats Colombian and Venezuelan license plates as the user types,
+ * preserves caret position across auto-inserted hyphens, and emits normalized raw plates and detected country.
+ */
 @Directive({
   selector: "input[appPlateMask]",
   standalone: true,

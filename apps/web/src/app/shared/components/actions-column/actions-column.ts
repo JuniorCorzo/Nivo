@@ -18,6 +18,9 @@ import { ButtonComponent } from "@nivo-sass/design-system";
 import { APP_ROUTES } from "@shared/constants/app-routes.constant";
 import { APP_TEXTS } from "@shared/constants/app-texts.constant";
 
+/**
+ * Row action buttons rendered in the parking lots table (view tickets, open details, edit, delete).
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgIcon, ButtonComponent],
@@ -34,7 +37,9 @@ export class ActionsColumn {
 
   readonly texts = APP_TEXTS.parking.actions;
 
+  /** Identifier of the parking lot represented by the current table row. */
   readonly parkingId = input.required<string>();
+  /** Emits the parking lot ID when the user clicks the delete action. */
   readonly deleteClick = output<string>();
 
   onViewTickets(): void {

@@ -9,8 +9,10 @@ import {
   Router,
 } from "@angular/router";
 
+/** Core Web Vitals metric identifiers tracked by {@link MetricsService}. */
 export type WebVitalMetric = "cls" | "fid" | "inp" | "lcp";
 
+/** Parameters recorded when an HTTP API error occurs. */
 export interface ApiErrorMetricParams {
   errorType?: string;
   route?: string;
@@ -18,17 +20,20 @@ export interface ApiErrorMetricParams {
   statusCode?: number;
 }
 
+/** Parameters recorded when a dashboard SSE stream drops unexpectedly. */
 export interface SseDropMetricParams {
   errorType?: string;
   route?: string;
 }
 
+/** Single labeled metric sample exported in a {@link TelemetrySnapshot}. */
 export interface MetricSnapshotEntry {
   labels: Record<string, string>;
   name: string;
   value: number;
 }
 
+/** Point-in-time snapshot of all collected client-side telemetry series. */
 export interface TelemetrySnapshot {
   metrics: MetricSnapshotEntry[];
   timestamp: number;
@@ -171,6 +176,10 @@ export const filterLowCardinalityLabels = (labels: Record<string, string>) => {
   return result;
 };
 
+/**
+ * Collects client-side Web Vitals, Angular router navigation timings, API errors, and SSE drops
+ * using strictly low-cardinality labels suitable for Prometheus export.
+ */
 @Injectable({
   providedIn: "root",
 })

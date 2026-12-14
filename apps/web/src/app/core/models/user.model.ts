@@ -2,6 +2,7 @@ import type { Role } from "../type/role.type";
 import type { BaseModel } from "./base.model";
 import type { TenantInfoModel } from "./tenants.model";
 
+/** Persisted authenticated user entity including role and tenant membership. */
 export type UserModel = BaseModel & {
   contactInfo: string;
   deletedAt?: Date | null;
@@ -12,6 +13,7 @@ export type UserModel = BaseModel & {
   tenant: TenantInfoModel;
 };
 
+/** Lightweight user summary embedded inside related resources (e.g., parking lot owner). */
 export interface UserInfoModel {
   id: string;
   fullName: string;
@@ -20,11 +22,13 @@ export interface UserInfoModel {
   contactInfo: string;
 }
 
+/** Email and password credentials submitted to the login endpoint. */
 export interface UserCredentialsModel {
   email: string;
   password: string;
 }
 
+/** User registration fields submitted when creating a new tenant owner account. */
 export interface RegisterUserModel {
   fullName: string;
   email: string;

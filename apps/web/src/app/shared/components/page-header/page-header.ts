@@ -50,6 +50,10 @@ export type {
   PageHeaderBreadcrumbItem,
 } from "./page-header.types";
 
+/**
+ * Standard workspace page header displaying title, optional subtitle/badge, browser history controls,
+ * route-derived breadcrumbs, and an optional active parking lot selector.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -99,14 +103,23 @@ export class PageHeaderComponent {
     optional: true,
   });
 
+  /** Primary page heading text. */
   readonly title = input<string>("");
+  /** Displays the active parking lot selector dropdown when `true`. */
   readonly showParkingSelector = input<boolean>(false);
+  /** Optional muted subtitle rendered below the page title. */
   readonly subtitle = input<string | null>(null);
+  /** Optional status badge label rendered alongside the title. */
   readonly badge = input<string | null>(null);
+  /** Visual variant applied to {@link badge}. */
   readonly badgeVariant = input<PageHeaderBadgeVariant>("info");
+  /** Explicit breadcrumb trail overriding route-derived breadcrumbs from {@link NavigationContextService}. */
   readonly breadcrumbs = input<PageHeaderBreadcrumbItem[] | null>(null);
+  /** Optional `@ng-icons` icon name rendered beside the title. */
   readonly icon = input<string | null>(null);
+  /** Indicates whether the current page is a root workspace view. */
   readonly isRoot = input<boolean>(false);
+  /** Shows browser back/forward navigation buttons when `true`. */
   readonly showHistoryButtons = input<boolean>(true);
 
   goBack(): void {

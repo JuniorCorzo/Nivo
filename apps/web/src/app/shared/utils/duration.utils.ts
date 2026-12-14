@@ -1,10 +1,13 @@
+/** Time unit supported by duration inputs and formatters. */
 export type DurationUnit = "MINUTES" | "HOURS" | "DAYS";
 
+/** Selectable unit option rendered in duration dropdown controls. */
 export interface DurationOption {
   readonly label: string;
   readonly value: DurationUnit;
 }
 
+/** Localized duration unit choices (`Minutos`, `Horas`, `Días`). */
 export const DURATION_UNIT_OPTIONS: readonly DurationOption[] = [
   { label: "Minutos", value: "MINUTES" },
   { label: "Horas", value: "HOURS" },
@@ -20,11 +23,13 @@ const UNIT_MULTIPLIERS = {
   MINUTES: 1,
 } as const satisfies Record<DurationUnit, number>;
 
+/** Decomposed duration represented as a numeric amount and its {@link DurationUnit}. */
 export interface DurationValue {
   amount: number;
   unit: DurationUnit;
 }
 
+/** Converts a duration `amount` in the given `unit` into a non-negative integer number of minutes. */
 export const toMinutes = (
   amount?: number | null,
   unit: DurationUnit = "MINUTES"
@@ -42,6 +47,7 @@ export const toMinutes = (
   return Math.max(0, Math.round(amount * multiplier));
 };
 
+/** Converts a total minute count into the largest exact {@link DurationUnit} (`DAYS`, `HOURS`, or `MINUTES`). */
 export const fromMinutes = (totalMinutes?: number | null): DurationValue => {
   if (!totalMinutes || !Number.isFinite(totalMinutes) || totalMinutes <= 0) {
     return { amount: 0, unit: "MINUTES" };
@@ -62,6 +68,7 @@ export const fromMinutes = (totalMinutes?: number | null): DurationValue => {
   }
 };
 
+/** Formats a minute count into a localized Spanish duration label (e.g., `"2 horas"`, `"15 min"`, or `"-"`). */
 export const formatDuration = (totalMinutes?: number | null): string => {
   if (
     totalMinutes === null ||
@@ -91,6 +98,7 @@ export const formatDuration = (totalMinutes?: number | null): string => {
   }
 };
 
+/** Namespace wrapper exposing duration conversion and formatting helpers. */
 export const DurationConverter = {
   formatDuration,
   fromMinutes,

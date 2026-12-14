@@ -15,6 +15,9 @@ import { ButtonComponent, SelectComponent } from "@nivo-sass/design-system";
 import { APP_TEXTS } from "@shared/constants/app-texts.constant";
 import type { RowData, Table } from "@tanstack/angular-table";
 
+/**
+ * Pagination toolbar bound to a TanStack `Table` instance with page navigation and page-size selector.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ButtonComponent, SelectComponent, NgIcon],
@@ -33,7 +36,9 @@ import type { RowData, Table } from "@tanstack/angular-table";
 export class DataTablePaginationComponent<TData extends RowData> {
   readonly texts = APP_TEXTS.dataTable.pagination;
 
+  /** TanStack table instance whose pagination state is controlled. */
   readonly table = input.required<Table<TData>>();
+  /** Selectable row counts per page. */
   readonly pageSizeOptions = input<number[]>([10, 20, 50]);
 
   readonly currentPage = computed(

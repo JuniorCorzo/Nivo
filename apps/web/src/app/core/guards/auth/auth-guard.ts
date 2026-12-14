@@ -15,6 +15,10 @@ const handleUnauthorized = (
   return router.createUrlTree([APP_ROUTES.auth.login]);
 };
 
+/**
+ * Route guard that restricts access to authenticated users.
+ * Saves the attempted route URL via {@link RedirectService} and redirects unauthenticated users to login.
+ */
 export const authGuard: CanActivateFn = (route) => {
   const isAuthenticate = inject(AuthService).isAuthenticate();
   const router = inject(Router);
