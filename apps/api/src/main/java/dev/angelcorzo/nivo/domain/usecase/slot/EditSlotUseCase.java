@@ -13,6 +13,10 @@ import java.util.UUID;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Updates a single parking slot's number, type, and status while enforcing multi-tenant ownership and protecting
+ * {@code OCCUPIED} slots from manual edits or manual transitions into {@code OCCUPIED}.
+ */
 @RequiredArgsConstructor
 public class EditSlotUseCase {
   private final SlotsRepository slotsRepository;
@@ -25,6 +29,19 @@ public class EditSlotUseCase {
     return this.execute(command, currentTenantId);
   }
 
+  /**
+   * Validates tenant ownership and slot occupancy invariants before persisting the updated slot.
+   *
+   * @param command
+   *          updated slot attributes
+   * @param tenantId
+   *          expected owning tenant identifier
+   * @return updated slot entity
+   * @throws SlotNotFoundException
+   *           if the slot does not exist or belongs to another tenant
+   * @throws SlotCannotBeModifiedException
+   *           if the slot is currently {@code OCCUPIED} or the command attempts to set {@code OCCUPIED} manually
+   */
   public Slots execute(UpdateSlotCommand command, UUID tenantId) {
     final Slots existing = this.slotsRepository.findById(command.id())
       .orElseThrow(() -> new SlotNotFoundException(command.id()));

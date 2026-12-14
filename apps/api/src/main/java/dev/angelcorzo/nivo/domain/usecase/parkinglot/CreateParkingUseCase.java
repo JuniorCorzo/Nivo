@@ -20,6 +20,10 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Creates a new tenant-owned {@link ParkingLots} aggregate, assigns the tenant's {@code OWNER} user, applies default
+ * {@link ParkingLotPolicy} when omitted, and optionally batch-persists initial slots.
+ */
 @RequiredArgsConstructor
 public class CreateParkingUseCase {
   private final BatchPersistSlotsUseCase batchCreateSlotsUseCase;
@@ -63,6 +67,15 @@ public class CreateParkingUseCase {
     this.batchCreateSlotsUseCase.execute(slots);
   }
 
+  /**
+   * Persists a new parking lot for the authenticated tenant and creates any supplied initial slots.
+   *
+   * @param parking
+   *          parking lot creation payload
+   * @return persisted parking lot aggregate
+   * @throws NoOwnerInTenantException
+   *           if the authenticated tenant has no user with the {@code OWNER} role
+   */
   public ParkingLots execute(UpsertParkingLotsDTO parking) {
     UUID ownerId = getOwnerId();
     ParkingLots parkingLots = getBuildParkingLots(parking, ownerId);

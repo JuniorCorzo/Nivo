@@ -14,12 +14,28 @@ import java.util.stream.Collectors;
 import lombok.Builder;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Batch-updates equipment and operational flags ({@code hasCharger}, {@code isAccessible}, {@code isActive}) on
+ * selected slots belonging to the authenticated tenant, rejecting the batch if any requested slot is missing or not
+ * {@code AVAILABLE}.
+ */
 @RequiredArgsConstructor
 public class UpdateSlotMetadataUseCase {
   private final SlotsRepository slotsRepository;
   private final AuthenticationContextGateway authenticationContext;
   private final BatchPersistSlotsUseCase batchPersistSlotsUseCase;
 
+  /**
+   * Applies non-null metadata flags to all requested tenant-owned slots.
+   *
+   * @param command
+   *          target slot IDs and optional metadata overrides
+   * @return persisted updated slots
+   * @throws SlotNotFoundException
+   *           if any requested slot ID is not found within the authenticated tenant
+   * @throws SlotCannotBeModifiedException
+   *           if any targeted slot is not {@code AVAILABLE}
+   */
   public List<Slots> execute(UpdateSlotMetadataCommand command) {
     final Tenants tenant = this.authenticationContext.getCurrentTenant();
     final List<Slots> slots = this.slotsRepository.findAllByIdInAndTenantId(command.slotIds(), tenant.getId());

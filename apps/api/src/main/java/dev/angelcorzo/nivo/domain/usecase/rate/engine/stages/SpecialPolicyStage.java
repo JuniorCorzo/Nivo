@@ -12,6 +12,13 @@ import java.time.Duration;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalUnit;
 
+/**
+ * {@link PricingStage} applying an active rate-level {@link SpecialPoliciesReference} adjustment ({@code TIME},
+ * {@code SURCHARGE}, {@code DISCOUNT}, or {@code PRICE}) and appending the resulting delta line to the context.
+ *
+ * <p>
+ * Discounts and price overrides are floored at {@link BigDecimal#ZERO}.
+ */
 public class SpecialPolicyStage implements PricingStage {
 
   @Override

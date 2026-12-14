@@ -9,6 +9,9 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Deletes a single parking slot after validating multi-tenant ownership.
+ */
 @RequiredArgsConstructor
 public class RemoveSlotUseCase {
   private final SlotsRepository slotsRepository;
@@ -19,6 +22,16 @@ public class RemoveSlotUseCase {
     this.execute(id, this.authenticationContext.getCurrentTenantId());
   }
 
+  /**
+   * Verifies that the slot belongs to {@code tenantId} and removes it.
+   *
+   * @param id
+   *          slot identifier
+   * @param tenantId
+   *          expected owning tenant identifier
+   * @throws SlotNotFoundException
+   *           if the slot does not exist or belongs to another tenant
+   */
   public void execute(UUID id, UUID tenantId) {
     final Slots slot = this.slotsRepository.findById(id).orElseThrow(() -> new SlotNotFoundException(id));
 

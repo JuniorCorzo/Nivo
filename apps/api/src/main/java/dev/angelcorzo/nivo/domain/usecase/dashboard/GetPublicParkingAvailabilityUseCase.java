@@ -13,6 +13,10 @@ import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Computes sanitized, unauthenticated slot availability for a public parking lot using the latest hourly occupancy
+ * snapshot or falling back to total configured slots.
+ */
 @RequiredArgsConstructor
 public class GetPublicParkingAvailabilityUseCase {
 
@@ -20,6 +24,13 @@ public class GetPublicParkingAvailabilityUseCase {
   private final HourlyOccupancyGateway hourlyGateway;
   private final SlotsRepository slotsRepository;
 
+  /**
+   * Resolves public slot availability for the specified parking lot.
+   *
+   * @param parkingId
+   *          parking lot identifier
+   * @return availability snapshot, or {@link Optional#empty()} if the parking lot does not exist
+   */
   public Optional<PublicParkingAvailabilityDTO> execute(final UUID parkingId) {
     final Optional<ParkingLots> parkingOpt = parkingLotsRepository.findById(parkingId);
     if (parkingOpt.isEmpty()) {

@@ -11,6 +11,24 @@ import java.util.Collections;
 import java.util.List;
 import lombok.Builder;
 
+/**
+ * Immutable pipeline state threaded through {@link PricingEngine} stages, accumulating the running {@code subtotal},
+ * ordered {@link PriceLine} breakdown entries, and a {@code settled} short-circuit flag (e.g. when within grace
+ * period).
+ *
+ * @param rate
+ *          tariff rate snapshot applied to the stay
+ * @param policy
+ *          parking lot pricing policy (grace period, day cap, rounding rules)
+ * @param stayInterval
+ *          entry/exit time interval of the stay
+ * @param subtotal
+ *          accumulated monetary subtotal (defaults to {@link BigDecimal#ZERO})
+ * @param breakpoints
+ *          unmodifiable ordered list of itemized price lines
+ * @param settled
+ *          when {@code true}, subsequent stages may short-circuit further calculation
+ */
 @Builder(toBuilder = true)
 public record PricingContext(RateReference rate, ParkingLotPolicy policy, StayInterval stayInterval,
   BigDecimal subtotal, List<PriceLine> breakpoints, boolean settled) {

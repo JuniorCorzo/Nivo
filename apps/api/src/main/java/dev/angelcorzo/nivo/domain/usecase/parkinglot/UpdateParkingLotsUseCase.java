@@ -11,12 +11,24 @@ import dev.angelcorzo.nivo.domain.usecase.slot.BatchUpsertSlotsUseCase;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Updates an existing tenant-owned {@link ParkingLots} aggregate and optionally batch-upserts its slot configuration.
+ */
 @RequiredArgsConstructor
 public class UpdateParkingLotsUseCase {
   private final ParkingLotsRepository parkingLotsRepository;
   private final BatchUpsertSlotsUseCase batchUpsertSlotsUseCase;
   private final AuthenticationContextGateway authenticationContext;
 
+  /**
+   * Validates tenant ownership, persists updated parking lot attributes, and upserts any supplied slots.
+   *
+   * @param command
+   *          updated parking lot payload
+   * @return updated parking lot aggregate
+   * @throws ParkingNotExistsException
+   *           if the parking lot does not exist or belongs to another tenant
+   */
   public ParkingLots update(final UpsertParkingLotsDTO command) {
     final ParkingLots existing = this.parkingLotsRepository.findById(command.id())
       .orElseThrow(() -> new ParkingNotExistsException(command.id()));

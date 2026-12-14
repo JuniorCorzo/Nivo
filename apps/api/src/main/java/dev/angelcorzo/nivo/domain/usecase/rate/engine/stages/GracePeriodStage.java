@@ -5,6 +5,13 @@ import dev.angelcorzo.nivo.domain.usecase.rate.dtos.PriceLine;
 import dev.angelcorzo.nivo.domain.usecase.rate.engine.PricingContext;
 import dev.angelcorzo.nivo.domain.usecase.rate.engine.PricingStage;
 
+/**
+ * {@link PricingStage} evaluating the parking lot's grace-period policy before base rate calculation.
+ *
+ * <p>
+ * When the stay falls within the configured grace window, settles the context immediately either at zero cost (free
+ * grace period) or at the flat grace-period fee.
+ */
 public class GracePeriodStage implements PricingStage {
 
   @Override

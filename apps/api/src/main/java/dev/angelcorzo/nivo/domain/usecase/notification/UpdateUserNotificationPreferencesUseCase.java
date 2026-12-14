@@ -7,11 +7,23 @@ import dev.angelcorzo.nivo.domain.model.notificationpreferences.gateways.Notific
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Toggles a specific notification event and delivery channel preference for the currently authenticated user.
+ */
 @RequiredArgsConstructor
 public class UpdateUserNotificationPreferencesUseCase {
   private final NotificationPreferencesRepository notificationPreferencesRepository;
   private final AuthenticationContextGateway authenticationContextGateway;
 
+  /**
+   * Toggles the enabled state for the given event/channel pair for the current user.
+   *
+   * @param event
+   *          notification event type
+   * @param channel
+   *          notification delivery channel
+   * @return updated enabled status ({@code true} if now active)
+   */
   public boolean toggleActiveStatus(NotificationEvents event, NotificationsChannel channel) {
     final UUID userId = this.authenticationContextGateway.getCurrentUserId();
     return this.notificationPreferencesRepository.toggleActiveStatus(userId, event, channel);

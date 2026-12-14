@@ -17,6 +17,11 @@ import dev.angelcorzo.nivo.domain.usecase.payment.strategies.commands.PaymentCom
 import dev.angelcorzo.nivo.domain.usecase.rate.dtos.PriceDetailed;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Orchestrates ticket checkout payment execution, ensuring idempotency when a ticket already has a {@code PAID} payment
+ * and delegating new payment intents to the matching
+ * {@link dev.angelcorzo.nivo.domain.usecase.payment.strategies.PaymentStrategy}.
+ */
 @RequiredArgsConstructor
 public class ProcessPaymentUseCase {
   private final PaymentsRepository paymentsRepository;
@@ -26,6 +31,20 @@ public class ProcessPaymentUseCase {
   private final PaymentNotifier paymentNotifier;
   private final TicketNotifier ticketNotifier;
 
+  /**
+   * Returns an existing {@code PAID} payment for the ticket if present; otherwise initiates a new payment using the
+   * requested method.
+   *
+   * @param ticket
+   *          parking ticket being checked out
+   * @param amounts
+   *          calculated price breakdown from the pricing engine
+   * @param command
+   *          checkout command specifying payment method and receipt delivery channel
+   * @return persisted payment record
+   * @throws ProcessPaymentException
+   *           if the payment provider is disabled or the selected strategy fails
+   */
   public Payments execute(final ParkingTickets ticket, final PriceDetailed amounts, final CheckOut command) {
     return this.paymentsRepository.findByParkingTicketId(ticket.getId())
       .filter(payment -> payment.getStatus() == PaymentStatus.PAID)

@@ -20,6 +20,10 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Calculates the itemized parking fee for an active or closing ticket by resolving its parking lot policy and running
+ * the {@link PricingEngine} pipeline against the elapsed stay duration.
+ */
 @RequiredArgsConstructor
 public class CalculateRateUseCase {
   private final ParkingTicketsRepository parkingTicketsRepository;
@@ -29,6 +33,16 @@ public class CalculateRateUseCase {
   private final PricingEngine pricingEngine;
   private final Clock clock;
 
+  /**
+   * Calculates the current itemized price for the given ticket, resolving the parking lot policy from the ticket's
+   * slot.
+   *
+   * @param ticketId
+   *          parking ticket identifier
+   * @return itemized price breakdown
+   * @throws ParkingTicketNotFound
+   *           if no ticket exists for {@code ticketId}
+   */
   public PriceDetailed execute(UUID ticketId) {
     final ParkingTickets parkingTicket = this.parkingTicketsRepository.findById(ticketId)
       .orElseThrow(() -> new ParkingTicketNotFound(ticketId));
@@ -37,6 +51,17 @@ public class CalculateRateUseCase {
     return calculate(parkingTicket, parkingId);
   }
 
+  /**
+   * Calculates the current itemized price for the given ticket using an explicit parking lot ID to load its policy.
+   *
+   * @param ticketId
+   *          parking ticket identifier
+   * @param parkingLotId
+   *          parking lot identifier used to resolve {@link ParkingLotPolicy}
+   * @return itemized price breakdown
+   * @throws ParkingTicketNotFound
+   *           if no ticket exists for {@code ticketId}
+   */
   public PriceDetailed execute(UUID ticketId, UUID parkingLotId) {
     final ParkingTickets parkingTicket = this.parkingTicketsRepository.findById(ticketId)
       .orElseThrow(() -> new ParkingTicketNotFound(ticketId));

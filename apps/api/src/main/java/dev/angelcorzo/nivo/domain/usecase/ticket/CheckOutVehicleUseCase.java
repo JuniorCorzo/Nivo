@@ -15,6 +15,10 @@ import dev.angelcorzo.nivo.domain.usecase.rate.dtos.PriceDetailed;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Orchestrates vehicle check-out: validates multi-tenant ownership and {@code OPEN} ticket status, computes the
+ * itemized fee via {@link CalculateRateUseCase}, and delegates payment execution to {@link ProcessPaymentUseCase}.
+ */
 @RequiredArgsConstructor
 public class CheckOutVehicleUseCase {
   private final ProcessPaymentUseCase processPayment;
@@ -22,6 +26,15 @@ public class CheckOutVehicleUseCase {
   private final ParkingTicketsRepository parkingTicketsRepository;
   private final AuthenticationContextGateway authenticationContext;
 
+  /**
+   * Checks out an {@code OPEN} parking ticket and initiates or completes its payment.
+   *
+   * @param command
+   *          checkout request specifying ticket ID, payment method, and receipt delivery channel
+   * @return persisted payment record
+   * @throws ProcessPaymentException
+   *           if the ticket is missing, belongs to another tenant, is not {@code OPEN}, or payment processing fails
+   */
   public Payments execute(CheckOut command) {
     final UUID ticketId = command.ticketId();
     final ParkingTickets ticket = this.parkingTicketsRepository.findById(ticketId)

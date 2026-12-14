@@ -8,6 +8,10 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Retrieves dual-scope dashboard KPI summaries by dispatching to a matching {@link DashboardSummaryStrategy} (single
+ * parking facility when {@code parkingId} is supplied, or consolidated tenant-wide view otherwise).
+ */
 @RequiredArgsConstructor
 public class GetDashboardSummaryUseCase {
 
@@ -36,6 +40,15 @@ public class GetDashboardSummaryUseCase {
     return execute(query);
   }
 
+  /**
+   * Dispatches the summary query to the first supporting {@link DashboardSummaryStrategy}.
+   *
+   * @param query
+   *          tenant, optional parking lot, and target date criteria
+   * @return aggregated dashboard KPI summary
+   * @throws IllegalStateException
+   *           if no registered strategy supports the query
+   */
   public DashboardSummaryDTO execute(final DashboardSummaryQuery query) {
     return strategies.stream()
       .filter(strategy -> strategy.supports(query))

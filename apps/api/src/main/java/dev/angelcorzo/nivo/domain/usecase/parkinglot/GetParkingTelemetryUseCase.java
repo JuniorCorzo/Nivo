@@ -9,12 +9,25 @@ import dev.angelcorzo.nivo.domain.model.parkinglots.gateways.ParkingTelemetryGat
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Retrieves real-time operational telemetry for a parking lot after validating that it belongs to the authenticated
+ * tenant.
+ */
 @RequiredArgsConstructor
 public class GetParkingTelemetryUseCase {
   private final ParkingLotsRepository parkingLotsRepository;
   private final AuthenticationContextGateway authenticationContext;
   private final ParkingTelemetryGateway parkingTelemetryGateway;
 
+  /**
+   * Returns current telemetry (occupancy, vehicle mix, arrears, shift revenue) for a tenant-owned parking lot.
+   *
+   * @param parkingId
+   *          parking lot identifier
+   * @return real-time operational telemetry snapshot
+   * @throws ParkingNotExistsException
+   *           if the parking lot does not exist or belongs to another tenant
+   */
   public ParkingTelemetry execute(final UUID parkingId) {
     final UUID tenantId = this.authenticationContext.getCurrentTenantId();
     final ParkingLots parkingLot = this.parkingLotsRepository.findById(parkingId)

@@ -10,6 +10,10 @@ import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Retrieves notification delivery logs with role-based scoping: {@code DRIVER} and {@code OPERATOR} users see only
+ * their own logs, while higher roles view all logs for the authenticated tenant.
+ */
 @RequiredArgsConstructor
 public class GetNotificationsHistoryUseCase {
   private static final Set<Roles> ROLES_WITH_LIMITED_TENANT_NOTIFICATION_ACCESS = Set.of(Roles.DRIVER,
@@ -18,6 +22,11 @@ public class GetNotificationsHistoryUseCase {
   private final NotificationLogsRepository notificationLogsRepository;
   private final AuthenticationContextGateway authenticationContext;
 
+  /**
+   * Fetches notification delivery history scoped by the caller's role and tenant.
+   *
+   * @return notification delivery log entries
+   */
   public List<NotificationLogs> execute() {
     final Users user = this.authenticationContext.getCurrentUser();
     final boolean isRestrictedRole = GetNotificationsHistoryUseCase.ROLES_WITH_LIMITED_TENANT_NOTIFICATION_ACCESS

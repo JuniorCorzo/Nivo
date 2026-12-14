@@ -14,11 +14,27 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Reconciles a parking lot's slot groups (keyed by {@code type}, {@code prefix}, and {@code zone}) against desired
+ * counts by creating missing groups, expanding undersized groups, and deleting the newest excess slots from oversized
+ * groups.
+ */
 @RequiredArgsConstructor
 public class BatchUpsertSlotsUseCase {
   private final SlotsRepository slotsRepository;
   private final BatchPersistSlotsUseCase batchPersistSlotsUseCase;
 
+  /**
+   * Synchronizes slot groups for {@code parking} under {@code tenant} to match the desired {@code incoming}
+   * definitions.
+   *
+   * @param incoming
+   *          desired slot group specifications
+   * @param parking
+   *          target parking lot aggregate
+   * @param tenant
+   *          owning tenant
+   */
   public void execute(List<CreatedSlots> incoming, ParkingLots parking, Tenants tenant) {
     Map<GroupKey, List<Slots>> existingByGroup = this.loadExistingGroups(parking);
     this.createNewGroups(incoming, existingByGroup, parking, tenant);
