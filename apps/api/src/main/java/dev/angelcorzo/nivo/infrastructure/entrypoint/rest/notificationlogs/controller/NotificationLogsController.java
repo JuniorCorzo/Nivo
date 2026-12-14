@@ -16,6 +16,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+/**
+ * REST entrypoint exposing notification delivery history scoped to the authenticated tenant/user.
+ */
 @RestController
 @RequestMapping("/notification-logs")
 @Tag(name = "Notification Logs", description = "Notification history and delivery logs")

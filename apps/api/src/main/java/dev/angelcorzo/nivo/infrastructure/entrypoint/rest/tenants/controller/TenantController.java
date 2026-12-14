@@ -29,6 +29,9 @@ import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * REST entrypoint for new tenant onboarding (public registration) and tenant-scoped special pricing policy management.
+ */
 @RestController
 @RequestMapping("/tenants")
 @RequiredArgsConstructor

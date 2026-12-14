@@ -22,6 +22,9 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseCookie;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * REST entrypoint handling JWT authentication, {@code HttpOnly} refresh-token cookie rotation, and session logout.
+ */
 @RestController
 @RequestMapping("/auth")
 @Tag(name = "Authentication", description = "Authentication and session management endpoints")

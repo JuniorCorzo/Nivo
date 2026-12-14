@@ -34,6 +34,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * REST entrypoint for parking slot listing, aggregated summaries, batch creation/deletion, metadata updates, and
+ * slot-group renaming.
+ */
 @RestController
 @RequestMapping("/slots")
 @Tag(name = "Slots", description = "Parking slot management, batch creation and updates")

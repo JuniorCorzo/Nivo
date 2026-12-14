@@ -11,6 +11,10 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.filter.CorsFilter;
 
+/**
+ * Registers the global {@link CorsFilter} at {@link Ordered#HIGHEST_PRECEDENCE} so preflight requests are handled
+ * before rate limiting and Spring Security filter chains.
+ */
 @Configuration
 public class CorsConfig {
 

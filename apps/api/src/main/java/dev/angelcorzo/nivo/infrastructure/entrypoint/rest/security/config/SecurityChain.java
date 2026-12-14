@@ -24,6 +24,21 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.web.SecurityFilterChain;
 
+/**
+ * Spring Security configuration defining the ordered stateless filter chains, RSA JWT decoder, and role hierarchy.
+ *
+ * <p>
+ * Filter chain order:
+ * <ol>
+ * <li>{@link #publicSecurityFilterChain(HttpSecurity)} ({@code @Order(1)}): permits anonymous access to auth,
+ * registration, invitation acceptance, public endpoints, health/actuator, and OpenAPI/Scalar docs.</li>
+ * <li>{@link #apiSecurityFilterChain(HttpSecurity)} ({@code @Order(2)}): requires a valid RSA-signed JWT on all other
+ * routes and delegates principal/tenant extraction to {@link CustomJwtAuthenticationConverter}.</li>
+ * </ol>
+ *
+ * <p>
+ * Role hierarchy: {@code SUPERADMIN > OWNER > MANAGER > OPERATOR > DRIVER > AUDITOR}.
+ */
 @Slf4j
 @RequiredArgsConstructor
 @Configuration

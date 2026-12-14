@@ -22,6 +22,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * REST entrypoint for ticket price calculation and tenant-scoped tariff rate updates and deletion.
+ */
 @RestController
 @RequestMapping("/rates")
 @Tag(name = "Rates", description = "Parking rate calculation, updating and deletion")

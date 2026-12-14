@@ -12,6 +12,11 @@ import java.io.IOException;
 import java.util.Set;
 import org.springframework.context.annotation.Configuration;
 
+/**
+ * Servlet filter attaching defensive HTTP security headers (HSTS, {@code X-Content-Type-Options},
+ * {@code Cache-Control}, {@code Referrer-Policy}, and a restrictive {@code Content-Security-Policy} on
+ * non-documentation routes).
+ */
 @Configuration
 @WebFilter("/**")
 public class SecurityHeadersFilter implements Filter {

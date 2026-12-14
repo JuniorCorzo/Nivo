@@ -4,6 +4,9 @@ import dev.angelcorzo.nivo.domain.usecase.dashboard.dtos.PublicParkingAvailabili
 import dev.angelcorzo.nivo.infrastructure.adapter.cache.publicapi.PublicAvailabilityCacheService;
 import dev.angelcorzo.nivo.infrastructure.adapter.metrics.BackendOperationsMetricsManager;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.Optional;
 import java.util.UUID;
@@ -30,7 +33,11 @@ public class PublicAvailabilityController {
 
   @GetMapping("/{parkingId}/availability")
   @Operation(summary = "Get parking availability", description = "Public endpoint returning sanitized slot availability")
-  public ResponseEntity<PublicParkingAvailabilityDTO> getAvailability(@PathVariable final UUID parkingId) {
+  @ApiResponses({@ApiResponse(responseCode = "200", description = "Parking availability retrieved successfully"),
+    @ApiResponse(responseCode = "404", description = "Parking lot not found"),
+    @ApiResponse(responseCode = "429", description = "Public API rate limit exceeded")})
+  public ResponseEntity<PublicParkingAvailabilityDTO> getAvailability(
+    @Parameter(description = "Parking lot ID", required = true) @PathVariable final UUID parkingId) {
     final Optional<PublicParkingAvailabilityDTO> dtoOpt = this.availabilityCacheService.getAvailability(parkingId);
     if (dtoOpt.isEmpty()) {
       this.metricsManager.recordPublicAvailabilityRequest(404);
