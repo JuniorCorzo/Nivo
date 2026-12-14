@@ -1,13 +1,13 @@
 # Nivo API - Backend Service
 
-Multi-tenant backend service for Nivo Parking Management, built with **Java 25** and **Spring Boot 4.0** following **Clean Architecture** principles.
+Multi-tenant backend service for Nivo Parking Management, built with **Java 25** and **Spring Boot 4.2** following **Clean Architecture** principles.
 
 ## Quick Path
 
 ### 1. Prerequisites
 
 - **JDK 25**
-- **Docker** running PostGIS (from monorepo root: `bun run dev:db`)
+- **Podman / Docker** running PostGIS (from monorepo root: `pnpm run dev:db`)
 - **RSA Keypair** for JWT signing and verification
 
 ```bash
@@ -24,7 +24,7 @@ openssl rsa -in src/main/resources/keys/private.pem -pubout -out src/main/resour
 ./gradlew bootRun
 
 # Or from monorepo root:
-bun run dev:api
+pnpm run dev:api
 ```
 
 ### 3. Verify Endpoints
@@ -57,7 +57,7 @@ src/main/java/dev/angelcorzo/nivo/
 |---|---|---|---|
 | `domain.model` | Domain | `ParkingLot`, `Vehicle`, `Ticket`, `Slot`, `RatePolicy`, `Tenant` entities and repository gateways | No Spring, JPA, or external framework imports |
 | `domain.usecase` | Use Cases | `CalculateRateUseCase`, `CheckInVehicleUseCase`, `CheckOutVehicleUseCase`, `GetDashboardSummaryUseCase` | Orchestrates entities and calls domain gateways |
-| `infrastructure.adapter` | Driven Adapter | PostgreSQL repositories, PostGIS spatial queries, `fn_get_dashboard_summary` SQL delegation, Brevo email, ePayco payment | Implements domain gateway interfaces |
+| `infrastructure.adapter` | Driven Adapter | PostgreSQL repositories, PostGIS spatial queries, `fn_get_dashboard_summary` SQL delegation, Redis/Caffeine caching decorators, Brevo/Resend email | Implements domain gateway interfaces |
 | `infrastructure.entrypoint` | Driving Adapter | REST controllers under `/api/v1/...`, request/response records, DTO mappers, WebSocket handlers | Converts HTTP to domain commands; documents with OpenAPI |
 | `infrastructure.security` | Security / Filter | Multi-tenant context extraction (`X-Tenant-Id`), JWT bearer validation, role authorization | Injects authenticated context into request scope |
 | `config` | Configuration | DataSource HikariCP, Flyway migration runner, Scalar UI, Sentry integration | Wiring Spring Boot beans |
@@ -66,13 +66,14 @@ src/main/java/dev/angelcorzo/nivo/
 
 ## Tech Stack & Highlights
 
-- **Runtime & Framework**: Java 25 with Virtual Threads enabled (`spring.threads.virtual.enabled: true`), Spring Boot 4.0.3.
+- **Runtime & Framework**: Java 25 with Virtual Threads enabled (`spring.threads.virtual.enabled: true`), Spring Boot 4.2.0.
 - **Security**: Spring Security 7 with OAuth2 Resource Server, asymmetric RSA JWT verification, and multi-tenant data boundary validation.
-- **Database**: PostgreSQL 16 with PostGIS extension for spatial boundaries, managed via Flyway migrations under schema `nivo`.
+- **Database**: PostgreSQL 18 with PostGIS extension for spatial boundaries, managed via Flyway migrations under schema `nivo`.
 - **Database Aggregation**: Single-query operational KPI calculation offloaded to PostgreSQL table-valued function `nivo.fn_get_dashboard_summary`.
-- **API Documentation**: Scalar UI (`com.scalar.maven:scalar-webmvc`) + Springdoc OpenAPI 3.
-- **Observability**: Sentry 8.3 SDK, Micrometer Prometheus metrics on port `8081`.
-- **Formatting**: Spotless 7 with Eclipse Java Formatter.
+- **Caching**: Multi-tier Redis + Caffeine caching decorators with reactive eviction.
+- **API Documentation**: Scalar UI (`com.scalar.maven:scalar-webmvc`) + Springdoc OpenAPI 3 + Gradle Javadoc (`./gradlew javadoc`).
+- **Observability**: Sentry 8 SDK, Micrometer Prometheus metrics.
+- **Formatting**: Spotless 8 with Eclipse Java Formatter.
 
 ---
 
@@ -83,6 +84,7 @@ src/main/java/dev/angelcorzo/nivo/
 | `./gradlew bootRun` | Run API server in local dev profile (port `8080`) |
 | `./gradlew test` | Run JUnit 5, MockMvc, ArchUnit, and Testcontainers test suite |
 | `./gradlew jacocoTestReport` | Generate code coverage HTML report (`build/reports/jacocoHtml/index.html`) |
+| `./gradlew javadoc` | Delombok and generate validated Java 25 Javadoc (`build/docs/javadoc/index.html`) |
 | `./gradlew spotlessCheck` | Verify Java code formatting standards |
 | `./gradlew spotlessApply` | Automatically format Java files |
 | `./gradlew bootJar` | Build production executable fat JAR (`build/libs/Nivo.jar`) |

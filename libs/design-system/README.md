@@ -1,6 +1,6 @@
 # Nivo Design System (`@nivo-sass/design-system`)
 
-Official design system for Nivo. Provides harmonic OKLCH visual tokens, accessible and reusable Angular 21 standalone components, and an interactive catalog in Storybook 10.
+Official design system for Nivo. Provides harmonic OKLCH visual tokens, accessible and reusable Angular 22 standalone components, and an interactive catalog in Storybook 10.
 
 ## Quick Path
 
@@ -10,10 +10,10 @@ Explore and interact with the complete component catalog:
 
 ```bash
 # From libs/design-system:
-bun run storybook
+pnpm run storybook
 
 # Or from monorepo root:
-bun run dev:design-system
+pnpm run dev:design-system
 ```
 
 Available at [http://localhost:6006](http://localhost:6006).
@@ -24,16 +24,16 @@ Generates design tokens, compiles with `ng-packagr`, builds Tailwind CSS v4, and
 
 ```bash
 # From libs/design-system:
-bun run build
+pnpm run build
 
 # Or from monorepo root:
-bun run dev:build
+pnpm run dev:build
 ```
 
 ### 3. Run Tests
 
 ```bash
-bun run test
+pnpm run test
 ```
 
 ---
@@ -116,15 +116,15 @@ libs/design-system/
 
 | Command | Description |
 |---|---|
-| `bun run storybook` | Start local Storybook development server (`:6006`) |
-| `bun run build-storybook` | Compile static Storybook bundle for deployment |
-| `bun run generate:tokens` | Regenerate CSS token variables from base definitions |
-| `bun run build` | Full pipeline: tokens -> ng-packagr -> CSS -> patch exports |
-| `bun run test` | Run unit tests with Vitest |
-| `bun run check` | Run linter and formatter diagnostics (`ultracite check`) |
-| `bun run fix` | Auto-fix formatting and style issues (`ultracite fix`) |
-| `npm run pack:dist` | Create local test tarball from `dist/libs/design-system` |
-| `npm run publish:dist` | Publish compiled package to npm (`--access public`) |
+| `pnpm run storybook` | Start local Storybook development server (`:6006`) |
+| `pnpm run build-storybook` | Compile static Storybook bundle for deployment |
+| `pnpm run generate:tokens` | Regenerate CSS token variables from base definitions |
+| `pnpm run build` | Full pipeline: tokens -> ng-packagr -> CSS -> patch exports |
+| `pnpm run test` | Run unit tests with Vitest |
+| `pnpm run check` | Run linter and formatter diagnostics (`ultracite check`) |
+| `pnpm run fix` | Auto-fix formatting and style issues (`ultracite fix`) |
+| `pnpm run pack:dist` | Create local test tarball from `dist/libs/design-system` |
+| `pnpm run publish:dist` | Publish compiled package to npm (`--access public`) |
 
 > [!IMPORTANT]
 > Never run `npm publish` from the root of `libs/design-system`. The `prepublishOnly` lifecycle hook blocks accidental publication of uncompiled source code. Always use `npm run publish:dist`.
