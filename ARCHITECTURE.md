@@ -1,6 +1,6 @@
 # Nivo Architecture Overview
 
-Nivo is a multi-tenant SaaS parking management platform structured as a PNPM + Gradle monorepo. Full system narratives, business sequence diagrams, and operational playbooks live in the dedicated **AFFiNE `Nivo` workspace**; this file provides the code-first architectural map.
+Nivo is a multi-tenant SaaS parking management platform structured as a PNPM + Gradle monorepo. Full system narratives, business sequence diagrams, and operational playbooks live in the dedicated [**AFFiNE `Nivo` workspace**](https://affine.angelcorzo.dev/workspace/3e00d2aa-178d-4a9d-b460-5e9a52bf0b69); this file provides the code-first architectural map.
 
 ## System Context
 

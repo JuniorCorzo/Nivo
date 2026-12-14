@@ -149,7 +149,7 @@ pnpm run docs:check             # Validate API Javadoc + Web TypeDoc
 
 Nivo uses a two-tier documentation model:
 
-1. **General Documentation & Architecture Diagrams**: Maintained in the dedicated **AFFiNE `Nivo` workspace** (system overview, C4/Clean Architecture diagrams, business flows, ER model, and operations playbooks).
+1. **General Documentation & Architecture Diagrams**: Maintained in the dedicated [**AFFiNE `Nivo` workspace**](https://affine.angelcorzo.dev/workspace/3e00d2aa-178d-4a9d-b460-5e9a52bf0b69) (system overview, C4/Clean Architecture diagrams, business flows, ER model, and operations playbooks).
 2. **Native Code Documentation (In-Repo)**: Maintained next to the code using each language's native toolchain (Javadoc + OpenAPI/Scalar for Java, TSDoc + TypeDoc for Angular/TypeScript, Storybook autodocs for the Design System).
 
 ### Repository Guides

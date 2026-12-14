@@ -10,6 +10,8 @@
 
 ## AFFiNE `Nivo` Workspace Structure
 
+Workspace ID: `3e00d2aa-178d-4a9d-b460-5e9a52bf0b69` ([Open in AFFiNE](https://affine.angelcorzo.dev/workspace/3e00d2aa-178d-4a9d-b460-5e9a52bf0b69))
+
 Maintain 6 top-level sections in the dedicated `Nivo` workspace:
 1. `00 · Home & Navigation`
 2. `01 · System Architecture` (C4 Context/Container, Monorepo Boundaries, Clean Architecture)
