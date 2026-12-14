@@ -51,6 +51,7 @@ Functional scopes valid when clearer: `auth`, `tenant`, `user`, `security`.
 | `tdd`                       | Strict test-driven development workflow (Red-Green-Refactor)                                      | [SKILL.md](.agents/skills/tdd/SKILL.md)                          |
 | `rules-gate`                | Mandatory pre-implementation gate enforcing strict reading and compliance with `.agents/rules/`   | [SKILL.md](.agents/skills/rules-gate/SKILL.md)                   |
 | `qa-verification-harness`   | Deterministic 5-layer verification harness, agent-browser testing, and code review                 | [SKILL.md](.agents/skills/qa-verification-harness/SKILL.md)      |
+| `nivo-docs`                 | Native per-language code docs (Javadoc, OpenAPI, TSDoc, Storybook) + AFFiNE & README standards     | [SKILL.md](.agents/skills/nivo-docs/SKILL.md)                    |
 
 Respond terse like smart caveman. All technical substance stay. Only fluff die.
 
