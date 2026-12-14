@@ -1,0 +1,24 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": [
+    "src/app/core",
+    "src/app/shared",
+    "src/app/features"
+  ],
+  "entryPointStrategy": "expand",
+  "exclude": [
+    "**/*.spec.ts",
+    "src/app/core/api/generated/**"
+  ],
+  "tsconfig": "tsconfig.app.json",
+  "out": "docs/api",
+  "name": "Nivo Web Documentation",
+  "excludePrivate": true,
+  "excludeInternal": true,
+  "skipErrorChecking": true,
+  "validation": {
+    "notExported": false,
+    "invalidLink": true,
+    "notDocumented": false
+  }
+}

@@ -35,12 +35,17 @@
     "check:deps": "depcruise --config .dependency-cruiser.cjs apps/web/src libs/design-system/src",
     "check:spotbugs": "./apps/api/gradlew -p apps/api spotbugsMain",
     "check:secrets": "gitleaks protect --staged",
-    "check:vuln": "trivy fs --severity HIGH,CRITICAL ."
+    "check:vuln": "trivy fs --severity HIGH,CRITICAL .",
+    "docs:api": "./apps/api/gradlew -p apps/api javadoc",
+    "docs:web": "pnpm exec typedoc --options apps/web/typedoc.json",
+    "docs:design-system": "pnpm --filter @nivo-sass/design-system build-storybook",
+    "docs:check": "pnpm run docs:api && pnpm run docs:web"
   },
   "devDependencies": {
     "dependency-cruiser": "^18.9.1",
     "knip": "^6.53.0",
     "oxfmt": "~0.66.0",
+    "typedoc": "^0.28.20",
     "ultracite": "7.10.7"
   }
 }

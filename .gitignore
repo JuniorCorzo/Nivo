@@ -78,4 +78,6 @@ solo_data.sql
 .stryker-tmp
 reports/
 apps/web/reports/
+apps/web/docs/
+libs/design-system/docs/api/
 

@@ -10,7 +10,6 @@ package dev.angelcorzo.nivo.domain.model.authentication.exceptions;
  * <li>The token is not yet valid (e.g., the 'nbf' claim is in the future).</li>
  * </ul>
  * It is a subclass of {@link SecurityException} and is typically caught at the security filter level.
- * </p>
  *
  * @author Angel Corzo
  * @version 1.0

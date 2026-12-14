@@ -10,8 +10,9 @@ public final class EmailAddressParser {
   }
 
   /**
-   * Parses an email string that may be formatted as plain email ("user@example.com") or RFC 822 format ("User Name
-   * <user@example.com>", "User<user@example.com>", "\"User Name\" <user@example.com>").
+   * Parses an email string that may be formatted as plain email ({@code "user@example.com"}) or RFC 822 format
+   * ({@code "User Name <user@example.com>"}, {@code "User<user@example.com>"},
+   * {@code "\"User Name\" <user@example.com>"}).
    *
    * @param input
    *          Raw email address string
