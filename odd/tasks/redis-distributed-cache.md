@@ -28,6 +28,7 @@ Multi-tenant distributed caching layer with Redis, Spring Cache, Lettuce pool, a
 - T9 (S12): Implement Caching Repository Decorators in infrastructure/adapter/cache/repositories and thin PublicAvailabilityController (inline) - done
 - T10 (S5): Verify and adapt reactive cache eviction listeners (inline) - done
 - T11 (S13): Comprehensive multi-tenant isolation integration test with Testcontainers and unit tests (inline) - done
+- T12 (ANC-124): Decouple cross-entity SLOT_SUMMARY eviction from CachedParkingTicketsAdapter via TicketClosedEvent + @TransactionalEventListener(AFTER_COMMIT), introduce SafeCacheEvictor for post-commit/fault-tolerant eviction, align ParkingLots/SpecialPolicies tenant list keys, and prune unused Caffeine dependency (inline) - done
 
 ## Log
 - L1: User request: "quiero que estudies planees la implementacion de la task #59 de vikunja"

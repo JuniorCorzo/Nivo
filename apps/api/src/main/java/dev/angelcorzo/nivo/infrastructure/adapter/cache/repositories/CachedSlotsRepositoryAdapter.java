@@ -5,21 +5,16 @@ import dev.angelcorzo.nivo.domain.model.slots.Slots;
 import dev.angelcorzo.nivo.domain.model.slots.gateways.SlotsRepository;
 import dev.angelcorzo.nivo.domain.model.slots.valueobject.SlotSummary;
 import dev.angelcorzo.nivo.infrastructure.adapter.cache.constants.CacheNames;
-import dev.angelcorzo.nivo.infrastructure.adapter.cache.key.CacheKeyGenerator;
+import dev.angelcorzo.nivo.infrastructure.adapter.cache.eviction.SafeCacheEvictor;
 import dev.angelcorzo.nivo.infrastructure.adapter.jpa.slot.SlotsRepositoryAdapter;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.cache.Cache;
-import org.springframework.cache.CacheManager;
-import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * Caching decorator for {@link SlotsRepository}.
@@ -30,8 +25,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 public class CachedSlotsRepositoryAdapter implements SlotsRepository {
 
   private final SlotsRepositoryAdapter delegate;
-  private final CacheManager cacheManager;
-  private final CacheKeyGenerator keyGenerator;
+  private final SafeCacheEvictor cacheEvictor;
 
   @Override
   @Cacheable(value = CacheNames.SLOT_SUMMARY_KEY, keyGenerator = "cacheKeyGenerator")
@@ -68,23 +62,24 @@ public class CachedSlotsRepositoryAdapter implements SlotsRepository {
   }
 
   @Override
-  @CacheEvict(value = CacheNames.SLOT_SUMMARY_KEY, keyGenerator = "cacheKeyGenerator")
   public int softDeleteByParkingLotsId(final UUID parkingLotsId) {
-    return this.delegate.softDeleteByParkingLotsId(parkingLotsId);
+    final int deletedCount = this.delegate.softDeleteByParkingLotsId(parkingLotsId);
+    evictSlotSummary(parkingLotsId);
+    return deletedCount;
   }
 
   @Override
   public void batchDelete(final List<UUID> ids) {
     final List<UUID> parkingIds = resolveParkingIds(ids);
     this.delegate.batchDelete(ids);
-    evictParkingIdsAfterCommit(parkingIds);
+    parkingIds.forEach(this::evictSlotSummary);
   }
 
   @Override
   public void batchDelete(final List<UUID> ids, final UUID tenantId) {
     final List<UUID> parkingIds = resolveParkingIds(ids);
     this.delegate.batchDelete(ids, tenantId);
-    evictParkingIdsAfterCommit(parkingIds);
+    parkingIds.forEach(this::evictSlotSummary);
   }
 
   @Override
@@ -145,30 +140,10 @@ public class CachedSlotsRepositoryAdapter implements SlotsRepository {
       .toList();
   }
 
-  private void evictParkingIdsAfterCommit(final List<UUID> parkingIds) {
-    if (parkingIds.isEmpty()) {
-      return;
-    }
-    if (TransactionSynchronizationManager.isSynchronizationActive()) {
-      TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-        @Override
-        public void afterCommit() {
-          parkingIds.forEach(CachedSlotsRepositoryAdapter.this::evictSlotSummary);
-        }
-      });
-    } else {
-      parkingIds.forEach(this::evictSlotSummary);
-    }
-  }
-
   private void evictSlotSummary(final UUID parkingLotId) {
-    if (parkingLotId == null || this.cacheManager == null || this.keyGenerator == null) {
+    if (parkingLotId == null || this.cacheEvictor == null) {
       return;
     }
-    final Cache cache = this.cacheManager.getCache(CacheNames.SLOT_SUMMARY.getCacheName());
-    if (cache == null) {
-      return;
-    }
-    cache.evict(this.keyGenerator.buildKey(parkingLotId));
+    this.cacheEvictor.evictAfterCommit(CacheNames.SLOT_SUMMARY, parkingLotId);
   }
 }

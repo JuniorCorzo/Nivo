@@ -1,12 +1,15 @@
 package dev.angelcorzo.nivo.infrastructure.adapter.cache.repositories;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import dev.angelcorzo.nivo.domain.model.parkinglots.valueobject.ParkingLotsReference;
 import dev.angelcorzo.nivo.domain.model.rates.Rates;
 import dev.angelcorzo.nivo.infrastructure.adapter.cache.constants.CacheNames;
-import dev.angelcorzo.nivo.infrastructure.adapter.cache.key.CacheKeyGenerator;
+import dev.angelcorzo.nivo.infrastructure.adapter.cache.eviction.SafeCacheEvictor;
 import dev.angelcorzo.nivo.infrastructure.adapter.jpa.rates.RatesRepositoryAdapter;
 import java.util.List;
 import java.util.Optional;
@@ -14,25 +17,19 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.cache.Cache;
-import org.springframework.cache.CacheManager;
 
 @DisplayName("CachedRatesRepositoryAdapter Unit Tests")
 class CachedRatesRepositoryAdapterTest {
 
   private RatesRepositoryAdapter delegate;
-  private CacheManager cacheManager;
-  private CacheKeyGenerator keyGenerator;
-  private Cache cache;
+  private SafeCacheEvictor cacheEvictor;
   private CachedRatesRepositoryAdapter cachedAdapter;
 
   @BeforeEach
   void setUp() {
     delegate = mock(RatesRepositoryAdapter.class);
-    cacheManager = mock(CacheManager.class);
-    keyGenerator = mock(CacheKeyGenerator.class);
-    cache = mock(Cache.class);
-    cachedAdapter = new CachedRatesRepositoryAdapter(delegate, cacheManager, keyGenerator);
+    cacheEvictor = mock(SafeCacheEvictor.class);
+    cachedAdapter = new CachedRatesRepositoryAdapter(delegate, cacheEvictor);
   }
 
   @Test
@@ -111,7 +108,7 @@ class CachedRatesRepositoryAdapterTest {
   }
 
   @Test
-  @DisplayName("Should save rate and evict rates cache")
+  @DisplayName("Should save rate and evict rates cache post-commit")
   void shouldSaveAndEvictRatesCache() {
     final UUID parkingId = UUID.randomUUID();
     final Rates rate = Rates.builder()
@@ -120,14 +117,12 @@ class CachedRatesRepositoryAdapterTest {
       .build();
 
     when(delegate.save(rate)).thenReturn(rate);
-    when(cacheManager.getCache(CacheNames.RATES.getCacheName())).thenReturn(cache);
-    when(keyGenerator.buildKey(parkingId)).thenReturn("tenant:T1:" + parkingId);
 
     final Rates result = cachedAdapter.save(rate);
 
     assertThat(result).isEqualTo(rate);
     verify(delegate).save(rate);
-    verify(cache).evict("tenant:T1:" + parkingId);
+    verify(cacheEvictor).evictAfterCommit(CacheNames.RATES, parkingId);
   }
 
   @Test
@@ -140,11 +135,11 @@ class CachedRatesRepositoryAdapterTest {
 
     assertThat(result).isEqualTo(rate);
     verify(delegate).save(rate);
-    verifyNoInteractions(cacheManager);
+    verifyNoInteractions(cacheEvictor);
   }
 
   @Test
-  @DisplayName("Should delete by ID and evict rates cache")
+  @DisplayName("Should delete by ID and evict rates cache post-commit")
   void shouldDeleteAndEvictRatesCache() {
     final UUID rateId = UUID.randomUUID();
     final UUID parkingId = UUID.randomUUID();
@@ -154,13 +149,11 @@ class CachedRatesRepositoryAdapterTest {
       .build();
 
     when(delegate.findById(rateId)).thenReturn(Optional.of(existing));
-    when(cacheManager.getCache(CacheNames.RATES.getCacheName())).thenReturn(cache);
-    when(keyGenerator.buildKey(parkingId)).thenReturn("tenant:T1:" + parkingId);
 
     cachedAdapter.deleteById(rateId);
 
     verify(delegate).deleteById(rateId);
-    verify(cache).evict("tenant:T1:" + parkingId);
+    verify(cacheEvictor).evictAfterCommit(CacheNames.RATES, parkingId);
   }
 
   @Test
@@ -174,7 +167,7 @@ class CachedRatesRepositoryAdapterTest {
     cachedAdapter.deleteById(rateId);
 
     verify(delegate).deleteById(rateId);
-    verifyNoInteractions(cacheManager);
+    verifyNoInteractions(cacheEvictor);
   }
 
   @Test
@@ -186,30 +179,13 @@ class CachedRatesRepositoryAdapterTest {
     cachedAdapter.deleteById(rateId);
 
     verify(delegate).deleteById(rateId);
-    verifyNoInteractions(cacheManager);
+    verifyNoInteractions(cacheEvictor);
   }
 
   @Test
-  @DisplayName("Should skip eviction when cache is null")
-  void shouldSkipEvictionWhenCacheNull() {
-    final UUID parkingId = UUID.randomUUID();
-    final Rates rate = Rates.builder()
-      .id(UUID.randomUUID())
-      .parking(ParkingLotsReference.builder().id(parkingId).build())
-      .build();
-
-    when(delegate.save(rate)).thenReturn(rate);
-    when(cacheManager.getCache(CacheNames.RATES.getCacheName())).thenReturn(null);
-
-    cachedAdapter.save(rate);
-
-    verify(delegate).save(rate);
-  }
-
-  @Test
-  @DisplayName("Should skip eviction when cacheManager or keyGenerator is null")
-  void shouldSkipWhenCacheManagerOrKeyGenNull() {
-    final CachedRatesRepositoryAdapter noCacheAdapter = new CachedRatesRepositoryAdapter(delegate, null, null);
+  @DisplayName("Should skip eviction when cacheEvictor is null")
+  void shouldSkipWhenCacheEvictorNull() {
+    final CachedRatesRepositoryAdapter noCacheAdapter = new CachedRatesRepositoryAdapter(delegate, null);
     final UUID parkingId = UUID.randomUUID();
     final Rates rate = Rates.builder()
       .id(UUID.randomUUID())

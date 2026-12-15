@@ -12,9 +12,12 @@ import static org.mockito.Mockito.when;
 import dev.angelcorzo.nivo.domain.model.parkingtickets.ParkingTicketNotFound;
 import dev.angelcorzo.nivo.domain.model.parkingtickets.ParkingTickets;
 import dev.angelcorzo.nivo.domain.model.parkingtickets.enums.ParkingTicketStatus;
+import dev.angelcorzo.nivo.domain.model.parkingtickets.events.TicketClosedEvent;
 import dev.angelcorzo.nivo.domain.model.slots.enums.SlotStatus;
+import dev.angelcorzo.nivo.infrastructure.adapter.jpa.parkinglots.ParkingLotsData;
 import dev.angelcorzo.nivo.infrastructure.adapter.jpa.parkingtickets.mappers.ParkingTicketMapper;
 import dev.angelcorzo.nivo.infrastructure.adapter.jpa.slot.SlotsData;
+import dev.angelcorzo.nivo.infrastructure.adapter.jpa.tenants.TenantsData;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
@@ -22,19 +25,22 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
 
 @DisplayName("ParkingTicketsAdapter Pure JPA Unit Tests")
 class ParkingTicketsAdapterTest {
 
   private ParkingTicketsRepositoryData repository;
   private ParkingTicketMapper mapper;
+  private ApplicationEventPublisher eventPublisher;
   private ParkingTicketsAdapter adapter;
 
   @BeforeEach
   void setUp() {
     repository = mock(ParkingTicketsRepositoryData.class);
     mapper = mock(ParkingTicketMapper.class);
-    adapter = new ParkingTicketsAdapter(repository, mapper);
+    eventPublisher = mock(ApplicationEventPublisher.class);
+    adapter = new ParkingTicketsAdapter(repository, mapper, eventPublisher);
   }
 
   @Test
@@ -179,12 +185,23 @@ class ParkingTicketsAdapterTest {
   }
 
   @Test
-  @DisplayName("Should close ticket, set closedAt, and mark slot AVAILABLE")
+  @DisplayName("Should close ticket, set closedAt, mark slot AVAILABLE, and publish TicketClosedEvent")
   void shouldCloseTicket() {
     final UUID ticketId = UUID.randomUUID();
-    final ParkingTicketsData ticketData = new ParkingTicketsData();
+    final UUID tenantId = UUID.randomUUID();
+    final UUID parkingId = UUID.randomUUID();
+
+    final TenantsData tenantData = new TenantsData();
+    tenantData.setId(tenantId);
+    final ParkingLotsData parkingData = new ParkingLotsData();
+    parkingData.setId(parkingId);
     final SlotsData slotData = new SlotsData();
     slotData.setStatus(SlotStatus.OCCUPIED);
+    slotData.setParking(parkingData);
+
+    final ParkingTicketsData ticketData = new ParkingTicketsData();
+    ticketData.setId(ticketId);
+    ticketData.setTenant(tenantData);
     ticketData.setSlot(slotData);
 
     final ParkingTickets closedEntity = ParkingTickets.builder()
@@ -204,15 +221,17 @@ class ParkingTicketsAdapterTest {
     assertThat(slotData.getStatus()).isEqualTo(SlotStatus.AVAILABLE);
     verify(repository).findById(ticketId);
     verify(repository).save(ticketData);
+    verify(eventPublisher).publishEvent(new TicketClosedEvent(ticketId, tenantId, parkingId));
     verify(mapper).toEntity(ticketData);
-    verifyNoMoreInteractions(repository, mapper);
+    verifyNoMoreInteractions(repository, mapper, eventPublisher);
   }
 
   @Test
-  @DisplayName("Should close ticket when slot is null without throwing NullPointerException")
+  @DisplayName("Should close ticket when slot is null without throwing NullPointerException or publishing event")
   void shouldCloseTicketWhenSlotIsNull() {
     final UUID ticketId = UUID.randomUUID();
     final ParkingTicketsData ticketData = new ParkingTicketsData();
+    ticketData.setId(ticketId);
     ticketData.setSlot(null);
 
     final ParkingTickets closedEntity = ParkingTickets.builder()
@@ -232,7 +251,7 @@ class ParkingTicketsAdapterTest {
     verify(repository).findById(ticketId);
     verify(repository).save(ticketData);
     verify(mapper).toEntity(ticketData);
-    verifyNoMoreInteractions(repository, mapper);
+    verifyNoMoreInteractions(repository, mapper, eventPublisher);
   }
 
   @Test

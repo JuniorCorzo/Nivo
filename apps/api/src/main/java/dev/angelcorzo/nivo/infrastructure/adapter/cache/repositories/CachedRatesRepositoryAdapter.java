@@ -3,14 +3,12 @@ package dev.angelcorzo.nivo.infrastructure.adapter.cache.repositories;
 import dev.angelcorzo.nivo.domain.model.rates.Rates;
 import dev.angelcorzo.nivo.domain.model.rates.gateways.RatesRepository;
 import dev.angelcorzo.nivo.infrastructure.adapter.cache.constants.CacheNames;
-import dev.angelcorzo.nivo.infrastructure.adapter.cache.key.CacheKeyGenerator;
+import dev.angelcorzo.nivo.infrastructure.adapter.cache.eviction.SafeCacheEvictor;
 import dev.angelcorzo.nivo.infrastructure.adapter.jpa.rates.RatesRepositoryAdapter;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.cache.Cache;
-import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Repository;
@@ -24,8 +22,7 @@ import org.springframework.stereotype.Repository;
 public class CachedRatesRepositoryAdapter implements RatesRepository {
 
   private final RatesRepositoryAdapter delegate;
-  private final CacheManager cacheManager;
-  private final CacheKeyGenerator keyGenerator;
+  private final SafeCacheEvictor cacheEvictor;
 
   @Override
   @Cacheable(value = CacheNames.RATES_KEY, keyGenerator = "cacheKeyGenerator")
@@ -77,13 +74,9 @@ public class CachedRatesRepositoryAdapter implements RatesRepository {
   }
 
   private void evictRates(final UUID parkingLotId) {
-    if (parkingLotId == null || this.cacheManager == null || this.keyGenerator == null) {
+    if (parkingLotId == null || this.cacheEvictor == null) {
       return;
     }
-    final Cache cache = this.cacheManager.getCache(CacheNames.RATES.getCacheName());
-    if (cache == null) {
-      return;
-    }
-    cache.evict(this.keyGenerator.buildKey(parkingLotId));
+    this.cacheEvictor.evictAfterCommit(CacheNames.RATES, parkingLotId);
   }
 }
