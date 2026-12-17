@@ -7,6 +7,7 @@ import {
 import type { ApplicationConfig } from "@angular/core";
 import {
   inject,
+  isDevMode,
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
   provideZonelessChangeDetection,
@@ -17,6 +18,7 @@ import {
   withComponentInputBinding,
   withViewTransitions,
 } from "@angular/router";
+import { provideServiceWorker } from "@angular/service-worker";
 import { addWithCredentialsInterceptor } from "@core/http/interceptors/add-with-credentials.interceptor";
 import { authInterceptor } from "@core/http/interceptors/auth-interceptor";
 import { refreshTokenInterceptor } from "@core/http/interceptors/refresh-token-interceptor";
@@ -77,5 +79,9 @@ export const appConfig: ApplicationConfig = {
         .pipe(catchError(() => of(null)))
     ),
     provideAppInitializer(() => inject(FeatureFlagService).loadRemoteConfig()),
+    provideServiceWorker("ngsw-worker.js", {
+      enabled: !isDevMode(),
+      registrationStrategy: "registerWhenStable:30000",
+    }),
   ],
 };
