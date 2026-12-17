@@ -23,5 +23,6 @@ describe("App", () => {
     /* SAFETY: The test fixture native element is a DOM HTMLElement */
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector("router-outlet")).toBeTruthy();
+    expect(compiled.querySelector("app-pwa-status-banner")).toBeTruthy();
   });
 });
