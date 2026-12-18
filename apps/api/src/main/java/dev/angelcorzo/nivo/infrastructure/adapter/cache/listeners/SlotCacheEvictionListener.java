@@ -4,6 +4,8 @@ import dev.angelcorzo.nivo.domain.model.parkingtickets.events.TicketClosedEvent;
 import dev.angelcorzo.nivo.infrastructure.adapter.cache.constants.CacheNames;
 import dev.angelcorzo.nivo.infrastructure.adapter.cache.eviction.SafeCacheEvictor;
 import dev.angelcorzo.nivo.infrastructure.entrypoint.rest.dashboard.sse.listeners.DashboardUpdateEvent;
+import java.util.UUID;
+import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -22,24 +24,30 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @RequiredArgsConstructor
 public class SlotCacheEvictionListener {
 
+  @NonNull
   private final SafeCacheEvictor cacheEvictor;
 
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
   public void onDashboardUpdate(final DashboardUpdateEvent event) {
-    if (event == null || event.parkingId() == null || event.tenantId() == null) {
+    if (event == null) {
       return;
     }
-    log.debug("Invalidating SlotSummary cache for parkingId={} from DashboardUpdateEvent", event.parkingId());
-    this.cacheEvictor.evictForTenantNow(CacheNames.SLOT_SUMMARY, event.tenantId(), event.parkingId());
+    evictSlotSummary(event.tenantId(), event.parkingId(), "DashboardUpdateEvent");
   }
 
   @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
   public void onTicketClosed(final TicketClosedEvent event) {
-    if (event == null || event.parkingId() == null || event.tenantId() == null) {
+    if (event == null) {
       return;
     }
-    log.debug("Invalidating SlotSummary cache for parkingId={} from TicketClosedEvent ticketId={}",
-      event.parkingId(), event.ticketId());
-    this.cacheEvictor.evictForTenantNow(CacheNames.SLOT_SUMMARY, event.tenantId(), event.parkingId());
+    evictSlotSummary(event.tenantId(), event.parkingId(), "TicketClosedEvent ticketId=" + event.ticketId());
+  }
+
+  private void evictSlotSummary(final UUID tenantId, final UUID parkingId, final String source) {
+    if (tenantId == null || parkingId == null) {
+      return;
+    }
+    log.debug("Invalidating SlotSummary cache for parkingId={} from {}", parkingId, source);
+    this.cacheEvictor.evictForTenantNow(CacheNames.SLOT_SUMMARY, tenantId, parkingId);
   }
 }

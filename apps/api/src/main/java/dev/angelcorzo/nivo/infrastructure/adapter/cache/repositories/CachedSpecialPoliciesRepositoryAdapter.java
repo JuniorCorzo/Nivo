@@ -8,6 +8,7 @@ import dev.angelcorzo.nivo.infrastructure.adapter.jpa.specialpolicies.SpecialPol
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.annotation.Primary;
@@ -21,7 +22,9 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class CachedSpecialPoliciesRepositoryAdapter implements SpecialPoliciesRepository {
 
+  @NonNull
   private final SpecialPoliciesAdapter delegate;
+  @NonNull
   private final SafeCacheEvictor cacheEvictor;
 
   @Override
@@ -48,9 +51,7 @@ public class CachedSpecialPoliciesRepositoryAdapter implements SpecialPoliciesRe
   @Override
   public SpecialPolicies save(final SpecialPolicies entity) {
     final SpecialPolicies saved = this.delegate.save(entity);
-    if (saved != null && saved.getTenant() != null && saved.getTenant().id() != null) {
-      evictSpecialPolicies(saved.getTenant().id());
-    }
+    evictSpecialPolicies(saved);
     return saved;
   }
 
@@ -58,15 +59,14 @@ public class CachedSpecialPoliciesRepositoryAdapter implements SpecialPoliciesRe
   public void deleteById(final UUID uuid) {
     final Optional<SpecialPolicies> existing = this.delegate.findById(uuid);
     this.delegate.deleteById(uuid);
-    if (existing.isPresent() && existing.get().getTenant() != null && existing.get().getTenant().id() != null) {
-      evictSpecialPolicies(existing.get().getTenant().id());
-    }
+    existing.ifPresent(this::evictSpecialPolicies);
   }
 
-  private void evictSpecialPolicies(final UUID tenantId) {
-    if (tenantId == null || this.cacheEvictor == null) {
+  private void evictSpecialPolicies(final SpecialPolicies policy) {
+    if (policy == null || policy.getTenant() == null || policy.getTenant().id() == null) {
       return;
     }
+    final UUID tenantId = policy.getTenant().id();
     this.cacheEvictor.evictForTenantAfterCommit(CacheNames.SPECIAL_POLICIES, tenantId, tenantId);
   }
 }

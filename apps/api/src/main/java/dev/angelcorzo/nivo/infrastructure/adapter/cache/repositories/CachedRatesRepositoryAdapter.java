@@ -8,6 +8,7 @@ import dev.angelcorzo.nivo.infrastructure.adapter.jpa.rates.RatesRepositoryAdapt
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.annotation.Primary;
@@ -21,7 +22,9 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class CachedRatesRepositoryAdapter implements RatesRepository {
 
+  @NonNull
   private final RatesRepositoryAdapter delegate;
+  @NonNull
   private final SafeCacheEvictor cacheEvictor;
 
   @Override
@@ -43,9 +46,7 @@ public class CachedRatesRepositoryAdapter implements RatesRepository {
   @Override
   public Rates save(final Rates entity) {
     final Rates saved = this.delegate.save(entity);
-    if (entity != null && entity.getParking() != null) {
-      evictRates(entity.getParking().id());
-    }
+    evictRates(entity);
     return saved;
   }
 
@@ -53,9 +54,7 @@ public class CachedRatesRepositoryAdapter implements RatesRepository {
   public void deleteById(final UUID uuid) {
     final Optional<Rates> existing = this.delegate.findById(uuid);
     this.delegate.deleteById(uuid);
-    if (existing.isPresent() && existing.get().getParking() != null) {
-      evictRates(existing.get().getParking().id());
-    }
+    existing.ifPresent(this::evictRates);
   }
 
   @Override
@@ -73,10 +72,10 @@ public class CachedRatesRepositoryAdapter implements RatesRepository {
     return this.delegate.hasActiveTickets(rateId);
   }
 
-  private void evictRates(final UUID parkingLotId) {
-    if (parkingLotId == null || this.cacheEvictor == null) {
+  private void evictRates(final Rates rate) {
+    if (rate == null || rate.getParking() == null || rate.getParking().id() == null) {
       return;
     }
-    this.cacheEvictor.evictAfterCommit(CacheNames.RATES, parkingLotId);
+    this.cacheEvictor.evictAfterCommit(CacheNames.RATES, rate.getParking().id());
   }
 }

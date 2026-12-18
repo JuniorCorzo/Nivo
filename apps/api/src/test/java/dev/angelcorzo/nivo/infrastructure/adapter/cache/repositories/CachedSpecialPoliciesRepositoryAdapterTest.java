@@ -1,6 +1,7 @@
 package dev.angelcorzo.nivo.infrastructure.adapter.cache.repositories;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -198,19 +199,11 @@ class CachedSpecialPoliciesRepositoryAdapterTest {
   }
 
   @Test
-  @DisplayName("Should skip eviction when cacheEvictor is null")
-  void shouldSkipWhenCacheEvictorNull() {
-    final CachedSpecialPoliciesRepositoryAdapter noCacheAdapter = new CachedSpecialPoliciesRepositoryAdapter(
-      delegate, null);
-    final UUID tenantId = UUID.randomUUID();
-    final SpecialPolicies policy = SpecialPolicies.builder()
-      .id(UUID.randomUUID())
-      .tenant(TenantReference.builder().id(tenantId).build())
-      .build();
-    when(delegate.save(policy)).thenReturn(policy);
-
-    final SpecialPolicies result = noCacheAdapter.save(policy);
-
-    assertThat(result).isEqualTo(policy);
+  @DisplayName("Should fail fast when required dependencies are null")
+  void shouldFailFastWhenDependenciesNull() {
+    assertThatThrownBy(() -> new CachedSpecialPoliciesRepositoryAdapter(null, cacheEvictor))
+      .isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> new CachedSpecialPoliciesRepositoryAdapter(delegate, null))
+      .isInstanceOf(NullPointerException.class);
   }
 }

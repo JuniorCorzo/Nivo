@@ -1,6 +1,7 @@
 package dev.angelcorzo.nivo.infrastructure.adapter.cache.repositories;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -203,17 +204,11 @@ class CachedParkingLotsRepositoryAdapterTest {
   }
 
   @Test
-  @DisplayName("Should skip eviction when cacheEvictor is null")
-  void shouldSkipWhenCacheEvictorNull() {
-    final CachedParkingLotsRepositoryAdapter noCacheAdapter = new CachedParkingLotsRepositoryAdapter(delegate, null);
-    final UUID parkingId = UUID.randomUUID();
-    final ParkingLots lot = ParkingLots.builder().id(parkingId).build();
-    when(delegate.save(lot)).thenReturn(lot);
-
-    final ParkingLots result = noCacheAdapter.save(lot);
-
-    assertThat(result).isEqualTo(lot);
-    noCacheAdapter.delete(lot);
-    verify(delegate).delete(lot);
+  @DisplayName("Should fail fast when required dependencies are null")
+  void shouldFailFastWhenDependenciesNull() {
+    assertThatThrownBy(() -> new CachedParkingLotsRepositoryAdapter(null, cacheEvictor))
+      .isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> new CachedParkingLotsRepositoryAdapter(delegate, null))
+      .isInstanceOf(NullPointerException.class);
   }
 }

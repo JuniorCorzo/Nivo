@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.annotation.Primary;
@@ -24,7 +25,9 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class CachedSlotsRepositoryAdapter implements SlotsRepository {
 
+  @NonNull
   private final SlotsRepositoryAdapter delegate;
+  @NonNull
   private final SafeCacheEvictor cacheEvictor;
 
   @Override
@@ -141,7 +144,7 @@ public class CachedSlotsRepositoryAdapter implements SlotsRepository {
   }
 
   private void evictSlotSummary(final UUID parkingLotId) {
-    if (parkingLotId == null || this.cacheEvictor == null) {
+    if (parkingLotId == null) {
       return;
     }
     this.cacheEvictor.evictAfterCommit(CacheNames.SLOT_SUMMARY, parkingLotId);

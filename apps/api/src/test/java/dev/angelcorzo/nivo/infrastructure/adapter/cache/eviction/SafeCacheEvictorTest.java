@@ -1,6 +1,7 @@
 package dev.angelcorzo.nivo.infrastructure.adapter.cache.eviction;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -112,16 +113,25 @@ class SafeCacheEvictorTest {
   }
 
   @Test
-  @DisplayName("Should skip eviction safely when cacheManager, keyGenerator, or cacheName is null")
-  void shouldSkipSafelyWhenDependenciesNull() {
-    final SafeCacheEvictor nullDepsEvictor = new SafeCacheEvictor(null, null);
+  @DisplayName("Should fail fast when required dependencies are null")
+  void shouldFailFastWhenDependenciesNull() {
+    assertThatThrownBy(() -> new SafeCacheEvictor(null, keyGenerator))
+      .isInstanceOf(NullPointerException.class);
+    assertThatThrownBy(() -> new SafeCacheEvictor(cacheManager, null))
+      .isInstanceOf(NullPointerException.class);
+  }
+
+  @Test
+  @DisplayName("Should skip eviction safely when cacheName, tenantId, or generated key is null/blank")
+  void shouldSkipSafelyWhenArgumentsNullOrBlank() {
+    final UUID parkingId = UUID.randomUUID();
+    when(keyGenerator.buildKey(parkingId)).thenReturn("   ");
 
     assertThatCode(() -> {
-      nullDepsEvictor.evictAfterCommit(CacheNames.RATES, UUID.randomUUID());
-      nullDepsEvictor.evictForTenantAfterCommit(CacheNames.RATES, UUID.randomUUID(), UUID.randomUUID());
-      nullDepsEvictor.evictForTenantNow(CacheNames.RATES, UUID.randomUUID(), UUID.randomUUID());
-      evictor.evictAfterCommit(null, UUID.randomUUID());
-      evictor.evictForTenantAfterCommit(CacheNames.RATES, null, UUID.randomUUID());
+      evictor.evictAfterCommit(null, parkingId);
+      evictor.evictForTenantAfterCommit(CacheNames.RATES, null, parkingId);
+      evictor.evictForTenantNow(CacheNames.RATES, null, parkingId);
+      evictor.evictAfterCommit(CacheNames.RATES, parkingId);
     }).doesNotThrowAnyException();
 
     verifyNoInteractions(cacheManager);

@@ -9,6 +9,7 @@ import dev.angelcorzo.nivo.infrastructure.adapter.jpa.parkinglots.ParkingLotsRep
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.annotation.Primary;
@@ -26,7 +27,9 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class CachedParkingLotsRepositoryAdapter implements ParkingLotsRepository {
 
+  @NonNull
   private final ParkingLotsRepositoryAdapter delegate;
+  @NonNull
   private final SafeCacheEvictor cacheEvictor;
 
   @Override
@@ -71,9 +74,6 @@ public class CachedParkingLotsRepositoryAdapter implements ParkingLotsRepository
   }
 
   private void evictParkingLotCaches(final ParkingLots parkingLots) {
-    if (this.cacheEvictor == null) {
-      return;
-    }
     final UUID parkingId = parkingLots.getId();
     final UUID tenantId = parkingLots.getTenant() != null ? parkingLots.getTenant().id() : null;
 
