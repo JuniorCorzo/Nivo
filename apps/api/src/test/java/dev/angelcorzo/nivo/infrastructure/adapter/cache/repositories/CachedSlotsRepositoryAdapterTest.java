@@ -1,13 +1,16 @@
 package dev.angelcorzo.nivo.infrastructure.adapter.cache.repositories;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import dev.angelcorzo.nivo.domain.model.parkinglots.valueobject.ParkingLotsReference;
 import dev.angelcorzo.nivo.domain.model.slots.Slots;
 import dev.angelcorzo.nivo.domain.model.slots.valueobject.SlotSummary;
 import dev.angelcorzo.nivo.infrastructure.adapter.cache.constants.CacheNames;
-import dev.angelcorzo.nivo.infrastructure.adapter.cache.key.CacheKeyGenerator;
+import dev.angelcorzo.nivo.infrastructure.adapter.cache.eviction.SafeCacheEvictor;
 import dev.angelcorzo.nivo.infrastructure.adapter.jpa.slot.SlotsRepositoryAdapter;
 import java.util.List;
 import java.util.Optional;
@@ -15,25 +18,19 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.cache.Cache;
-import org.springframework.cache.CacheManager;
 
 @DisplayName("CachedSlotsRepositoryAdapter Unit Tests")
 class CachedSlotsRepositoryAdapterTest {
 
   private SlotsRepositoryAdapter delegate;
-  private CacheManager cacheManager;
-  private CacheKeyGenerator keyGenerator;
-  private Cache cache;
+  private SafeCacheEvictor cacheEvictor;
   private CachedSlotsRepositoryAdapter cachedAdapter;
 
   @BeforeEach
   void setUp() {
     delegate = mock(SlotsRepositoryAdapter.class);
-    cacheManager = mock(CacheManager.class);
-    keyGenerator = mock(CacheKeyGenerator.class);
-    cache = mock(Cache.class);
-    cachedAdapter = new CachedSlotsRepositoryAdapter(delegate, cacheManager, keyGenerator);
+    cacheEvictor = mock(SafeCacheEvictor.class);
+    cachedAdapter = new CachedSlotsRepositoryAdapter(delegate, cacheEvictor);
   }
 
   @Test
@@ -141,7 +138,7 @@ class CachedSlotsRepositoryAdapterTest {
   }
 
   @Test
-  @DisplayName("Should save slot and evict slot summary cache")
+  @DisplayName("Should save slot and evict slot summary cache post-commit")
   void shouldSaveAndEvictSlotSummary() {
     final UUID parkingId = UUID.randomUUID();
     final Slots slot = Slots.builder()
@@ -150,14 +147,12 @@ class CachedSlotsRepositoryAdapterTest {
       .build();
 
     when(delegate.save(slot)).thenReturn(slot);
-    when(cacheManager.getCache(CacheNames.SLOT_SUMMARY.getCacheName())).thenReturn(cache);
-    when(keyGenerator.buildKey(parkingId)).thenReturn("tenant:T1:" + parkingId);
 
     final Slots result = cachedAdapter.save(slot);
 
     assertThat(result).isEqualTo(slot);
     verify(delegate).save(slot);
-    verify(cache).evict("tenant:T1:" + parkingId);
+    verify(cacheEvictor).evictAfterCommit(CacheNames.SLOT_SUMMARY, parkingId);
   }
 
   @Test
@@ -170,7 +165,7 @@ class CachedSlotsRepositoryAdapterTest {
 
     assertThat(result).isEqualTo(slot);
     verify(delegate).save(slot);
-    verifyNoInteractions(cacheManager);
+    verifyNoInteractions(cacheEvictor);
   }
 
   @Test
@@ -183,13 +178,11 @@ class CachedSlotsRepositoryAdapterTest {
       .build();
 
     when(delegate.saveAll(List.of(slot))).thenReturn(List.of(slot));
-    when(cacheManager.getCache(CacheNames.SLOT_SUMMARY.getCacheName())).thenReturn(cache);
-    when(keyGenerator.buildKey(parkingId)).thenReturn("tenant:T1:" + parkingId);
 
     final List<Slots> result = cachedAdapter.saveAll(List.of(slot));
 
     assertThat(result).containsExactly(slot);
-    verify(cache).evict("tenant:T1:" + parkingId);
+    verify(cacheEvictor).evictAfterCommit(CacheNames.SLOT_SUMMARY, parkingId);
   }
 
   @Test
@@ -202,17 +195,15 @@ class CachedSlotsRepositoryAdapterTest {
       .build();
 
     when(delegate.saveAllEntities(List.of(slot))).thenReturn(List.of(slot));
-    when(cacheManager.getCache(CacheNames.SLOT_SUMMARY.getCacheName())).thenReturn(cache);
-    when(keyGenerator.buildKey(parkingId)).thenReturn("tenant:T1:" + parkingId);
 
     final List<Slots> result = cachedAdapter.saveAllEntities(List.of(slot));
 
     assertThat(result).containsExactly(slot);
-    verify(cache).evict("tenant:T1:" + parkingId);
+    verify(cacheEvictor).evictAfterCommit(CacheNames.SLOT_SUMMARY, parkingId);
   }
 
   @Test
-  @DisplayName("Should soft delete by parking lot ID")
+  @DisplayName("Should soft delete by parking lot ID and evict slot summary cache")
   void shouldSoftDelete() {
     final UUID parkingLotId = UUID.randomUUID();
     when(delegate.softDeleteByParkingLotsId(parkingLotId)).thenReturn(3);
@@ -221,6 +212,7 @@ class CachedSlotsRepositoryAdapterTest {
 
     assertThat(result).isEqualTo(3);
     verify(delegate).softDeleteByParkingLotsId(parkingLotId);
+    verify(cacheEvictor).evictAfterCommit(CacheNames.SLOT_SUMMARY, parkingLotId);
   }
 
   @Test
@@ -234,13 +226,11 @@ class CachedSlotsRepositoryAdapterTest {
       .build();
 
     when(delegate.findAllById(List.of(slotId))).thenReturn(List.of(existing));
-    when(cacheManager.getCache(CacheNames.SLOT_SUMMARY.getCacheName())).thenReturn(cache);
-    when(keyGenerator.buildKey(parkingId)).thenReturn("tenant:T1:" + parkingId);
 
     cachedAdapter.batchDelete(List.of(slotId));
 
     verify(delegate).batchDelete(List.of(slotId));
-    verify(cache).evict("tenant:T1:" + parkingId);
+    verify(cacheEvictor).evictAfterCommit(CacheNames.SLOT_SUMMARY, parkingId);
   }
 
   @Test
@@ -249,28 +239,7 @@ class CachedSlotsRepositoryAdapterTest {
     cachedAdapter.batchDelete(List.of());
 
     verify(delegate).batchDelete(List.of());
-    verifyNoInteractions(cacheManager);
-  }
-
-  @Test
-  @DisplayName("Should delegate batchDelete with tenantId and evict cache")
-  void shouldDelegateBatchDeleteWithTenantId() {
-    final UUID parkingLotId = UUID.randomUUID();
-    final UUID slotId = UUID.randomUUID();
-    final UUID tenantId = UUID.randomUUID();
-    final Slots slot = Slots.builder()
-      .id(slotId)
-      .parking(ParkingLotsReference.builder().id(parkingLotId).build())
-      .build();
-
-    when(delegate.findAllById(List.of(slotId))).thenReturn(List.of(slot));
-    when(cacheManager.getCache(CacheNames.SLOT_SUMMARY.getCacheName())).thenReturn(cache);
-    when(keyGenerator.buildKey(parkingLotId)).thenReturn("slot-summary:" + parkingLotId);
-
-    cachedAdapter.batchDelete(List.of(slotId), tenantId);
-
-    verify(delegate).batchDelete(List.of(slotId), tenantId);
-    verify(cache).evict("slot-summary:" + parkingLotId);
+    verifyNoInteractions(cacheEvictor);
   }
 
   @Test
@@ -293,24 +262,11 @@ class CachedSlotsRepositoryAdapterTest {
 
     final List<UUID> ids = List.of(slotId1, slotId2);
     when(delegate.findAllById(ids)).thenReturn(List.of(slot1, slot2));
-    when(cacheManager.getCache(CacheNames.SLOT_SUMMARY.getCacheName())).thenReturn(cache);
-    when(keyGenerator.buildKey(parkingLotId1)).thenReturn("slot-summary:" + parkingLotId1);
-    when(keyGenerator.buildKey(parkingLotId2)).thenReturn("slot-summary:" + parkingLotId2);
 
     cachedAdapter.batchDelete(ids, tenantId);
 
     verify(delegate).batchDelete(ids, tenantId);
-    verify(cache).evict("slot-summary:" + parkingLotId1);
-    verify(cache).evict("slot-summary:" + parkingLotId2);
-  }
-
-  @Test
-  @DisplayName("Should delegate batchDelete with tenantId on empty list")
-  void shouldDelegateBatchDeleteWithTenantIdEmptyList() {
-    final UUID tenantId = UUID.randomUUID();
-    cachedAdapter.batchDelete(List.of(), tenantId);
-
-    verify(delegate).batchDelete(List.of(), tenantId);
-    verifyNoMoreInteractions(cacheManager);
+    verify(cacheEvictor).evictAfterCommit(CacheNames.SLOT_SUMMARY, parkingLotId1);
+    verify(cacheEvictor).evictAfterCommit(CacheNames.SLOT_SUMMARY, parkingLotId2);
   }
 }

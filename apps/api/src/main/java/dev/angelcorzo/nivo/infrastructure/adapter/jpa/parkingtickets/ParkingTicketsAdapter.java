@@ -3,6 +3,7 @@ package dev.angelcorzo.nivo.infrastructure.adapter.jpa.parkingtickets;
 import dev.angelcorzo.nivo.domain.model.parkingtickets.ParkingTicketNotFound;
 import dev.angelcorzo.nivo.domain.model.parkingtickets.ParkingTickets;
 import dev.angelcorzo.nivo.domain.model.parkingtickets.enums.ParkingTicketStatus;
+import dev.angelcorzo.nivo.domain.model.parkingtickets.events.TicketClosedEvent;
 import dev.angelcorzo.nivo.domain.model.parkingtickets.gateways.ParkingTicketsRepository;
 import dev.angelcorzo.nivo.domain.model.slots.enums.SlotStatus;
 import dev.angelcorzo.nivo.infrastructure.adapter.jpa.helper.AdapterOperations;
@@ -12,6 +13,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,8 +27,14 @@ public class ParkingTicketsAdapter
   implements
     ParkingTicketsRepository {
 
-  public ParkingTicketsAdapter(final ParkingTicketsRepositoryData repository, final ParkingTicketMapper mapper) {
+  private final ApplicationEventPublisher eventPublisher;
+
+  public ParkingTicketsAdapter(
+    final ParkingTicketsRepositoryData repository,
+    final ParkingTicketMapper mapper,
+    final ApplicationEventPublisher eventPublisher) {
     super(repository, mapper);
+    this.eventPublisher = eventPublisher;
   }
 
   @Override
@@ -71,7 +79,22 @@ public class ParkingTicketsAdapter
       ticket.getSlot().setStatus(SlotStatus.AVAILABLE);
     }
 
-    return super.mapper.toEntity(super.repository.save(ticket));
+    final ParkingTicketsData savedTicket = super.repository.save(ticket);
+    publishTicketClosedEvent(savedTicket);
+    return super.mapper.toEntity(savedTicket);
+  }
+
+  private void publishTicketClosedEvent(final ParkingTicketsData ticket) {
+    if (this.eventPublisher == null || ticket == null || ticket.getTenant() == null || ticket.getSlot() == null
+      || ticket.getSlot().getParking() == null) {
+      return;
+    }
+    final UUID tenantId = ticket.getTenant().getId();
+    final UUID parkingId = ticket.getSlot().getParking().getId();
+    if (tenantId == null || parkingId == null) {
+      return;
+    }
+    this.eventPublisher.publishEvent(new TicketClosedEvent(ticket.getId(), tenantId, parkingId));
   }
 
   @Override

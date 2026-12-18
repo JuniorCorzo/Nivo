@@ -3,14 +3,13 @@ package dev.angelcorzo.nivo.infrastructure.adapter.cache.repositories;
 import dev.angelcorzo.nivo.domain.model.specialpolicies.SpecialPolicies;
 import dev.angelcorzo.nivo.domain.model.specialpolicies.gateways.SpecialPoliciesRepository;
 import dev.angelcorzo.nivo.infrastructure.adapter.cache.constants.CacheNames;
-import dev.angelcorzo.nivo.infrastructure.adapter.cache.key.CacheKeyGenerator;
+import dev.angelcorzo.nivo.infrastructure.adapter.cache.eviction.SafeCacheEvictor;
 import dev.angelcorzo.nivo.infrastructure.adapter.jpa.specialpolicies.SpecialPoliciesAdapter;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
-import org.springframework.cache.Cache;
-import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Repository;
@@ -23,9 +22,10 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class CachedSpecialPoliciesRepositoryAdapter implements SpecialPoliciesRepository {
 
+  @NonNull
   private final SpecialPoliciesAdapter delegate;
-  private final CacheManager cacheManager;
-  private final CacheKeyGenerator keyGenerator;
+  @NonNull
+  private final SafeCacheEvictor cacheEvictor;
 
   @Override
   @Cacheable(value = CacheNames.SPECIAL_POLICIES_KEY, keyGenerator = "cacheKeyGenerator")
@@ -51,9 +51,7 @@ public class CachedSpecialPoliciesRepositoryAdapter implements SpecialPoliciesRe
   @Override
   public SpecialPolicies save(final SpecialPolicies entity) {
     final SpecialPolicies saved = this.delegate.save(entity);
-    if (saved != null && saved.getTenant() != null && saved.getTenant().id() != null) {
-      evictSpecialPolicies(saved.getTenant().id());
-    }
+    evictSpecialPolicies(saved);
     return saved;
   }
 
@@ -61,19 +59,14 @@ public class CachedSpecialPoliciesRepositoryAdapter implements SpecialPoliciesRe
   public void deleteById(final UUID uuid) {
     final Optional<SpecialPolicies> existing = this.delegate.findById(uuid);
     this.delegate.deleteById(uuid);
-    if (existing.isPresent() && existing.get().getTenant() != null) {
-      evictSpecialPolicies(existing.get().getTenant().id());
-    }
+    existing.ifPresent(this::evictSpecialPolicies);
   }
 
-  private void evictSpecialPolicies(final UUID tenantId) {
-    if (tenantId == null || this.cacheManager == null || this.keyGenerator == null) {
+  private void evictSpecialPolicies(final SpecialPolicies policy) {
+    if (policy == null || policy.getTenant() == null || policy.getTenant().id() == null) {
       return;
     }
-    final Cache cache = this.cacheManager.getCache(CacheNames.SPECIAL_POLICIES.getCacheName());
-    if (cache == null) {
-      return;
-    }
-    cache.evict(this.keyGenerator.buildKeyForTenant(tenantId));
+    final UUID tenantId = policy.getTenant().id();
+    this.cacheEvictor.evictForTenantAfterCommit(CacheNames.SPECIAL_POLICIES, tenantId, tenantId);
   }
 }

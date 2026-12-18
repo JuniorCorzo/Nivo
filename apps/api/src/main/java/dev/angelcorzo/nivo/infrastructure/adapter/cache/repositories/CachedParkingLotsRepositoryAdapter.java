@@ -4,14 +4,13 @@ import dev.angelcorzo.nivo.domain.model.parkinglots.ParkingLotListItem;
 import dev.angelcorzo.nivo.domain.model.parkinglots.ParkingLots;
 import dev.angelcorzo.nivo.domain.model.parkinglots.gateways.ParkingLotsRepository;
 import dev.angelcorzo.nivo.infrastructure.adapter.cache.constants.CacheNames;
-import dev.angelcorzo.nivo.infrastructure.adapter.cache.key.CacheKeyGenerator;
+import dev.angelcorzo.nivo.infrastructure.adapter.cache.eviction.SafeCacheEvictor;
 import dev.angelcorzo.nivo.infrastructure.adapter.jpa.parkinglots.ParkingLotsRepositoryAdapter;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
-import org.springframework.cache.Cache;
-import org.springframework.cache.CacheManager;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.annotation.Primary;
 import org.springframework.stereotype.Repository;
@@ -21,16 +20,17 @@ import org.springframework.stereotype.Repository;
  *
  * <p>
  * Transparently wraps {@link ParkingLotsRepositoryAdapter} to provide multi-tenant Redis caching and reactive
- * invalidation while preserving pure JPA separation.
+ * post-commit invalidation while preserving pure JPA separation.
  */
 @Primary
 @Repository("cachedParkingLotsRepositoryAdapter")
 @RequiredArgsConstructor
 public class CachedParkingLotsRepositoryAdapter implements ParkingLotsRepository {
 
+  @NonNull
   private final ParkingLotsRepositoryAdapter delegate;
-  private final CacheManager cacheManager;
-  private final CacheKeyGenerator keyGenerator;
+  @NonNull
+  private final SafeCacheEvictor cacheEvictor;
 
   @Override
   @Cacheable(value = CacheNames.PARKING_LOTS_KEY, keyGenerator = "cacheKeyGenerator")
@@ -60,10 +60,7 @@ public class CachedParkingLotsRepositoryAdapter implements ParkingLotsRepository
     if (saved == null) {
       return null;
     }
-    evictParkingLot(saved.getId());
-    if (saved.getTenant() != null) {
-      evictParkingLotList(saved.getTenant().id());
-    }
+    evictParkingLotCaches(saved);
     return saved;
   }
 
@@ -72,32 +69,24 @@ public class CachedParkingLotsRepositoryAdapter implements ParkingLotsRepository
     if (parkingLots == null) {
       return;
     }
-    evictParkingLot(parkingLots.getId());
-    if (parkingLots.getTenant() != null) {
-      evictParkingLotList(parkingLots.getTenant().id());
-    }
     this.delegate.delete(parkingLots);
+    evictParkingLotCaches(parkingLots);
   }
 
-  private void evictParkingLot(final UUID id) {
-    if (id == null || this.cacheManager == null || this.keyGenerator == null) {
-      return;
-    }
-    final Cache cache = this.cacheManager.getCache(CacheNames.PARKING_LOTS.getCacheName());
-    if (cache == null) {
-      return;
-    }
-    cache.evict(this.keyGenerator.buildKey(id));
-  }
+  private void evictParkingLotCaches(final ParkingLots parkingLots) {
+    final UUID parkingId = parkingLots.getId();
+    final UUID tenantId = parkingLots.getTenant() != null ? parkingLots.getTenant().id() : null;
 
-  private void evictParkingLotList(final UUID tenantId) {
-    if (tenantId == null || this.cacheManager == null || this.keyGenerator == null) {
+    if (tenantId != null) {
+      if (parkingId != null) {
+        this.cacheEvictor.evictForTenantAfterCommit(CacheNames.PARKING_LOTS, tenantId, parkingId);
+      }
+      this.cacheEvictor.evictForTenantAfterCommit(CacheNames.PARKING_LOTS_LIST, tenantId, tenantId);
       return;
     }
-    final Cache cache = this.cacheManager.getCache(CacheNames.PARKING_LOTS_LIST.getCacheName());
-    if (cache == null) {
-      return;
+
+    if (parkingId != null) {
+      this.cacheEvictor.evictAfterCommit(CacheNames.PARKING_LOTS, parkingId);
     }
-    cache.evict(this.keyGenerator.buildKeyForTenant(tenantId));
   }
 }

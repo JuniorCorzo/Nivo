@@ -6,12 +6,15 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.redis.testcontainers.RedisContainer;
+import dev.angelcorzo.nivo.domain.model.parkingtickets.events.TicketClosedEvent;
 import dev.angelcorzo.nivo.domain.model.users.exceptions.UserAuthenticationContextInvalidException;
 import dev.angelcorzo.nivo.infrastructure.adapter.cache.config.RedisCacheConfig;
 import dev.angelcorzo.nivo.infrastructure.adapter.cache.config.RedisCacheProperties;
 import dev.angelcorzo.nivo.infrastructure.adapter.cache.constants.CacheNames;
+import dev.angelcorzo.nivo.infrastructure.adapter.cache.eviction.SafeCacheEvictor;
 import dev.angelcorzo.nivo.infrastructure.adapter.cache.exceptions.MissingTenantCacheContextException;
 import dev.angelcorzo.nivo.infrastructure.adapter.cache.key.CacheKeyGenerator;
+import dev.angelcorzo.nivo.infrastructure.adapter.cache.listeners.SlotCacheEvictionListener;
 import dev.angelcorzo.nivo.infrastructure.security.context.AuthenticationContextHolder;
 import java.time.Duration;
 import java.util.UUID;
@@ -26,6 +29,7 @@ import org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfigurat
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.cache.Cache;
 import org.springframework.cache.annotation.EnableCaching;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -57,7 +61,13 @@ class RedisCacheIntegrationTest {
 
   @Configuration
   @EnableCaching
-  @Import({DataRedisAutoConfiguration.class, RedisCacheConfig.class, RedisCacheProperties.class})
+  @Import({
+    DataRedisAutoConfiguration.class,
+    RedisCacheConfig.class,
+    RedisCacheProperties.class,
+    SafeCacheEvictor.class,
+    SlotCacheEvictionListener.class
+  })
   static class TestConfig {
 
     static final AtomicReference<UUID> ACTIVE_TENANT = new AtomicReference<>(
@@ -85,6 +95,9 @@ class RedisCacheIntegrationTest {
 
   @Autowired
   private CacheKeyGenerator keyGenerator;
+
+  @Autowired
+  private ApplicationEventPublisher eventPublisher;
 
   private static final UUID TENANT_ONE = UUID.fromString("00000000-0000-0000-0000-000000000001");
   private static final UUID TENANT_TWO = UUID.fromString("00000000-0000-0000-0000-000000000002");
@@ -192,6 +205,29 @@ class RedisCacheIntegrationTest {
       final Cache.ValueWrapper val = cache.get(publicKey);
       assertThat(val).isNotNull();
       assertThat(val.get()).isEqualTo("Public sanitized availability");
+    });
+  }
+
+  @Test
+  @DisplayName("Should evict only the affected tenant SLOT_SUMMARY in Redis when TicketClosedEvent is published")
+  void shouldEvictSlotSummaryOnTicketClosedEventWithTenantIsolation() {
+    final Cache slotSummaryCache = cacheManager.getCache(CacheNames.SLOT_SUMMARY.getCacheName());
+    assertThat(slotSummaryCache).isNotNull();
+
+    final UUID sharedParkingId = UUID.randomUUID();
+    final String tenantOneKey = keyGenerator.buildKeyForTenant(TENANT_ONE, sharedParkingId);
+    final String tenantTwoKey = keyGenerator.buildKeyForTenant(TENANT_TWO, sharedParkingId);
+
+    slotSummaryCache.put(tenantOneKey, "Tenant 1 Slot Summary");
+    slotSummaryCache.put(tenantTwoKey, "Tenant 2 Slot Summary");
+
+    eventPublisher.publishEvent(new TicketClosedEvent(UUID.randomUUID(), TENANT_ONE, sharedParkingId));
+
+    Awaitility.await().atMost(Duration.ofSeconds(3)).untilAsserted(() -> {
+      assertThat(slotSummaryCache.get(tenantOneKey)).isNull();
+      final Cache.ValueWrapper tenantTwoValue = slotSummaryCache.get(tenantTwoKey);
+      assertThat(tenantTwoValue).isNotNull();
+      assertThat(tenantTwoValue.get()).isEqualTo("Tenant 2 Slot Summary");
     });
   }
 }

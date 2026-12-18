@@ -1,83 +1,94 @@
 package dev.angelcorzo.nivo.infrastructure.adapter.cache.listeners;
 
-import static org.mockito.Mockito.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
+import dev.angelcorzo.nivo.domain.model.parkingtickets.events.TicketClosedEvent;
 import dev.angelcorzo.nivo.infrastructure.adapter.cache.constants.CacheNames;
-import dev.angelcorzo.nivo.infrastructure.adapter.cache.key.CacheKeyGenerator;
+import dev.angelcorzo.nivo.infrastructure.adapter.cache.eviction.SafeCacheEvictor;
 import dev.angelcorzo.nivo.infrastructure.entrypoint.rest.dashboard.sse.listeners.DashboardUpdateEvent;
+import java.lang.reflect.Method;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.cache.Cache;
-import org.springframework.cache.CacheManager;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 @DisplayName("SlotCacheEvictionListener Unit Tests")
 class SlotCacheEvictionListenerTest {
 
-  private CacheManager cacheManager;
-  private CacheKeyGenerator keyGenerator;
-  private Cache cache;
+  private SafeCacheEvictor cacheEvictor;
   private SlotCacheEvictionListener listener;
 
   @BeforeEach
   void setUp() {
-    cacheManager = mock(CacheManager.class);
-    keyGenerator = mock(CacheKeyGenerator.class);
-    cache = mock(Cache.class);
-    listener = new SlotCacheEvictionListener(cacheManager, keyGenerator);
+    cacheEvictor = mock(SafeCacheEvictor.class);
+    listener = new SlotCacheEvictionListener(cacheEvictor);
   }
 
   @Test
-  @DisplayName("Should evict slot summary cache when event and parkingId are non-null")
-  void shouldEvictSlotSummaryCacheWhenEventAndParkingIdPresent() {
+  @DisplayName("Should evict slot summary cache when DashboardUpdateEvent has tenantId and parkingId")
+  void shouldEvictSlotSummaryCacheWhenDashboardUpdateEventPresent() {
     final UUID tenantId = UUID.randomUUID();
     final UUID parkingId = UUID.randomUUID();
     final DashboardUpdateEvent event = new DashboardUpdateEvent(tenantId, parkingId, "UPDATE", "data");
-    final String cacheKey = "tenant:" + tenantId + ":" + parkingId;
-
-    when(cacheManager.getCache(CacheNames.SLOT_SUMMARY.getCacheName())).thenReturn(cache);
-    when(keyGenerator.buildKeyForTenant(tenantId, parkingId)).thenReturn(cacheKey);
 
     listener.onDashboardUpdate(event);
 
-    verify(cacheManager).getCache(CacheNames.SLOT_SUMMARY.getCacheName());
-    verify(keyGenerator).buildKeyForTenant(tenantId, parkingId);
-    verify(cache).evict(cacheKey);
+    verify(cacheEvictor).evictForTenantNow(CacheNames.SLOT_SUMMARY, tenantId, parkingId);
   }
 
   @Test
-  @DisplayName("Should not evict cache when event is null")
-  void shouldNotEvictWhenEventIsNull() {
+  @DisplayName("Should not evict cache when DashboardUpdateEvent is null or missing IDs")
+  void shouldNotEvictWhenDashboardUpdateEventInvalid() {
     listener.onDashboardUpdate(null);
+    listener.onDashboardUpdate(new DashboardUpdateEvent(UUID.randomUUID(), null, "UPDATE", "data"));
+    listener.onDashboardUpdate(new DashboardUpdateEvent(null, UUID.randomUUID(), "UPDATE", "data"));
 
-    verifyNoInteractions(cacheManager);
-    verifyNoInteractions(keyGenerator);
+    verifyNoInteractions(cacheEvictor);
   }
 
   @Test
-  @DisplayName("Should not evict cache when parkingId is null")
-  void shouldNotEvictWhenParkingIdIsNull() {
-    final UUID tenantId = UUID.randomUUID();
-    final DashboardUpdateEvent event = new DashboardUpdateEvent(tenantId, null, "UPDATE", "data");
-
-    listener.onDashboardUpdate(event);
-
-    verifyNoInteractions(cacheManager);
-    verifyNoInteractions(keyGenerator);
-  }
-
-  @Test
-  @DisplayName("Should not throw when cache bucket is null")
-  void shouldNotThrowWhenCacheBucketIsNull() {
+  @DisplayName("Should evict slot summary cache when TicketClosedEvent has tenantId and parkingId")
+  void shouldEvictSlotSummaryCacheOnTicketClosedEvent() {
+    final UUID ticketId = UUID.randomUUID();
     final UUID tenantId = UUID.randomUUID();
     final UUID parkingId = UUID.randomUUID();
-    final DashboardUpdateEvent event = new DashboardUpdateEvent(tenantId, parkingId, "UPDATE", "data");
+    final TicketClosedEvent event = new TicketClosedEvent(ticketId, tenantId, parkingId);
 
-    when(cacheManager.getCache(CacheNames.SLOT_SUMMARY.getCacheName())).thenReturn(null);
+    listener.onTicketClosed(event);
 
-    listener.onDashboardUpdate(event);
+    verify(cacheEvictor).evictForTenantNow(CacheNames.SLOT_SUMMARY, tenantId, parkingId);
+  }
 
-    verify(cacheManager).getCache(CacheNames.SLOT_SUMMARY.getCacheName());
+  @Test
+  @DisplayName("Should not evict cache when TicketClosedEvent is null or missing IDs")
+  void shouldNotEvictWhenTicketClosedEventInvalid() {
+    listener.onTicketClosed(null);
+    listener.onTicketClosed(new TicketClosedEvent(UUID.randomUUID(), UUID.randomUUID(), null));
+    listener.onTicketClosed(new TicketClosedEvent(UUID.randomUUID(), null, UUID.randomUUID()));
+
+    verifyNoInteractions(cacheEvictor);
+  }
+
+  @Test
+  @DisplayName("Should bind TicketClosedEvent and DashboardUpdateEvent listeners to AFTER_COMMIT with fallback")
+  void shouldUseTransactionalEventListenerAfterCommit() throws NoSuchMethodException {
+    final Method onTicketClosed = SlotCacheEvictionListener.class.getMethod("onTicketClosed", TicketClosedEvent.class);
+    final TransactionalEventListener ticketAnnotation = onTicketClosed.getAnnotation(TransactionalEventListener.class);
+    assertThat(ticketAnnotation).isNotNull();
+    assertThat(ticketAnnotation.phase()).isEqualTo(TransactionPhase.AFTER_COMMIT);
+    assertThat(ticketAnnotation.fallbackExecution()).isTrue();
+
+    final Method onDashboardUpdate = SlotCacheEvictionListener.class.getMethod("onDashboardUpdate",
+      DashboardUpdateEvent.class);
+    final TransactionalEventListener dashboardAnnotation = onDashboardUpdate
+      .getAnnotation(TransactionalEventListener.class);
+    assertThat(dashboardAnnotation).isNotNull();
+    assertThat(dashboardAnnotation.phase()).isEqualTo(TransactionPhase.AFTER_COMMIT);
+    assertThat(dashboardAnnotation.fallbackExecution()).isTrue();
   }
 }
