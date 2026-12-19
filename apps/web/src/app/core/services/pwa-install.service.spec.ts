@@ -21,6 +21,7 @@ const createInstallPromptEvent = (
     value: vi.fn().mockResolvedValue(undefined),
   });
   Object.defineProperty(event, "userChoice", {
+    configurable: true,
     value: Promise.resolve({ outcome, platform: "web" }),
   });
 
@@ -88,5 +89,29 @@ describe("PwaInstallService", () => {
     expect(service.isDismissed()).toBe(true);
     expect(service.shouldShowPrompt()).toBe(false);
     expect(localStorage.getItem(PWA_INSTALL_DISMISSED_KEY)).toBe("true");
+  });
+
+  it("returns unavailable when prompt() rejects", async () => {
+    const service = TestBed.inject(PwaInstallService);
+    const event = createInstallPromptEvent("accepted");
+    vi.spyOn(event, "prompt").mockRejectedValue(new Error("Prompt rejected"));
+
+    window.dispatchEvent(event);
+
+    expect(await service.promptInstall()).toBe("unavailable");
+    expect(service.canInstall()).toBe(false);
+  });
+
+  it("returns unavailable when userChoice rejects", async () => {
+    const service = TestBed.inject(PwaInstallService);
+    const event = createInstallPromptEvent("accepted");
+    Object.defineProperty(event, "userChoice", {
+      get: () => Promise.reject(new Error("Choice failed")),
+    });
+
+    window.dispatchEvent(event);
+
+    expect(await service.promptInstall()).toBe("unavailable");
+    expect(service.canInstall()).toBe(false);
   });
 });

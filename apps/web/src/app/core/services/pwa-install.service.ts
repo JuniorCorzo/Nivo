@@ -70,9 +70,13 @@ export class PwaInstallService {
     this.deferredPrompt = null;
     this._canInstall.set(false);
 
-    await promptEvent.prompt();
-    const choice = await promptEvent.userChoice;
-    return choice.outcome;
+    try {
+      await promptEvent.prompt();
+      const choice = await promptEvent.userChoice;
+      return choice.outcome;
+    } catch {
+      return "unavailable";
+    }
   }
 
   dismissPrompt(): void {

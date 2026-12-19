@@ -59,13 +59,9 @@
       </nv-button>
     </div>
   </div>
-  <nv-button
-    size="icon"
-    variant="ghost"
-    [attr.aria-label]="texts.update.dismissAriaLabel"
-    (click)="onDismissUpdate()"
-  >
-    <ng-icon name="lucideX" size="16" />
+  <nv-button size="icon" variant="ghost" (click)="onDismissUpdate()">
+    <ng-icon aria-hidden="true" name="lucideX" size="16" />
+    <span class="sr-only">{{ texts.update.dismissAriaLabel }}</span>
   </nv-button>
 </aside>
 } @case ("install") {
@@ -90,13 +86,9 @@
       </nv-button>
     </div>
   </div>
-  <nv-button
-    size="icon"
-    variant="ghost"
-    [attr.aria-label]="texts.install.dismissAriaLabel"
-    (click)="onDismissInstall()"
-  >
-    <ng-icon name="lucideX" size="16" />
+  <nv-button size="icon" variant="ghost" (click)="onDismissInstall()">
+    <ng-icon aria-hidden="true" name="lucideX" size="16" />
+    <span class="sr-only">{{ texts.install.dismissAriaLabel }}</span>
   </nv-button>
 </aside>
 } }

@@ -12,6 +12,7 @@ import { SwUpdate } from "@angular/service-worker";
 import { concat, filter, first, interval } from "rxjs";
 
 const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
+const VISIBILITY_CHECK_COOLDOWN_MS = 5 * 60 * 1000;
 
 export const PWA_RELOAD_FN = new InjectionToken<() => void>("PWA_RELOAD_FN", {
   factory: () => {
@@ -35,6 +36,7 @@ export class PwaUpdateService {
 
   private readonly _updateAvailable = signal(false);
   private readonly _unrecoverableError = signal(false);
+  private lastCheckAt: number | null = null;
 
   readonly updateAvailable = this._updateAvailable.asReadonly();
   readonly unrecoverableError = this._unrecoverableError.asReadonly();
@@ -67,9 +69,19 @@ export class PwaUpdateService {
       });
 
     const handleVisibilityChange = (): void => {
-      if (this.document.visibilityState === "visible") {
-        void this.checkForUpdate();
+      if (this.document.visibilityState !== "visible") {
+        return;
       }
+
+      const now = Date.now();
+      if (
+        this.lastCheckAt !== null &&
+        now - this.lastCheckAt < VISIBILITY_CHECK_COOLDOWN_MS
+      ) {
+        return;
+      }
+
+      void this.checkForUpdate();
     };
 
     this.document.addEventListener("visibilitychange", handleVisibilityChange);
@@ -86,6 +98,7 @@ export class PwaUpdateService {
       return false;
     }
 
+    this.lastCheckAt = Date.now();
     try {
       return await this.swUpdate.checkForUpdate();
     } catch {

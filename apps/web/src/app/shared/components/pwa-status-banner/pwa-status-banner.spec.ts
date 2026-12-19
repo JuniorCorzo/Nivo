@@ -110,6 +110,12 @@ describe("PwaStatusBannerComponent", () => {
 
     buttons[1].click();
     expect(dismissUpdate).toHaveBeenCalledTimes(1);
+
+    const dismissNativeButton = buttons[1].querySelector("button");
+    expect(dismissNativeButton?.textContent?.trim()).toBe(
+      APP_TEXTS.pwa.update.dismissAriaLabel
+    );
+    expect(buttons[1].getAttribute("aria-label")).toBeNull();
   });
 
   it("renders install banner and wires install and dismiss actions", () => {
@@ -129,5 +135,11 @@ describe("PwaStatusBannerComponent", () => {
 
     buttons[1].click();
     expect(dismissPrompt).toHaveBeenCalledTimes(1);
+
+    const dismissNativeButton = buttons[1].querySelector("button");
+    expect(dismissNativeButton?.textContent?.trim()).toBe(
+      APP_TEXTS.pwa.install.dismissAriaLabel
+    );
+    expect(buttons[1].getAttribute("aria-label")).toBeNull();
   });
 });

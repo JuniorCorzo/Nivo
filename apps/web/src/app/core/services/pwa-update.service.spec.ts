@@ -28,6 +28,7 @@ const createSwUpdateMock = (isEnabled: boolean): SwUpdateMock => ({
 
 describe("PwaUpdateService", () => {
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
     TestBed.resetTestingModule();
   });
@@ -164,5 +165,39 @@ describe("PwaUpdateService", () => {
     document.dispatchEvent(new Event("visibilitychange"));
 
     expect(swMock.checkForUpdate).toHaveBeenCalledTimes(1);
+  });
+
+  it("throttles visibilitychange update checks within cooldown window", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-18T12:00:00Z"));
+
+    const swMock = createSwUpdateMock(true);
+    const isStable$ = new BehaviorSubject(false);
+
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        PwaUpdateService,
+        { provide: SwUpdate, useValue: swMock },
+        {
+          provide: ApplicationRef,
+          useValue: { isStable: isStable$.asObservable() },
+        },
+      ],
+    });
+
+    TestBed.inject(PwaUpdateService);
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(swMock.checkForUpdate).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(30_000);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(swMock.checkForUpdate).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(5 * 60 * 1000);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(swMock.checkForUpdate).toHaveBeenCalledTimes(2);
   });
 });
