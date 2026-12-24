@@ -19,6 +19,7 @@ import dev.angelcorzo.nivo.infrastructure.adapter.jpa.parkingtickets.mappers.Par
 import dev.angelcorzo.nivo.infrastructure.adapter.jpa.slot.SlotsData;
 import dev.angelcorzo.nivo.infrastructure.adapter.jpa.tenants.TenantsData;
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -332,6 +333,44 @@ class ParkingTicketsAdapterTest {
     assertThat(result).isEmpty();
     verify(repository).findAllBySlot_Parking_Id(parkingLotId);
     verify(mapper, never()).toEntity(any());
+    verifyNoMoreInteractions(repository, mapper);
+  }
+
+  @Test
+  @DisplayName("Should find expired photo tickets restricted to CLOSED and LOST statuses")
+  void shouldFindTicketsWithExpiredPhotos() {
+    final OffsetDateTime cutoff = OffsetDateTime.now().minusDays(90);
+    final ParkingTicketsData data = new ParkingTicketsData();
+    final ParkingTickets entity = ParkingTickets.builder().id(UUID.randomUUID()).build();
+    final List<ParkingTicketStatus> expectedStatuses = List.of(ParkingTicketStatus.CLOSED, ParkingTicketStatus.LOST);
+
+    when(repository.findExpiredPhotoTickets(expectedStatuses, cutoff)).thenReturn(List.of(data));
+    when(mapper.toEntity(data)).thenReturn(entity);
+
+    final List<ParkingTickets> result = adapter.findTicketsWithExpiredPhotos(cutoff);
+
+    assertThat(result).containsExactly(entity);
+    verify(repository).findExpiredPhotoTickets(expectedStatuses, cutoff);
+    verify(mapper).toEntity(data);
+    verifyNoMoreInteractions(repository, mapper);
+  }
+
+  @Test
+  @DisplayName("Should find expired PII tickets restricted to CLOSED and LOST statuses")
+  void shouldFindTicketsWithExpiredPii() {
+    final OffsetDateTime cutoff = OffsetDateTime.now().minusDays(730);
+    final ParkingTicketsData data = new ParkingTicketsData();
+    final ParkingTickets entity = ParkingTickets.builder().id(UUID.randomUUID()).build();
+    final List<ParkingTicketStatus> expectedStatuses = List.of(ParkingTicketStatus.CLOSED, ParkingTicketStatus.LOST);
+
+    when(repository.findExpiredPiiTickets(expectedStatuses, cutoff)).thenReturn(List.of(data));
+    when(mapper.toEntity(data)).thenReturn(entity);
+
+    final List<ParkingTickets> result = adapter.findTicketsWithExpiredPii(cutoff);
+
+    assertThat(result).containsExactly(entity);
+    verify(repository).findExpiredPiiTickets(expectedStatuses, cutoff);
+    verify(mapper).toEntity(data);
     verifyNoMoreInteractions(repository, mapper);
   }
 }

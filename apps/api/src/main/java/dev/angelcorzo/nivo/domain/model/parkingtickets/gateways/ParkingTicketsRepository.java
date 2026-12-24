@@ -3,6 +3,7 @@ package dev.angelcorzo.nivo.domain.model.parkingtickets.gateways;
 import dev.angelcorzo.nivo.domain.model.parkingtickets.ParkingTickets;
 import dev.angelcorzo.nivo.domain.model.parkingtickets.enums.ParkingTicketStatus;
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -27,4 +28,8 @@ public interface ParkingTicketsRepository {
   List<ParkingTickets> findAllByParkingLotId(UUID parkingLotId);
 
   Optional<ParkingTickets> findActiveBySlotId(UUID slotId);
+
+  List<ParkingTickets> findTicketsWithExpiredPhotos(OffsetDateTime cutoff);
+
+  List<ParkingTickets> findTicketsWithExpiredPii(OffsetDateTime cutoff);
 }

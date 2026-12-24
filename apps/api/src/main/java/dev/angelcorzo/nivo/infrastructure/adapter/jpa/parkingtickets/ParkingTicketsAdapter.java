@@ -27,6 +27,9 @@ public class ParkingTicketsAdapter
   implements
     ParkingTicketsRepository {
 
+  private static final List<ParkingTicketStatus> RETENTION_ELIGIBLE_STATUSES = List.of(
+    ParkingTicketStatus.CLOSED, ParkingTicketStatus.LOST);
+
   private final ApplicationEventPublisher eventPublisher;
 
   public ParkingTicketsAdapter(
@@ -108,5 +111,21 @@ public class ParkingTicketsAdapter
   @Override
   public Optional<ParkingTickets> findActiveBySlotId(final UUID slotId) {
     return super.repository.findActiveBySlotId(slotId).map(super::toEntity);
+  }
+
+  @Override
+  public List<ParkingTickets> findTicketsWithExpiredPhotos(final OffsetDateTime cutoff) {
+    return super.repository.findExpiredPhotoTickets(RETENTION_ELIGIBLE_STATUSES, cutoff)
+      .stream()
+      .map(super::toEntity)
+      .toList();
+  }
+
+  @Override
+  public List<ParkingTickets> findTicketsWithExpiredPii(final OffsetDateTime cutoff) {
+    return super.repository.findExpiredPiiTickets(RETENTION_ELIGIBLE_STATUSES, cutoff)
+      .stream()
+      .map(super::toEntity)
+      .toList();
   }
 }

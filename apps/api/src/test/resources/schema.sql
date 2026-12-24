@@ -90,6 +90,7 @@ CREATE TABLE IF NOT EXISTS parking_tickets (
     total_to_charge DECIMAL(10, 2),
     status VARCHAR(20) DEFAULT 'OPEN' NOT NULL,
     closed_at TIMESTAMP WITH TIME ZONE,
+    anonymized_at TIMESTAMP WITH TIME ZONE,
     slot_snapshot JSON,
     created_at TIMESTAMP WITH TIME ZONE,
     updated_at TIMESTAMP WITH TIME ZONE,
