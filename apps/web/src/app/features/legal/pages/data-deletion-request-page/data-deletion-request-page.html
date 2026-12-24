@@ -1,0 +1,62 @@
+<article class="space-y-8">
+  <header
+    class="rounded-xl border border-[var(--border)] bg-[var(--card)]/90 p-6 shadow-xs sm:p-8"
+  >
+    <div
+      class="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--muted)]/60 px-3 py-1 text-xs font-medium text-[var(--foreground)]"
+    >
+      <ng-icon name="lucideShieldCheck" size="14" />
+      <span>{{ texts.badge }}</span>
+    </div>
+
+    <nv-h1 class="text-3xl font-bold tracking-tight sm:text-4xl">
+      <h1>{{ texts.title }}</h1>
+    </nv-h1>
+
+    <nv-p class="mt-3 max-w-3xl text-base text-[var(--muted-foreground)]">
+      {{ texts.subtitle }}
+    </nv-p>
+
+    <div class="mt-5">
+      <a
+        [routerLink]="privacyRoute"
+        class="inline-flex items-center gap-2 text-sm font-medium text-[var(--primary)] underline-offset-4 hover:underline"
+      >
+        <ng-icon name="lucideArrowLeft" size="16" />
+        <span>{{ texts.backToPrivacy }}</span>
+      </a>
+    </div>
+  </header>
+
+  @if (verificationLoading()) {
+  <nv-alert variant="info"> {{ texts.verification.loadingMessage }} </nv-alert>
+  } @if (verificationError(); as errorMsg) {
+  <nv-alert variant="destructive" [title]="texts.verification.errorTitle">
+    {{ errorMsg }}
+  </nv-alert>
+  } @if (verifiedRequest(); as verified) {
+  <nv-alert variant="success" [title]="texts.verification.successTitle">
+    <p class="mt-1">{{ texts.verification.successBody }}</p>
+    <p class="mt-2 font-mono font-semibold">
+      {{ texts.verification.trackingCodeLabel }}: {{ verified.trackingCode }}
+    </p>
+  </nv-alert>
+  }
+
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <app-data-deletion-submit-form
+      [loading]="submitLoading()"
+      [error]="submitError()"
+      [submitted]="submittedRequest()"
+      (submitForm)="handleSubmit($event)"
+      (resetForm)="handleResetSubmit()"
+    />
+
+    <app-data-deletion-status-lookup
+      [loading]="lookupLoading()"
+      [error]="lookupError()"
+      [result]="lookupResult()"
+      (lookup)="handleLookup($event)"
+    />
+  </div>
+</article>
