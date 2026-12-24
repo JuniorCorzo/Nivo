@@ -81,6 +81,41 @@ export const shouldInitializeSentry = (
   return Boolean(dsn) && (Boolean(options?.dsn) || isProduction);
 };
 
+const SENSITIVE_HEADER_NAMES = new Set([
+  "authorization",
+  "cookie",
+  "set-cookie",
+  "x-api-key",
+]);
+
+/**
+ * Strips personally identifiable information (PII) and sensitive auth headers/cookies from Sentry events.
+ */
+export const sanitizeSentryEvent = (
+  event: NonNullable<
+    Parameters<NonNullable<Parameters<typeof init>[0]["beforeSend"]>>[0]
+  >
+) => {
+  if (event.user) {
+    event.user = event.user.id ? { id: event.user.id } : undefined;
+  }
+
+  if (event.request) {
+    delete event.request.cookies;
+    if (event.request.headers) {
+      const sanitizedHeaders: Record<string, string> = {};
+      for (const [key, value] of Object.entries(event.request.headers)) {
+        if (!SENSITIVE_HEADER_NAMES.has(key.toLowerCase())) {
+          sanitizedHeaders[key] = value;
+        }
+      }
+      event.request.headers = sanitizedHeaders;
+    }
+  }
+
+  return event;
+};
+
 /**
  * Initializes Sentry error tracking and tracing conditionally.
  * Returns true if Sentry was initialized, false otherwise.
@@ -97,6 +132,7 @@ export const initSentry = (
   const isProduction = !isDevMode();
 
   initializer({
+    beforeSend: sanitizeSentryEvent,
     dsn,
     environment:
       options?.environment ?? (isProduction ? "production" : "development"),

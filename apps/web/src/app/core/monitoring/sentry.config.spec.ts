@@ -1,6 +1,7 @@
 import { ErrorHandler } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { provideRouter, Router } from "@angular/router";
+import type { init } from "@sentry/angular";
 import { TraceService } from "@sentry/angular";
 
 import {
@@ -9,6 +10,7 @@ import {
   provideSentry,
   provideSentryErrorHandler,
   provideSentryTracing,
+  sanitizeSentryEvent,
   shouldInitializeSentry,
 } from "./sentry.config";
 
@@ -88,6 +90,45 @@ describe("sentry.config", () => {
           tracePropagationTargets: customTargets,
         })
       );
+    });
+
+    it("should register beforeSend to strip sensitive fields and PII", () => {
+      const mockInit = vi.fn();
+      const dsn = "https://example@sentry.io/123";
+      initSentry({ dsn }, mockInit);
+
+      const calledOptions = mockInit.mock.calls[0]?.[0] as Parameters<
+        typeof init
+      >[0];
+
+      expect(calledOptions?.beforeSend).toBe(sanitizeSentryEvent);
+
+      const sanitized = sanitizeSentryEvent({
+        request: {
+          cookies: { refresh_token: "secret" },
+          headers: {
+            Authorization: "Bearer token",
+            "Content-Type": "application/json",
+            Cookie: "session=abc",
+          },
+          url: "https://nivo.dev/api/tickets",
+        },
+        type: undefined,
+        user: {
+          email: "driver@example.com",
+          id: "u-123",
+          ip_address: "190.1.2.3",
+          username: "juan",
+        },
+      });
+
+      expect(sanitized.user).toEqual({ id: "u-123" });
+      expect(sanitized.request).toEqual({
+        headers: {
+          "Content-Type": "application/json",
+        },
+        url: "https://nivo.dev/api/tickets",
+      });
     });
   });
 
