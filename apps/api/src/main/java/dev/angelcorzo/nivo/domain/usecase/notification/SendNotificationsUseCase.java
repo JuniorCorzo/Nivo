@@ -37,9 +37,22 @@ public class SendNotificationsUseCase {
    * @param actorUserId
    *          optional user ID who triggered the event
    */
-  public void send(NotificationEvents event, NotificationsChannel channel, String to, NotificationsData content,
-    UUID tenantId, UUID actorUserId) {
-    if (!event.isTransactional() && !this.notificationPreferencesRepository.isEnable(event, channel, to)) {
+  public void send(final NotificationEvents event, final NotificationsChannel channel, final String to,
+    final NotificationsData content, final UUID tenantId, final UUID actorUserId) {
+    this.send(event, channel, to, content, tenantId, actorUserId, null);
+  }
+
+  /**
+   * Dispatches a notification event on the specified channel, checking per-user preferences by {@code recipientUserId}
+   * when available so multi-channel notifications (EMAIL and WHATSAPP) resolve preferences accurately.
+   */
+  public void send(final NotificationEvents event, final NotificationsChannel channel, final String to,
+    final NotificationsData content, final UUID tenantId, final UUID actorUserId, final UUID recipientUserId) {
+    if (to == null || to.isBlank()) {
+      return;
+    }
+
+    if (!this.isNotificationAllowed(event, channel, to, recipientUserId)) {
       return;
     }
 
@@ -53,5 +66,19 @@ public class SendNotificationsUseCase {
         .actorUserId(actorUserId)
         .to(to)
         .build());
+  }
+
+  private boolean isNotificationAllowed(final NotificationEvents event, final NotificationsChannel channel,
+    final String to, final UUID recipientUserId) {
+    if (event.isTransactional()) {
+      return true;
+    }
+    if (recipientUserId != null) {
+      return this.notificationPreferencesRepository.isEnableByUserId(event, channel, recipientUserId);
+    }
+    if (channel == NotificationsChannel.WHATSAPP) {
+      return true;
+    }
+    return this.notificationPreferencesRepository.isEnable(event, channel, to);
   }
 }
