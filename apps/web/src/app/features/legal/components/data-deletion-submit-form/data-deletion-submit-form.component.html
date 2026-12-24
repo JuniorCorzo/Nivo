@@ -1,0 +1,103 @@
+<nv-card class="h-full">
+  <nv-card-header>
+    <nv-card-title>{{ texts.title }}</nv-card-title>
+    <nv-card-description>{{ texts.description }}</nv-card-description>
+  </nv-card-header>
+
+  <nv-card-content>
+    @if (submitted(); as confirmation) {
+      <div class="space-y-4">
+        <nv-alert variant="success" [title]="texts.confirmationTitle">
+          <p class="mt-1 text-sm text-[var(--muted-foreground)]">
+            {{ texts.confirmationBody }}
+          </p>
+        </nv-alert>
+
+        <div
+          class="rounded-lg border border-[var(--border)] bg-[var(--muted)]/40 p-4"
+        >
+          <p class="text-xs font-medium text-[var(--muted-foreground)]">
+            {{ texts.trackingCodeLabel }}
+          </p>
+          <div class="mt-2 flex flex-wrap items-center justify-between gap-3">
+            <span
+              class="font-mono text-lg font-bold tracking-wide text-[var(--foreground)]"
+            >
+              {{ confirmation.trackingCode }}
+            </span>
+            <nv-badge variant="warning">
+              {{ statusLabels[confirmation.status] }}
+            </nv-badge>
+          </div>
+        </div>
+
+        <nv-button variant="outline" (click)="onReset()">
+          {{ texts.newRequestButton }}
+        </nv-button>
+      </div>
+    } @else {
+      <form class="space-y-4" (ngSubmit)="onSubmit()" novalidate>
+        @if (error(); as errorMsg) {
+          <nv-alert variant="destructive"> {{ errorMsg }} </nv-alert>
+        }
+
+        <nv-input
+          id="deletion-email"
+          type="email"
+          [required]="true"
+          startIcon="lucideMail"
+          [label]="texts.emailLabel"
+          [placeholder]="texts.emailPlaceholder"
+          [hint]="texts.emailHint"
+          [error]="emailErrors()"
+          [ngModel]="email()"
+          (ngModelChange)="email.set($event)"
+          name="email"
+        />
+
+        <nv-input
+          id="deletion-full-name"
+          type="text"
+          startIcon="lucideUser"
+          [label]="texts.fullNameLabel"
+          [placeholder]="texts.fullNamePlaceholder"
+          [ngModel]="fullName()"
+          (ngModelChange)="fullName.set($event)"
+          name="fullName"
+        />
+
+        <nv-input
+          id="deletion-license-plate"
+          type="text"
+          startIcon="lucideCar"
+          [label]="texts.licensePlateLabel"
+          [placeholder]="texts.licensePlatePlaceholder"
+          [ngModel]="licensePlate()"
+          (ngModelChange)="licensePlate.set($event)"
+          name="licensePlate"
+        />
+
+        <nv-input
+          id="deletion-reason"
+          type="text"
+          startIcon="lucideFileText"
+          [label]="texts.reasonLabel"
+          [placeholder]="texts.reasonPlaceholder"
+          [ngModel]="reason()"
+          (ngModelChange)="reason.set($event)"
+          name="reason"
+        />
+
+        <nv-button
+          type="submit"
+          [loading]="loading()"
+          [disabled]="loading()"
+          class="w-full"
+        >
+          <ng-icon name="lucideSend" size="16" />
+          <span>{{ texts.submitButton }}</span>
+        </nv-button>
+      </form>
+    }
+  </nv-card-content>
+</nv-card>
