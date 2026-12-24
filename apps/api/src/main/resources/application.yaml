@@ -128,6 +128,16 @@ nivo:
         sender-email: "${BREVO_SENDER_EMAIL:nivo@angelcorzo.dev}"
         connect-timeout: ${BREVO_CONNECT_TIMEOUT_MS:5000}
         read-timeout: ${BREVO_READ_TIMEOUT_MS:10000}
+  retention:
+    enabled: ${RETENTION_ENABLED:true}
+    invitations:
+      enabled: ${RETENTION_INVITATIONS_ENABLED:true}
+      cron: "${RETENTION_INVITATIONS_CRON:0 0 3 * * *}"
+      grace-days: ${RETENTION_INVITATIONS_GRACE_DAYS:90}
+    notification-logs:
+      enabled: ${RETENTION_NOTIFICATION_LOGS_ENABLED:true}
+      cron: "${RETENTION_NOTIFICATION_LOGS_CRON:0 30 3 * * *}"
+      retention-days: ${RETENTION_NOTIFICATION_LOGS_DAYS:365}
 
 payment:
   enabled: ${PAYMENT_ENABLED:false}
