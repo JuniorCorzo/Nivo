@@ -1,5 +1,6 @@
 package dev.angelcorzo.nivo.infrastructure.adapter.jpa.userinvitation;
 
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -66,4 +67,19 @@ public interface UserInvitationsRepositoryData extends JpaRepository<UserInvitat
   @Modifying(clearAutomatically = true, flushAutomatically = true)
   @Query(value = "UPDATE UserInvitationsData u SET u.status = 'REVOKED' WHERE u.id = :id")
   int revokeInvitation(@Param("id") UUID id);
+
+  /**
+   * Permanently deletes {@code EXPIRED} and {@code REVOKED} invitations older than {@code cutoff}.
+   *
+   * @param cutoff
+   *          exclusive upper bound evaluated against {@code COALESCE(expired_at, updated_at, created_at)}
+   * @return number of deleted rows
+   */
+  @Modifying(clearAutomatically = true, flushAutomatically = true)
+  @Query(value = """
+    DELETE FROM user_invitations
+    WHERE status IN ('EXPIRED', 'REVOKED')
+      AND COALESCE(expired_at, updated_at, created_at) < :cutoff
+    """, nativeQuery = true)
+  int purgeExpiredAndRevokedBefore(@Param("cutoff") OffsetDateTime cutoff);
 }

@@ -1,6 +1,7 @@
 package dev.angelcorzo.nivo.domain.model.userinvitations.gateways;
 
 import dev.angelcorzo.nivo.domain.model.userinvitations.UserInvitations;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -69,4 +70,13 @@ public interface UserInvitationsRepository {
    * @return {@code true} if the invitation was successfully revoked, {@code false} otherwise.
    */
   Boolean revokeInvitation(UUID id);
+
+  /**
+   * Permanently purges {@code EXPIRED} and {@code REVOKED} invitations older than {@code cutoff}.
+   *
+   * @param cutoff
+   *          exclusive upper bound evaluated against expiration/update/creation timestamp
+   * @return number of purged invitation rows
+   */
+  int purgeExpiredAndRevokedBefore(OffsetDateTime cutoff);
 }
