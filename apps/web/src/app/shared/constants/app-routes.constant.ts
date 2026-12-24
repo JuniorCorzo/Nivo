@@ -31,6 +31,10 @@ export const APP_ROUTE_PATHS = {
     privacyPolicy: "privacidad",
     root: "legal",
   },
+  privacy: {
+    deletionRequest: "deletion-request",
+    root: "privacy",
+  },
 } as const;
 
 const parkingLotsRoute = `/app/${parkingLotsSegment}`;
@@ -69,5 +73,8 @@ export const APP_ROUTES = {
   },
   legal: {
     privacyPolicy: "/legal/privacidad",
+  },
+  privacy: {
+    deletionRequest: "/privacy/deletion-request",
   },
 } as const;
