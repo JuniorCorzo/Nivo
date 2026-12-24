@@ -99,6 +99,10 @@ public class UsersData {
   @Column(name = "deleted_at", columnDefinition = "TIMESTAMPTZ")
   private OffsetDateTime deletedAt;
 
+  /** Timestamp when the soft-deleted user's personal data was anonymized. */
+  @Column(name = "anonymized_at", columnDefinition = "TIMESTAMPTZ")
+  private OffsetDateTime anonymizedAt;
+
   @OneToMany(mappedBy = "owner", fetch = FetchType.LAZY, targetEntity = ParkingLotsData.class)
   @JsonManagedReference("parking-lot-owner")
   @ToString.Exclude

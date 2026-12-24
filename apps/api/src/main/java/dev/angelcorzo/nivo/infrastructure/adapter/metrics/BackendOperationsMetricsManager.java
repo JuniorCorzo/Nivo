@@ -16,6 +16,7 @@ public class BackendOperationsMetricsManager {
   private final Counter rateLimitedCounter;
   private final Counter cacheHitCounter;
   private final Counter cacheMissCounter;
+  private final Counter usersAnonymizedCounter;
   private final Timer csvExportTimer;
 
   public BackendOperationsMetricsManager(final MeterRegistry meterRegistry) {
@@ -27,6 +28,7 @@ public class BackendOperationsMetricsManager {
     this.rateLimitedCounter = meterRegistry.counter("public.api.availability.rate_limited.total");
     this.cacheHitCounter = meterRegistry.counter("public.api.availability.cache.hit");
     this.cacheMissCounter = meterRegistry.counter("public.api.availability.cache.miss");
+    this.usersAnonymizedCounter = meterRegistry.counter("users.retention.anonymized.total");
     this.csvExportTimer = meterRegistry.timer("reports.csv.export.duration");
   }
 
@@ -62,6 +64,18 @@ public class BackendOperationsMetricsManager {
 
   public void recordAvailabilityCacheMiss() {
     cacheMissCounter.increment();
+  }
+
+  /**
+   * Records the number of soft-deleted user accounts anonymized by the retention purge job.
+   *
+   * @param count
+   *          Number of anonymized accounts; non-positive values are ignored.
+   */
+  public void recordUsersAnonymized(final int count) {
+    if (count > 0) {
+      usersAnonymizedCounter.increment(count);
+    }
   }
 
   public void recordAnalyticsQueryDuration(final String view, final Runnable query) {

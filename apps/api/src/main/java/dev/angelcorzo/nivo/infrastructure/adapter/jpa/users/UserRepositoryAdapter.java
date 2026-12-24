@@ -5,6 +5,7 @@ import dev.angelcorzo.nivo.domain.model.users.enums.Roles;
 import dev.angelcorzo.nivo.domain.model.users.gateways.UsersRepository;
 import dev.angelcorzo.nivo.infrastructure.adapter.jpa.helper.AdapterOperations;
 import dev.angelcorzo.nivo.infrastructure.adapter.jpa.users.mapper.UserMapper;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -209,5 +210,21 @@ public class UserRepositoryAdapter extends AdapterOperations<Users, UsersData, U
   @Transactional(readOnly = true)
   public List<Users> findAllByTenantId(UUID tenantId) {
     return toList(this.repository.findAllByTenantId(tenantId));
+  }
+
+  /**
+   * Anonymizes soft-deleted users whose {@code deleted_at} timestamp is on or before {@code cutoff} and that have not
+   * yet been anonymized.
+   *
+   * @param cutoff
+   *          Upper bound for {@code deleted_at} (inclusive).
+   * @param anonymizedAt
+   *          Timestamp recorded as {@code anonymized_at} and {@code updated_at}.
+   * @return The number of user rows anonymized.
+   */
+  @Override
+  @Transactional
+  public int anonymizeDeletedUsersBefore(final OffsetDateTime cutoff, final OffsetDateTime anonymizedAt) {
+    return this.repository.anonymizeDeletedUsersBefore(cutoff, anonymizedAt);
   }
 }
