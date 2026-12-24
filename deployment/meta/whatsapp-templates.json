@@ -1,0 +1,100 @@
+[
+  {
+    "name": "nivo_ticket_opened",
+    "language": "es",
+    "category": "UTILITY",
+    "parameter_format": "POSITIONAL",
+    "components": [
+      {
+        "type": "BODY",
+        "text": "Hola {{1}}, registramos el ingreso de tu vehículo {{2}} en {{3}} el {{4}}. Tu número de ticket es {{5}}. Puedes consultar tu comprobante en {{6}}. Gracias por usar nuestro servicio.",
+        "example": {
+          "body_text": [
+            [
+              "Carlos Gómez",
+              "ABC123",
+              "Nivo Parqueadero",
+              "23/12/2026 14:30",
+              "TCK-8F4A21",
+              "https://nivo.dev/public-ticket/8f4a21"
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "nivo_ticket_closed",
+    "language": "es",
+    "category": "UTILITY",
+    "parameter_format": "POSITIONAL",
+    "components": [
+      {
+        "type": "BODY",
+        "text": "Hola {{1}}, tu ticket {{2}} para el vehículo {{3}} en {{4}} fue cerrado el {{5}}. Resumen: {{6}}. Gracias por usar nuestro servicio.",
+        "example": {
+          "body_text": [
+            [
+              "Carlos Gómez",
+              "TCK-8F4A21",
+              "ABC123",
+              "Nivo Parqueadero",
+              "23/12/2026 16:45",
+              "Total: 12000 COP"
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "nivo_payment_checkout",
+    "language": "es",
+    "category": "UTILITY",
+    "parameter_format": "POSITIONAL",
+    "components": [
+      {
+        "type": "BODY",
+        "text": "Hola {{1}}, tienes un pago pendiente en {{2}} por {{3}} {{4}} (Ref. {{5}}). Completa tu pago antes del {{6}} en el siguiente enlace: {{7}}. Gracias por usar nuestro servicio.",
+        "example": {
+          "body_text": [
+            [
+              "Carlos Gómez",
+              "Nivo Parqueadero",
+              "12000",
+              "COP",
+              "PAY-90210",
+              "23/12/2026 17:15",
+              "https://checkout.nivo.dev/pay/90210"
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "nivo_payment_completed",
+    "language": "es",
+    "category": "UTILITY",
+    "parameter_format": "POSITIONAL",
+    "components": [
+      {
+        "type": "BODY",
+        "text": "Hola {{1}}, tu pago en {{2}} fue confirmado. Monto: {{3}} en moneda {{4}}, medio de pago {{5}}, fecha {{6}}, referencia {{7}}. Comprobante registrado.",
+        "example": {
+          "body_text": [
+            [
+              "Carlos Gómez",
+              "Nivo Parqueadero",
+              "12000",
+              "COP",
+              "Efectivo",
+              "23/12/2026 16:45",
+              "PAY-90210"
+            ]
+          ]
+        }
+      }
+    ]
+  }
+]
