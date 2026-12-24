@@ -10,6 +10,7 @@ import {
   provideSentry,
   provideSentryErrorHandler,
   provideSentryTracing,
+  sanitizeSentryBreadcrumb,
   sanitizeSentryEvent,
   shouldInitializeSentry,
 } from "./sentry.config";
@@ -121,8 +122,31 @@ describe("sentry.config", () => {
       >[0];
 
       expect(calledOptions?.beforeSend).toBe(sanitizeSentryEvent);
+      expect(calledOptions?.beforeBreadcrumb).toBe(sanitizeSentryBreadcrumb);
 
       const sanitized = sanitizeSentryEvent({
+        breadcrumbs: [
+          {
+            data: {
+              note: "Contact +57 300 123 4567",
+              plate: "ABC123",
+            },
+            message: "Driver driver@example.com checked in ABC-12D",
+          },
+        ],
+        exception: {
+          values: [
+            {
+              value:
+                "Lookup failed for plate XYZ98A email owner@nivo.dev phone 3001234567",
+            },
+          ],
+        },
+        extra: {
+          detail: "Plate KLM456 belongs to test@nivo.dev",
+          phone: "3001234567",
+        },
+        message: "Error for driver@example.com plate ABC123",
         request: {
           cookies: { refresh_token: "secret" },
           headers: {
@@ -130,6 +154,7 @@ describe("sentry.config", () => {
             "Content-Type": "application/json",
             Cookie: "session=abc",
           },
+          query_string: "plate=ABC123&email=driver@example.com",
           url: "https://nivo.dev/api/tickets",
         },
         type: undefined,
@@ -142,10 +167,28 @@ describe("sentry.config", () => {
       });
 
       expect(sanitized.user).toBeUndefined();
+      expect(sanitized.message).toBe(
+        "Error for [EMAIL_REDACTED] plate [PLATE_REDACTED]"
+      );
+      expect(sanitized.exception?.values?.[0]?.value).toBe(
+        "Lookup failed for plate [PLATE_REDACTED] email [EMAIL_REDACTED] phone [PHONE_REDACTED]"
+      );
+      expect(sanitized.extra).toEqual({
+        detail: "Plate [PLATE_REDACTED] belongs to [EMAIL_REDACTED]",
+        phone: "[REDACTED]",
+      });
+      expect(sanitized.breadcrumbs?.[0]).toEqual({
+        data: {
+          note: "Contact [PHONE_REDACTED]",
+          plate: "[REDACTED]",
+        },
+        message: "Driver [EMAIL_REDACTED] checked in [PLATE_REDACTED]",
+      });
       expect(sanitized.request).toEqual({
         headers: {
           "Content-Type": "application/json",
         },
+        query_string: "plate=[PLATE_REDACTED]&email=[EMAIL_REDACTED]",
         url: "https://nivo.dev/api/tickets",
       });
     });
