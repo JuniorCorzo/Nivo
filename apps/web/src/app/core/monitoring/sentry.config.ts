@@ -97,7 +97,7 @@ export const sanitizeSentryEvent = (
   >
 ) => {
   if (event.user) {
-    event.user = event.user.id ? { id: event.user.id } : undefined;
+    delete event.user;
   }
 
   if (event.request) {

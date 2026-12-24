@@ -14,16 +14,35 @@ import {
   shouldInitializeSentry,
 } from "./sentry.config";
 
+interface GlobalWithProcess {
+  process?: {
+    env?: Record<string, string | undefined>;
+  };
+}
+
+const getProcessEnv = (): Record<string, string | undefined> | undefined => {
+  /* SAFETY: globalThis in Node/Vitest environments may expose process.env */
+  return (globalThis as typeof globalThis & GlobalWithProcess).process?.env;
+};
+
 describe("sentry.config", () => {
-  const originalEnv = { ...process.env };
+  const originalEnv = { ...getProcessEnv() };
 
   afterEach(() => {
-    process.env = { ...originalEnv };
+    const env = getProcessEnv();
+    if (env) {
+      for (const key of Object.keys(env)) {
+        if (!(key in originalEnv)) {
+          delete env[key];
+        }
+      }
+      Object.assign(env, originalEnv);
+    }
   });
 
   describe("getSentryDsn", () => {
     it("should return empty string if no environment variable or window is configured", () => {
-      delete process.env["SENTRY_DSN"];
+      delete getProcessEnv()?.["SENTRY_DSN"];
       const dsn = getSentryDsn();
       expect(dsn).toBe("");
     });
@@ -47,7 +66,7 @@ describe("sentry.config", () => {
     });
 
     it("should return false when no dsn is provided and in dev mode", () => {
-      delete process.env["SENTRY_DSN"];
+      delete getProcessEnv()?.["SENTRY_DSN"];
       expect(shouldInitializeSentry()).toBe(false);
     });
   });
@@ -122,7 +141,7 @@ describe("sentry.config", () => {
         },
       });
 
-      expect(sanitized.user).toEqual({ id: "u-123" });
+      expect(sanitized.user).toBeUndefined();
       expect(sanitized.request).toEqual({
         headers: {
           "Content-Type": "application/json",
