@@ -45,6 +45,16 @@ spring:
 | `validate-on-migrate` | `true` | **Integrity protection**. Fails immediately if an already-applied migration file in Git was modified after deployment. |
 | `clean-disabled` | `true` | **Disaster prevention**. Permanently disables `flyway clean` to avoid catastrophic data loss in production. |
 
+### Migration Naming Convention (UTC Timestamps)
+
+- **Legacy migrations (`V1`–`V14`):** frozen. Never rename or edit already-applied sequential migrations (`validate-on-migrate: true`).
+- **New migrations:** always use UTC timestamps with seconds to eliminate version collisions across parallel branches/worktrees:
+  ```text
+  V<YYYYMMDDHHmmss>__<description_snake_case>.sql
+  ```
+  Example: `V20261224190533__add_anonymized_at_to_users.sql`
+- Combined with `out-of-order: true`, independent PRs with older timestamps (or a pending `V15` branch) apply cleanly even if newer timestamp migrations merge first. If two unmerged migrations depend on each other, rebase the unmerged branch and assign a newer UTC timestamp.
+
 ---
 
 ## 3. Zero-Downtime Database Changes: Expand-Contract Pattern
