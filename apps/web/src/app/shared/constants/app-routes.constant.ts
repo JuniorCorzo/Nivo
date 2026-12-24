@@ -27,6 +27,10 @@ export const APP_ROUTE_PATHS = {
     login: "login",
     register: "register",
   },
+  legal: {
+    privacyPolicy: "privacidad",
+    root: "legal",
+  },
 } as const;
 
 const parkingLotsRoute = `/app/${parkingLotsSegment}`;
@@ -62,5 +66,8 @@ export const APP_ROUTES = {
   auth: {
     login: "/auth/login",
     register: "/auth/register",
+  },
+  legal: {
+    privacyPolicy: "/legal/privacidad",
   },
 } as const;

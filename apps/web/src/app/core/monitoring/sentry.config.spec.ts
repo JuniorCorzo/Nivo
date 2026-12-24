@@ -1,6 +1,7 @@
 import { ErrorHandler } from "@angular/core";
 import { TestBed } from "@angular/core/testing";
 import { provideRouter, Router } from "@angular/router";
+import type { init } from "@sentry/angular";
 import { TraceService } from "@sentry/angular";
 
 import {
@@ -9,19 +10,39 @@ import {
   provideSentry,
   provideSentryErrorHandler,
   provideSentryTracing,
+  sanitizeSentryEvent,
   shouldInitializeSentry,
 } from "./sentry.config";
 
+interface GlobalWithProcess {
+  process?: {
+    env?: Record<string, string | undefined>;
+  };
+}
+
+const getProcessEnv = (): Record<string, string | undefined> | undefined => {
+  /* SAFETY: globalThis in Node/Vitest environments may expose process.env */
+  return (globalThis as typeof globalThis & GlobalWithProcess).process?.env;
+};
+
 describe("sentry.config", () => {
-  const originalEnv = { ...process.env };
+  const originalEnv = { ...getProcessEnv() };
 
   afterEach(() => {
-    process.env = { ...originalEnv };
+    const env = getProcessEnv();
+    if (env) {
+      for (const key of Object.keys(env)) {
+        if (!(key in originalEnv)) {
+          delete env[key];
+        }
+      }
+      Object.assign(env, originalEnv);
+    }
   });
 
   describe("getSentryDsn", () => {
     it("should return empty string if no environment variable or window is configured", () => {
-      delete process.env["SENTRY_DSN"];
+      delete getProcessEnv()?.["SENTRY_DSN"];
       const dsn = getSentryDsn();
       expect(dsn).toBe("");
     });
@@ -45,7 +66,7 @@ describe("sentry.config", () => {
     });
 
     it("should return false when no dsn is provided and in dev mode", () => {
-      delete process.env["SENTRY_DSN"];
+      delete getProcessEnv()?.["SENTRY_DSN"];
       expect(shouldInitializeSentry()).toBe(false);
     });
   });
@@ -88,6 +109,45 @@ describe("sentry.config", () => {
           tracePropagationTargets: customTargets,
         })
       );
+    });
+
+    it("should register beforeSend to strip sensitive fields and PII", () => {
+      const mockInit = vi.fn();
+      const dsn = "https://example@sentry.io/123";
+      initSentry({ dsn }, mockInit);
+
+      const calledOptions = mockInit.mock.calls[0]?.[0] as Parameters<
+        typeof init
+      >[0];
+
+      expect(calledOptions?.beforeSend).toBe(sanitizeSentryEvent);
+
+      const sanitized = sanitizeSentryEvent({
+        request: {
+          cookies: { refresh_token: "secret" },
+          headers: {
+            Authorization: "Bearer token",
+            "Content-Type": "application/json",
+            Cookie: "session=abc",
+          },
+          url: "https://nivo.dev/api/tickets",
+        },
+        type: undefined,
+        user: {
+          email: "driver@example.com",
+          id: "u-123",
+          ip_address: "190.1.2.3",
+          username: "juan",
+        },
+      });
+
+      expect(sanitized.user).toBeUndefined();
+      expect(sanitized.request).toEqual({
+        headers: {
+          "Content-Type": "application/json",
+        },
+        url: "https://nivo.dev/api/tickets",
+      });
     });
   });
 

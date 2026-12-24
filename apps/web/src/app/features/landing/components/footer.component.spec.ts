@@ -65,4 +65,17 @@ describe("FooterComponent", () => {
 
     expect(emitted).toBe(true);
   });
+
+  it("should render a link to the privacy policy page", () => {
+    /* SAFETY: Fixture native element is an HTMLElement */
+    const compiled = fixture.nativeElement as HTMLElement;
+    const privacyLink = compiled.querySelector(
+      'a[href="/legal/privacidad"]'
+    ) as HTMLAnchorElement | null;
+
+    expect(privacyLink).toBeTruthy();
+    expect(privacyLink?.textContent).toContain(
+      APP_TEXTS.landing.footer.privacyPolicy
+    );
+  });
 });

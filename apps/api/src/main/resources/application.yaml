@@ -125,7 +125,7 @@ nivo:
         api-key: "${BREVO_API_KEY:xkeysib-dev-key}"
         url: "${BREVO_API_URL:https://api.brevo.com/v3}"
         sender-name: "${BREVO_SENDER_NAME:Nivo}"
-        sender-email: "${BREVO_SENDER_EMAIL:noreply@nivo.dev}"
+        sender-email: "${BREVO_SENDER_EMAIL:nivo@angelcorzo.dev}"
         connect-timeout: ${BREVO_CONNECT_TIMEOUT_MS:5000}
         read-timeout: ${BREVO_READ_TIMEOUT_MS:10000}
 
@@ -134,11 +134,11 @@ payment:
 
 app:
   currency: "${APP_CURRENCY:COP}"
-  cta-url: "${APP_CTA_URL:https://nivo.dev/cta}"
+  cta-url: "${APP_CTA_URL:https://nivo.angelcorzo.dev/auth/login}"
   company-name: "${APP_COMPANY_NAME:Nivo}"
-  support-url: "${APP_SUPPORT_URL:https://nivo.dev/support}"
-  social-url: "${APP_SOCIAL_URL:https://nivo.dev/social}"
-  unsubscribe-url: "${APP_UNSUBSCRIBE_URL:https://nivo.dev/unsubscribe}"
+  support-url: "${APP_SUPPORT_URL:https://nivo.angelcorzo.dev/legal/privacidad}"
+  social-url: "${APP_SOCIAL_URL:https://nivo.angelcorzo.dev}"
+  unsubscribe-url: "${APP_UNSUBSCRIBE_URL:https://nivo.angelcorzo.dev/legal/privacidad}"
   address-company: "${APP_ADDRESS_COMPANY:123 Main St, City, Country}"
   account-creation-enabled: ${ACCOUNT_CREATION_ENABLED:false}
 
@@ -171,5 +171,5 @@ scalar:
 sentry:
   dsn: "${SENTRY_DSN:}"
   traces-sample-rate: "${SENTRY_TRACES_SAMPLE_RATE:0.2}"
-  send-default-pii: ${SENTRY_SEND_DEFAULT_PII:true}
+  send-default-pii: ${SENTRY_SEND_DEFAULT_PII:false}
   environment: "${SENTRY_ENVIRONMENT:${SPRING_PROFILES_ACTIVE:production}}"
