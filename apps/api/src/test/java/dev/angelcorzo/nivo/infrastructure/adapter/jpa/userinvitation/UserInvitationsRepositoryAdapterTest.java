@@ -6,6 +6,8 @@ import static org.mockito.Mockito.*;
 import dev.angelcorzo.nivo.domain.model.userinvitations.UserInvitationStatus;
 import dev.angelcorzo.nivo.domain.model.userinvitations.UserInvitations;
 import dev.angelcorzo.nivo.infrastructure.adapter.jpa.userinvitation.mapper.UserInvitationsMapper;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -104,5 +106,17 @@ class UserInvitationsRepositoryAdapterTest {
 
     assertThat(result).isNotNull().isEqualTo(entity);
     verify(repository).saveAndFlush(any());
+  }
+
+  @Test
+  @DisplayName("Should delegate purge of expired and revoked invitations before cutoff")
+  void shouldPurgeExpiredAndRevokedBeforeCutoff() {
+    final OffsetDateTime cutoff = OffsetDateTime.of(2026, 9, 25, 3, 0, 0, 0, ZoneOffset.UTC);
+    when(this.repository.purgeExpiredAndRevokedBefore(cutoff)).thenReturn(4);
+
+    final int deleted = this.adapter.purgeExpiredAndRevokedBefore(cutoff);
+
+    assertThat(deleted).isEqualTo(4);
+    verify(this.repository).purgeExpiredAndRevokedBefore(cutoff);
   }
 }
