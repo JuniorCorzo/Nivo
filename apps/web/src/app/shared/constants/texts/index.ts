@@ -1,6 +1,7 @@
 import { AUTH_TEXTS } from "./auth.texts";
 import { DATA_TABLE_TEXTS, SERVER_TEXTS } from "./common.texts";
 import { DASHBOARD_TEXTS } from "./dashboard.texts";
+import { DATA_DELETION_TEXTS } from "./data-deletion.texts";
 import { LANDING_TEXTS } from "./landing.texts";
 import { LEGAL_TEXTS } from "./legal.texts";
 import { SIDEBAR_TEXTS } from "./navigation.texts";
@@ -23,6 +24,7 @@ import { USERS_TEXTS } from "./users.texts";
 export * from "./auth.texts";
 export * from "./common.texts";
 export * from "./dashboard.texts";
+export * from "./data-deletion.texts";
 export * from "./landing.texts";
 export * from "./legal.texts";
 export * from "./navigation.texts";
@@ -38,6 +40,7 @@ export const APP_TEXTS = {
   auth: AUTH_TEXTS,
   checkIn: CHECK_IN_TEXTS,
   dashboard: DASHBOARD_TEXTS,
+  dataDeletion: DATA_DELETION_TEXTS,
   dataTable: DATA_TABLE_TEXTS,
   landing: LANDING_TEXTS,
   legal: LEGAL_TEXTS,

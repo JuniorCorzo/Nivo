@@ -78,6 +78,25 @@ export const routes: Routes = [
     path: APP_ROUTE_PATHS.legal.root,
   },
   {
+    children: [
+      {
+        loadComponent: async () => {
+          const m =
+            await import("@features/legal/pages/data-deletion-request-page/data-deletion-request-page");
+          return m.DataDeletionRequestPageComponent;
+        },
+        path: APP_ROUTE_PATHS.privacy.deletionRequest,
+        title: APP_TEXTS.dataDeletion.pageTitle,
+      },
+    ],
+    loadComponent: async () => {
+      const m =
+        await import("@features/legal/components/legal-layout/legal-layout.component");
+      return m.LegalLayoutComponent;
+    },
+    path: APP_ROUTE_PATHS.privacy.root,
+  },
+  {
     canActivate: [authGuard],
     children: [
       {
