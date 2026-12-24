@@ -1,0 +1,104 @@
+<nv-card class="h-full">
+  <nv-card-header>
+    <nv-card-title>{{ texts.title }}</nv-card-title>
+    <nv-card-description>{{ texts.description }}</nv-card-description>
+  </nv-card-header>
+
+  <nv-card-content class="space-y-5">
+    <form class="space-y-4" (ngSubmit)="onLookup()" novalidate>
+      <nv-input
+        id="lookup-tracking-code"
+        type="text"
+        [required]="true"
+        startIcon="lucideHash"
+        [label]="texts.trackingCodeLabel"
+        [placeholder]="texts.trackingCodePlaceholder"
+        [ngModel]="trackingCode()"
+        (ngModelChange)="trackingCode.set($event)"
+        name="trackingCode"
+      />
+
+      <nv-input
+        id="lookup-email"
+        type="email"
+        [required]="true"
+        startIcon="lucideMail"
+        [label]="texts.emailLabel"
+        [placeholder]="texts.emailPlaceholder"
+        [ngModel]="email()"
+        (ngModelChange)="email.set($event)"
+        name="lookupEmail"
+      />
+
+      <nv-button
+        type="submit"
+        variant="secondary"
+        [loading]="loading()"
+        [disabled]="!canSubmit()"
+        class="w-full"
+      >
+        <ng-icon name="lucideSearch" size="16" />
+        <span>{{ texts.submitButton }}</span>
+      </nv-button>
+    </form>
+
+    @if (error(); as errorMsg) {
+      <nv-alert variant="destructive"> {{ errorMsg }} </nv-alert>
+    }
+    @if (result(); as statusInfo) {
+      <div
+        class="space-y-3 rounded-lg border border-[var(--border)] bg-[var(--muted)]/40 p-4 text-sm"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="font-mono font-semibold text-[var(--foreground)]">
+            {{ statusInfo.trackingCode }}
+          </span>
+          <nv-badge [variant]="badgeVariant()">
+            {{ statusLabels[statusInfo.status] }}
+          </nv-badge>
+        </div>
+
+        <dl class="grid grid-cols-1 gap-2 border-t border-[var(--border)] pt-3">
+          <div class="flex items-center justify-between gap-2">
+            <dt class="text-[var(--muted-foreground)]">
+              {{ texts.resultLabels.createdAt }}
+            </dt>
+            <dd class="font-medium text-[var(--foreground)]">
+              {{ statusInfo.createdAt | date: "medium" }}
+            </dd>
+          </div>
+
+          @if (statusInfo.verifiedAt) {
+            <div class="flex items-center justify-between gap-2">
+              <dt class="text-[var(--muted-foreground)]">
+                {{ texts.resultLabels.verifiedAt }}
+              </dt>
+              <dd class="font-medium text-[var(--foreground)]">
+                {{ statusInfo.verifiedAt | date: "medium" }}
+              </dd>
+            </div>
+          }
+          @if (statusInfo.resolvedAt) {
+            <div class="flex items-center justify-between gap-2">
+              <dt class="text-[var(--muted-foreground)]">
+                {{ texts.resultLabels.resolvedAt }}
+              </dt>
+              <dd class="font-medium text-[var(--foreground)]">
+                {{ statusInfo.resolvedAt | date: "medium" }}
+              </dd>
+            </div>
+          }
+
+          <div class="flex items-center justify-between gap-2">
+            <dt class="text-[var(--muted-foreground)]">
+              {{ texts.resultLabels.updatedAt }}
+            </dt>
+            <dd class="font-medium text-[var(--foreground)]">
+              {{ statusInfo.updatedAt | date: "medium" }}
+            </dd>
+          </div>
+        </dl>
+      </div>
+    }
+  </nv-card-content>
+</nv-card>
