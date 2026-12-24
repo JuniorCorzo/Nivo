@@ -118,6 +118,11 @@ nivo:
     circuit-breaker:
       failure-threshold: ${RATELIMIT_CB_FAILURE_THRESHOLD:3}
       open-duration-ms: ${RATELIMIT_CB_OPEN_DURATION_MS:30000}
+  retention:
+    tickets:
+      cron: "${TICKET_RETENTION_CRON:0 0 3 * * *}"
+      photo-retention-days: ${TICKET_PHOTO_RETENTION_DAYS:90}
+      pii-retention-days: ${TICKET_PII_RETENTION_DAYS:730}
   notification:
     email:
       provider: "${NIVO_EMAIL_PROVIDER:BREVO}"
