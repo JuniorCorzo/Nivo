@@ -64,12 +64,42 @@ class NotificationRecipientResolverTest {
   }
 
   @Test
-  @DisplayName("Should return null for WhatsApp channel")
+  @DisplayName("Should return null for WhatsApp channel when actor contactInfo does not match")
   void shouldReturnNullForWhatsApp() {
-    Users actor = Users.builder().id(UUID.randomUUID()).email("actor@test.com").build();
+    final Users actor = Users.builder().id(UUID.randomUUID()).email("actor@test.com").build();
 
-    UserReference ref = resolver.resolve(actor, "+573001234567", NotificationsChannel.WHATSAPP);
+    final UserReference ref = resolver.resolve(actor, "+573001234567", NotificationsChannel.WHATSAPP);
 
     assertThat(ref).isNull();
+  }
+
+  @Test
+  @DisplayName("Should resolve actor user reference for WhatsApp when normalized phone matches contactInfo")
+  void shouldResolveActorForWhatsAppWhenPhoneMatchesContactInfo() {
+    final Users actor = Users.builder()
+      .id(UUID.randomUUID())
+      .email("actor@test.com")
+      .contactInfo("+57 300-123-4567")
+      .build();
+
+    final UserReference ref = resolver.resolve(actor, "573001234567", NotificationsChannel.WHATSAPP);
+
+    assertThat(ref).isNotNull();
+    assertThat(ref.id()).isEqualTo(actor.getId());
+  }
+
+  @Test
+  @DisplayName("Should resolve actor for WhatsApp when local 10-digit phone matches E.164 contactInfo")
+  void shouldResolveActorForWhatsAppWhenLocalPhoneMatchesE164ContactInfo() {
+    final Users actor = Users.builder()
+      .id(UUID.randomUUID())
+      .email("actor@test.com")
+      .contactInfo("+57 300-123-4567")
+      .build();
+
+    final UserReference ref = resolver.resolve(actor, "3001234567", NotificationsChannel.WHATSAPP);
+
+    assertThat(ref).isNotNull();
+    assertThat(ref.id()).isEqualTo(actor.getId());
   }
 }

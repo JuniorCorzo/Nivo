@@ -122,4 +122,37 @@ class NotificationProcessorTest {
     verify(notificationGateway, never()).sendEmail(any(), any(), any());
     verify(executionContextHolder).clear();
   }
+
+  @Test
+  @DisplayName("Should dispatch WHATSAPP event to sendWhatsApp and not sendEmail")
+  void shouldProcessWhatsAppEventSuccessfully() {
+    final SendNotificationEvent event = SendNotificationEvent.builder()
+      .event("TICKET_OPENED")
+      .notificationEvent(NotificationEvents.TICKET_OPENED)
+      .channel(NotificationsChannel.WHATSAPP)
+      .tenantId(tenantId)
+      .actorUserId(actorUserId)
+      .to("+573001234567")
+      .content(content)
+      .build();
+
+    final NotificationTemplates template = NotificationTemplates.builder()
+      .id(UUID.randomUUID())
+      .templateReference("nivo_ticket_opened")
+      .eventType(NotificationEvents.TICKET_OPENED)
+      .channel(NotificationsChannel.WHATSAPP)
+      .build();
+
+    final NotificationImmutableKey key = NotificationImmutableKey.of(NotificationEvents.TICKET_OPENED,
+      NotificationsChannel.WHATSAPP);
+
+    when(notificationTemplatesCache.getTemplate(key)).thenReturn(Optional.of(template));
+
+    notificationProcessor.processEvent(event);
+
+    verify(executionContextHolder).set(any());
+    verify(notificationGateway).sendWhatsApp(template, "+573001234567", content);
+    verify(notificationGateway, never()).sendEmail(any(), any(), any());
+    verify(executionContextHolder).clear();
+  }
 }
