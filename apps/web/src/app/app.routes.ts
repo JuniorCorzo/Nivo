@@ -59,6 +59,25 @@ export const routes: Routes = [
     title: "Comprobante de Parqueo",
   },
   {
+    children: [
+      {
+        loadComponent: async () => {
+          const m =
+            await import("@features/legal/pages/privacy-policy-page/privacy-policy-page");
+          return m.PrivacyPolicyPageComponent;
+        },
+        path: APP_ROUTE_PATHS.legal.privacyPolicy,
+        title: APP_TEXTS.legal.privacyPolicy.pageTitle,
+      },
+    ],
+    loadComponent: async () => {
+      const m =
+        await import("@features/legal/components/legal-layout/legal-layout.component");
+      return m.LegalLayoutComponent;
+    },
+    path: APP_ROUTE_PATHS.legal.root,
+  },
+  {
     canActivate: [authGuard],
     children: [
       {

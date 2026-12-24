@@ -29,4 +29,17 @@ describe("App Routes", () => {
     expect(registerRoute).toBeDefined();
     expect(registerRoute?.canActivate).toContain(accountCreationGuard);
   });
+
+  it("should expose public 'legal/privacidad' route without auth or public guards", () => {
+    const legalRoute = routes.find((r) => r.path === "legal");
+    expect(legalRoute).toBeDefined();
+    expect(legalRoute?.canActivate).toBeUndefined();
+
+    const privacyRoute = legalRoute?.children?.find(
+      (r) => r.path === "privacidad"
+    );
+    expect(privacyRoute).toBeDefined();
+    expect(privacyRoute?.canActivate).toBeUndefined();
+    expect(privacyRoute?.loadComponent).toBeDefined();
+  });
 });

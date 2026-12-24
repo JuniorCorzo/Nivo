@@ -2,6 +2,7 @@ import { AUTH_TEXTS } from "./auth.texts";
 import { DATA_TABLE_TEXTS, SERVER_TEXTS } from "./common.texts";
 import { DASHBOARD_TEXTS } from "./dashboard.texts";
 import { LANDING_TEXTS } from "./landing.texts";
+import { LEGAL_TEXTS } from "./legal.texts";
 import { SIDEBAR_TEXTS } from "./navigation.texts";
 import {
   CHECK_IN_TEXTS,
@@ -23,6 +24,7 @@ export * from "./auth.texts";
 export * from "./common.texts";
 export * from "./dashboard.texts";
 export * from "./landing.texts";
+export * from "./legal.texts";
 export * from "./navigation.texts";
 export * from "./operations.texts";
 export * from "./parking.texts";
@@ -38,6 +40,7 @@ export const APP_TEXTS = {
   dashboard: DASHBOARD_TEXTS,
   dataTable: DATA_TABLE_TEXTS,
   landing: LANDING_TEXTS,
+  legal: LEGAL_TEXTS,
   operations: OPERATIONS_TEXTS,
   parking: PARKING_TEXTS,
   photoCapture: PHOTO_CAPTURE_TEXTS,

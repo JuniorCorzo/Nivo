@@ -70,6 +70,7 @@ export const LANDING_TEXTS = {
     copyright: "© 2026 Nivo. Todos los derechos reservados.",
     login: "Iniciar Sesión",
     pricing: "Precios",
+    privacyPolicy: "Política de Privacidad",
     register: "Crear Cuenta",
     simulator: "Simulador",
   },
