@@ -94,8 +94,13 @@ class CustomJwtAuthenticationConverterTest {
     }
 
     @Test
-    @DisplayName("Should configure Sentry scope with tenant_id and user")
-    void shouldConfigureSentryScopeWithTenantIdAndUser() {
+    @DisplayName("Should not attach user or tenant_id to Sentry scope")
+    void shouldNotAttachUserOrTenantIdToSentryScope() {
+      io.sentry.Sentry.configureScope(scope -> {
+        scope.removeTag("tenant_id");
+        scope.setUser(null);
+      });
+
       UUID userId = UUID.randomUUID();
       UUID tenantId = UUID.randomUUID();
       Jwt jwt = createJwt("mock-token-value", userId.toString(), tenantId.toString(), "ROLE_MANAGER");
@@ -104,9 +109,8 @@ class CustomJwtAuthenticationConverterTest {
       assertThat(token).isNotNull();
 
       io.sentry.Sentry.configureScope(scope -> {
-        assertThat(scope.getTags().get("tenant_id")).isEqualTo(tenantId.toString());
-        assertThat(scope.getUser()).isNotNull();
-        assertThat(scope.getUser().getId()).isEqualTo(userId.toString());
+        assertThat(scope.getTags()).doesNotContainKey("tenant_id");
+        assertThat(scope.getUser()).isNull();
       });
     }
   }

@@ -23,7 +23,7 @@ public class SentryConfig {
   @Value("${sentry.environment:production}")
   private String environment;
 
-  @Value("${sentry.send-default-pii:true}")
+  @Value("${sentry.send-default-pii:false}")
   private Boolean sendDefaultPii;
 
   @PostConstruct

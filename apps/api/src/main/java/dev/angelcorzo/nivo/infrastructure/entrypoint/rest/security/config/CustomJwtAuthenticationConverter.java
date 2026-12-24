@@ -22,8 +22,8 @@ import org.springframework.security.oauth2.jwt.Jwt;
  * carrying a {@link UserAuthentication} principal.
  *
  * <p>
- * Enforces token validity through {@link ValidateAccessTokenUseCase}, requires {@code sub}, {@code tenantId}, and
- * {@code role} claims, and tags the active Sentry scope with {@code tenant_id} and user ID for error correlation.
+ * Enforces token validity through {@link ValidateAccessTokenUseCase} and requires {@code sub}, {@code tenantId}, and
+ * {@code role} claims.
  */
 @Slf4j
 @Configuration
@@ -42,13 +42,6 @@ public class CustomJwtAuthenticationConverter implements Converter<Jwt, Abstract
 
     if (userId == null || tenantId == null || role == null)
       throw new TokenInvalidException(TokenErrorMessages.INVALID_TOKEN.toString());
-
-    io.sentry.Sentry.configureScope(scope -> {
-      scope.setTag("tenant_id", tenantId);
-      io.sentry.protocol.User user = new io.sentry.protocol.User();
-      user.setId(userId);
-      scope.setUser(user);
-    });
 
     List<SimpleGrantedAuthority> authority = Collections.singletonList(new SimpleGrantedAuthority(role));
 
