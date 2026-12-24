@@ -11,5 +11,7 @@ public interface NotificationPreferencesRepository {
 
   boolean isEnable(NotificationEvents event, NotificationsChannel channel, String to);
 
+  boolean isEnableByUserId(NotificationEvents event, NotificationsChannel channel, UUID userId);
+
   boolean toggleActiveStatus(UUID userId, NotificationEvents event, NotificationsChannel channel);
 }

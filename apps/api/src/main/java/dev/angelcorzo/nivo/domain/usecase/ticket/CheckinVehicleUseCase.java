@@ -114,7 +114,8 @@ public class CheckinVehicleUseCase {
 
     final ParkingTickets ticket = this.parkingTicketsRepository.save(parkingTicket);
 
-    if (user != null) {
+    final boolean hasPhoneNumber = ticket.getPhoneNumber() != null && !ticket.getPhoneNumber().isBlank();
+    if (user != null || hasPhoneNumber) {
       this.ticketNotifier.notifyTicketOpened(ticket);
     }
 

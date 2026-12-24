@@ -128,6 +128,18 @@ nivo:
         sender-email: "${BREVO_SENDER_EMAIL:nivo@angelcorzo.dev}"
         connect-timeout: ${BREVO_CONNECT_TIMEOUT_MS:5000}
         read-timeout: ${BREVO_READ_TIMEOUT_MS:10000}
+    whatsapp:
+      provider: "${NIVO_WHATSAPP_PROVIDER:MOCK}"
+      meta:
+        api-url: "${META_WHATSAPP_API_URL:https://graph.facebook.com}"
+        api-version: "${META_WHATSAPP_API_VERSION:v22.0}"
+        phone-number-id: "${META_WHATSAPP_PHONE_NUMBER_ID:}"
+        access-token: "${META_WHATSAPP_ACCESS_TOKEN:}"
+        app-secret: "${META_WHATSAPP_APP_SECRET:}"
+        default-language: "${META_WHATSAPP_DEFAULT_LANGUAGE:es}"
+        default-country-code: "${META_WHATSAPP_DEFAULT_COUNTRY_CODE:57}"
+        connect-timeout: ${META_WHATSAPP_CONNECT_TIMEOUT_MS:5000}
+        read-timeout: ${META_WHATSAPP_READ_TIMEOUT_MS:10000}
 
 payment:
   enabled: ${PAYMENT_ENABLED:false}

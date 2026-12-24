@@ -1,17 +1,21 @@
 package dev.angelcorzo.nivo.domain.usecase.notification.notifier;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import dev.angelcorzo.nivo.domain.model.authentication.gateway.AuthenticationContextGateway;
 import dev.angelcorzo.nivo.domain.model.commons.notifications.enums.NotificationEvents;
 import dev.angelcorzo.nivo.domain.model.commons.notifications.enums.NotificationsChannel;
 import dev.angelcorzo.nivo.domain.model.commons.notifications.valueobjects.PaymentCheckoutData;
 import dev.angelcorzo.nivo.domain.model.commons.notifications.valueobjects.PaymentCompletedData;
 import dev.angelcorzo.nivo.domain.model.commons.valueobjects.AppProperties;
+import dev.angelcorzo.nivo.domain.model.parkingtickets.ParkingTickets;
 import dev.angelcorzo.nivo.domain.model.payments.Payments;
 import dev.angelcorzo.nivo.domain.model.payments.enums.PaymentsMethods;
 import dev.angelcorzo.nivo.domain.model.tenants.valueobject.TenantReference;
@@ -27,25 +31,29 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 @DisplayName("DefaultPaymentNotifier Tests")
 class DefaultPaymentNotifierTest {
 
   private SendNotificationsUseCase sendNotificationsUseCase;
   private AppProperties appProperties;
+  private AuthenticationContextGateway authenticationContextGateway;
   private DefaultPaymentNotifier notifier;
 
   private final UUID tenantId = UUID.randomUUID();
   private final UUID userId = UUID.randomUUID();
+  private final UUID operatorId = UUID.randomUUID();
   private final UserReference user = new UserReference(userId, "Jane Doe", "jane@example.com", Roles.DRIVER,
-    "9876543210");
+    "+573009876543");
   private final TenantReference tenant = new TenantReference(tenantId, "Tenant Name");
 
   @BeforeEach
   void setUp() {
     sendNotificationsUseCase = mock(SendNotificationsUseCase.class);
     appProperties = mock(AppProperties.class);
-    when(appProperties.getCurrency()).thenReturn("USD");
+    authenticationContextGateway = mock(AuthenticationContextGateway.class);
+    when(appProperties.getCurrency()).thenReturn("COP");
     when(appProperties.getCtaUrl()).thenReturn("https://cta.example.com");
     when(appProperties.getCompanyName()).thenReturn("Nivo Inc");
     when(appProperties.getSupportUrl()).thenReturn("https://support.example.com");
@@ -53,7 +61,7 @@ class DefaultPaymentNotifierTest {
     when(appProperties.getUnsubscribeUrl()).thenReturn("https://unsubscribe.example.com");
     when(appProperties.getAddressCompany()).thenReturn("123 Street");
 
-    notifier = new DefaultPaymentNotifier(sendNotificationsUseCase, appProperties);
+    notifier = new DefaultPaymentNotifier(sendNotificationsUseCase, appProperties, authenticationContextGateway);
   }
 
   @Nested
@@ -61,12 +69,12 @@ class DefaultPaymentNotifierTest {
   class NotifyPaymentCheckout {
 
     @Test
-    @DisplayName("Should send notification when payment and user are present")
+    @DisplayName("Should send EMAIL and WHATSAPP when payment and user are present")
     void shouldSendNotificationWhenPaymentAndUserArePresent() {
-      PriceDetailed priceDetailed = PriceDetailed.of("Standard Rate");
+      final PriceDetailed priceDetailed = PriceDetailed.of("Standard Rate");
       priceDetailed.addLine(PriceLine.of("Parking Fee", new BigDecimal("15.00")));
 
-      Payments payment = Payments.builder()
+      final Payments payment = Payments.builder()
         .tenant(tenant)
         .user(user)
         .externalPaymentId("EXT-12345")
@@ -79,13 +87,39 @@ class DefaultPaymentNotifierTest {
 
       verify(sendNotificationsUseCase).send(eq(NotificationEvents.PAYMENT_CHECKOUT),
         eq(NotificationsChannel.EMAIL), eq("jane@example.com"), any(PaymentCheckoutData.class), eq(tenantId),
-        eq(userId));
+        eq(userId), eq(userId));
+      verify(sendNotificationsUseCase).send(eq(NotificationEvents.PAYMENT_CHECKOUT),
+        eq(NotificationsChannel.WHATSAPP), eq("+573009876543"), any(PaymentCheckoutData.class), eq(tenantId),
+        eq(userId), eq(userId));
+    }
+
+    @Test
+    @DisplayName("Should send WHATSAPP for walk-in payment using ticket phoneNumber and operator actorUserId")
+    void shouldSendWhatsAppForWalkInPaymentCheckout() {
+      when(authenticationContextGateway.getCurrentUserId()).thenReturn(operatorId);
+      final PriceDetailed priceDetailed = PriceDetailed.of("Standard Rate");
+      final ParkingTickets ticket = ParkingTickets.builder().phoneNumber("+573001234567").build();
+
+      final Payments payment = Payments.builder()
+        .tenant(tenant)
+        .user(null)
+        .parkingTicket(ticket)
+        .externalPaymentId("EXT-999")
+        .amount(new BigDecimal("12000"))
+        .checkoutUrl("https://checkout.example.com/pay/999")
+        .build();
+
+      notifier.notifyPaymentCheckout(payment, priceDetailed, "Payment for ticket");
+
+      verify(sendNotificationsUseCase).send(eq(NotificationEvents.PAYMENT_CHECKOUT),
+        eq(NotificationsChannel.WHATSAPP), eq("+573001234567"), any(PaymentCheckoutData.class), eq(tenantId),
+        eq(operatorId), isNull());
     }
 
     @Test
     @DisplayName("Should not send notification when payment is null")
     void shouldNotSendNotificationWhenPaymentIsNull() {
-      PriceDetailed priceDetailed = PriceDetailed.of("Standard Rate");
+      final PriceDetailed priceDetailed = PriceDetailed.of("Standard Rate");
 
       notifier.notifyPaymentCheckout(null, priceDetailed, "Payment for ticket");
 
@@ -93,11 +127,11 @@ class DefaultPaymentNotifierTest {
     }
 
     @Test
-    @DisplayName("Should not send notification when payment user is null")
+    @DisplayName("Should not send notification when both user and ticket phoneNumber are missing")
     void shouldNotSendNotificationWhenPaymentUserIsNull() {
-      PriceDetailed priceDetailed = PriceDetailed.of("Standard Rate");
+      final PriceDetailed priceDetailed = PriceDetailed.of("Standard Rate");
 
-      Payments payment = Payments.builder()
+      final Payments payment = Payments.builder()
         .tenant(tenant)
         .user(null)
         .externalPaymentId("EXT-12345")
@@ -115,9 +149,9 @@ class DefaultPaymentNotifierTest {
   class NotifyPaymentCompleted {
 
     @Test
-    @DisplayName("Should send notification when payment and user are present")
+    @DisplayName("Should send EMAIL and WHATSAPP with populated paymentCurrency")
     void shouldSendNotificationWhenPaymentAndUserArePresent() {
-      Payments payment = Payments.builder()
+      final Payments payment = Payments.builder()
         .tenant(tenant)
         .user(user)
         .externalPaymentId("EXT-12345")
@@ -128,9 +162,14 @@ class DefaultPaymentNotifierTest {
 
       notifier.notifyPaymentCompleted(payment);
 
+      final ArgumentCaptor<PaymentCompletedData> dataCaptor = ArgumentCaptor.forClass(PaymentCompletedData.class);
       verify(sendNotificationsUseCase).send(eq(NotificationEvents.PAYMENT_COMPLETED),
-        eq(NotificationsChannel.EMAIL), eq("jane@example.com"), any(PaymentCompletedData.class), eq(tenantId),
-        eq(userId));
+        eq(NotificationsChannel.EMAIL), eq("jane@example.com"), dataCaptor.capture(), eq(tenantId),
+        eq(userId), eq(userId));
+      verify(sendNotificationsUseCase).send(eq(NotificationEvents.PAYMENT_COMPLETED),
+        eq(NotificationsChannel.WHATSAPP), eq("+573009876543"), any(PaymentCompletedData.class), eq(tenantId),
+        eq(userId), eq(userId));
+      assertThat(dataCaptor.getValue().paymentCurrency()).isEqualTo("COP");
     }
 
     @Test
@@ -142,9 +181,9 @@ class DefaultPaymentNotifierTest {
     }
 
     @Test
-    @DisplayName("Should not send notification when payment user is null")
+    @DisplayName("Should not send notification when both user and ticket phoneNumber are missing")
     void shouldNotSendNotificationWhenPaymentUserIsNull() {
-      Payments payment = Payments.builder()
+      final Payments payment = Payments.builder()
         .tenant(tenant)
         .user(null)
         .externalPaymentId("EXT-12345")
