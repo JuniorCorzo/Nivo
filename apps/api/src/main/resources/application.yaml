@@ -134,11 +134,11 @@ payment:
 
 app:
   currency: "${APP_CURRENCY:COP}"
-  cta-url: "${APP_CTA_URL:https://nivo.angelcorzo.dev/cta}"
+  cta-url: "${APP_CTA_URL:https://nivo.angelcorzo.dev/auth/login}"
   company-name: "${APP_COMPANY_NAME:Nivo}"
-  support-url: "${APP_SUPPORT_URL:https://nivo.angelcorzo.dev/support}"
-  social-url: "${APP_SOCIAL_URL:https://nivo.angelcorzo.dev/social}"
-  unsubscribe-url: "${APP_UNSUBSCRIBE_URL:https://nivo.angelcorzo.dev/unsubscribe}"
+  support-url: "${APP_SUPPORT_URL:https://nivo.angelcorzo.dev/legal/privacidad}"
+  social-url: "${APP_SOCIAL_URL:https://nivo.angelcorzo.dev}"
+  unsubscribe-url: "${APP_UNSUBSCRIBE_URL:https://nivo.angelcorzo.dev/legal/privacidad}"
   address-company: "${APP_ADDRESS_COMPANY:123 Main St, City, Country}"
   account-creation-enabled: ${ACCOUNT_CREATION_ENABLED:false}
 
