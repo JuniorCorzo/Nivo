@@ -11,8 +11,11 @@ import io.sentry.protocol.Message;
 import io.sentry.protocol.Request;
 import io.sentry.protocol.SentryException;
 import io.sentry.protocol.User;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -158,7 +161,10 @@ class SentryConfigTest {
       "X-Api-Key", "api-secret",
       "Content-Type", "application/json"));
     request.setQueryString("plate=ABC123&email=driver@example.com");
-    request.setData(Map.of("placa", "XYZ98A", "note", "Call +57 300 123 4567"));
+    request.setData(Map.of(
+      "licensePlate", "XYZ98A",
+      "phoneNumber", "3001234567",
+      "note", "Call +57 300 123 4567"));
     event.setRequest(request);
 
     final Message message = new Message();
@@ -171,6 +177,10 @@ class SentryConfigTest {
     event.setExceptions(List.of(ex));
 
     event.setExtra("phone", "3001234567");
+    event.setExtra("fullName", "Jane Doe");
+    event.setExtra("contactInfo", "WhatsApp");
+    event.setExtra("invitedEmail", "invite@nivo.dev");
+    event.setExtra("photoUrl", "https://cdn.nivo.dev/tickets/123.jpg");
     event.setExtra("detail", "Owner email owner@nivo.dev plate KLM456");
 
     final Breadcrumb breadcrumb = new Breadcrumb("Lookup for ABC123 / driver@example.com");
@@ -186,12 +196,21 @@ class SentryConfigTest {
       .containsOnlyKeys("Content-Type");
     assertThat(sanitized.getRequest().getQueryString())
       .isEqualTo("plate=[PLATE_REDACTED]&email=[EMAIL_REDACTED]");
+    assertThat(sanitized.getRequest().getData())
+      .asInstanceOf(InstanceOfAssertFactories.map(String.class, Object.class))
+      .containsEntry("licensePlate", "[REDACTED]")
+      .containsEntry("phoneNumber", "[REDACTED]")
+      .containsEntry("note", "Call [PHONE_REDACTED]");
     assertThat(sanitized.getMessage().getFormatted())
       .isEqualTo("Failed checkout for [EMAIL_REDACTED] plate [PLATE_REDACTED] phone [PHONE_REDACTED]");
     assertThat(sanitized.getExceptions().getFirst().getValue())
       .isEqualTo("Ticket not found for plate [PLATE_REDACTED] and email [EMAIL_REDACTED]");
     assertThat(sanitized.getExtras())
       .containsEntry("phone", "[REDACTED]")
+      .containsEntry("fullName", "[REDACTED]")
+      .containsEntry("contactInfo", "[REDACTED]")
+      .containsEntry("invitedEmail", "[REDACTED]")
+      .containsEntry("photoUrl", "[REDACTED]")
       .containsEntry("detail", "Owner email [EMAIL_REDACTED] plate [PLATE_REDACTED]");
     assertThat(sanitized.getBreadcrumbs().getFirst().getMessage())
       .isEqualTo("Lookup for [PLATE_REDACTED] / [EMAIL_REDACTED]");
@@ -204,7 +223,12 @@ class SentryConfigTest {
   @DisplayName("Should scrub PII from breadcrumb messages and sensitive keys")
   void shouldScrubPiiInBeforeBreadcrumb() {
     final Breadcrumb breadcrumb = new Breadcrumb("Email driver@example.com phone 300-123-4567 plate DEF789");
-    breadcrumb.setData("placa", "DEF789");
+    breadcrumb.setData("license_plate", "DEF789");
+    breadcrumb.setData("phone_number", "3001234567");
+    breadcrumb.setData("contact_info", "SMS");
+    breadcrumb.setData("full_name", "John Doe");
+    breadcrumb.setData("invited_email", "driver@example.com");
+    breadcrumb.setData("photo_url", "https://cdn.nivo.dev/tickets/456.jpg");
     breadcrumb.setData("status", "200");
 
     final Breadcrumb sanitized = SentryConfig.sanitizeBreadcrumb(breadcrumb, new Hint());
@@ -212,7 +236,84 @@ class SentryConfigTest {
     assertThat(sanitized.getMessage())
       .isEqualTo("Email [EMAIL_REDACTED] phone [PHONE_REDACTED] plate [PLATE_REDACTED]");
     assertThat(sanitized.getData())
-      .containsEntry("placa", "[REDACTED]")
+      .containsEntry("license_plate", "[REDACTED]")
+      .containsEntry("phone_number", "[REDACTED]")
+      .containsEntry("contact_info", "[REDACTED]")
+      .containsEntry("full_name", "[REDACTED]")
+      .containsEntry("invited_email", "[REDACTED]")
+      .containsEntry("photo_url", "[REDACTED]")
       .containsEntry("status", "200");
+  }
+
+  @Test
+  @DisplayName("Should handle null and empty event fields without throwing")
+  void shouldHandleNullAndEmptyEventFields() {
+    final SentryEvent emptyEvent = new SentryEvent();
+
+    final SentryEvent sanitized = SentryConfig.sanitizeEvent(emptyEvent, new Hint());
+
+    assertThat(sanitized.getUser()).isNull();
+    assertThat(sanitized.getRequest()).isNull();
+    assertThat(sanitized.getMessage()).isNull();
+    assertThat(sanitized.getExceptions()).isNull();
+    assertThat(sanitized.getBreadcrumbs()).isNull();
+    assertThat(SentryConfig.sanitizeBreadcrumb(null, new Hint())).isNull();
+    assertThat(SentryConfig.scrubPiiText(null)).isNull();
+    assertThat(SentryConfig.scrubPiiText("")).isEmpty();
+  }
+
+  @Test
+  @DisplayName("Should sanitize string body, nested maps, null keys, empty headers, and null exception entries")
+  void shouldSanitizeEdgeCasesInEventAndBreadcrumb() {
+    final SentryEvent stringBodyEvent = new SentryEvent();
+    final Request stringRequest = new Request();
+    final Map<String, String> headersWithNullKey = new HashMap<>();
+    headersWithNullKey.put(null, "ignored");
+    headersWithNullKey.put("X-Trace", "ok");
+    stringRequest.setHeaders(headersWithNullKey);
+    stringRequest.setData("{\"email\":\"a@b.co\",\"plate\":\"ABC123\"}");
+    stringBodyEvent.setRequest(stringRequest);
+    stringBodyEvent.setMessage(new Message());
+
+    final SentryException nullValueEx = new SentryException();
+    stringBodyEvent.setExceptions(Arrays.asList(null, nullValueEx));
+
+    final SentryEvent sanitizedStringEvent = SentryConfig.sanitizeEvent(stringBodyEvent, new Hint());
+
+    assertThat(sanitizedStringEvent.getRequest().getHeaders()).containsOnlyKeys("X-Trace");
+    assertThat(sanitizedStringEvent.getRequest().getData())
+      .isEqualTo("{\"email\":\"[EMAIL_REDACTED]\",\"plate\":\"[PLATE_REDACTED]\"}");
+    assertThat(sanitizedStringEvent.getMessage().getFormatted()).isNull();
+    assertThat(sanitizedStringEvent.getMessage().getMessage()).isNull();
+
+    final SentryEvent nestedEvent = new SentryEvent();
+    final Request nestedRequest = new Request();
+    nestedRequest.setHeaders(Map.of());
+    final Map<Object, Object> nestedMap = new HashMap<>();
+    nestedMap.put("email", "nested@nivo.dev");
+    nestedMap.put("count", 42);
+    nestedMap.put("note", "Plate XYZ789");
+    final Map<Object, Object> bodyMap = new HashMap<>();
+    bodyMap.put(null, "val-with-null-key");
+    bodyMap.put("nested", nestedMap);
+    bodyMap.put("   ", "blank-key-value");
+    nestedRequest.setData(bodyMap);
+    nestedEvent.setRequest(nestedRequest);
+    nestedEvent.setExceptions(List.of());
+
+    final SentryEvent sanitizedNested = SentryConfig.sanitizeEvent(nestedEvent, new Hint());
+
+    assertThat(sanitizedNested.getRequest().getData())
+      .asInstanceOf(InstanceOfAssertFactories.map(String.class, Object.class))
+      .containsEntry("", "val-with-null-key")
+      .containsEntry("   ", "blank-key-value")
+      .extractingByKey("nested")
+      .asInstanceOf(InstanceOfAssertFactories.map(String.class, Object.class))
+      .containsEntry("email", "[REDACTED]")
+      .containsEntry("count", 42)
+      .containsEntry("note", "Plate [PLATE_REDACTED]");
+
+    final Breadcrumb emptyBreadcrumb = new Breadcrumb();
+    assertThat(SentryConfig.sanitizeBreadcrumb(emptyBreadcrumb, new Hint())).isSameAs(emptyBreadcrumb);
   }
 }

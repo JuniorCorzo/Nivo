@@ -8,7 +8,6 @@ import io.sentry.protocol.Message;
 import io.sentry.protocol.Request;
 import io.sentry.protocol.SentryException;
 import jakarta.annotation.PostConstruct;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -43,24 +42,25 @@ public class SentryConfig {
 
   private static final Set<String> SENSITIVE_KEYS = Set.of(
     "authorization",
-    "cedula",
-    "celular",
+    "contact_info",
+    "contactinfo",
     "cookie",
-    "dni",
-    "document",
-    "documento",
     "email",
+    "full_name",
+    "fullname",
+    "invited_email",
+    "invitedemail",
     "license_plate",
     "licenseplate",
-    "mobile",
     "password",
     "phone",
-    "placa",
+    "phone_number",
+    "phonenumber",
+    "photo_url",
+    "photourl",
     "plate",
     "secret",
     "set-cookie",
-    "tel",
-    "telefono",
     "token",
     "x-api-key");
 
@@ -206,10 +206,6 @@ public class SentryConfig {
   }
 
   private static Map<String, Object> sanitizeMap(final Map<String, Object> source) {
-    if (source == null || source.isEmpty()) {
-      return Collections.emptyMap();
-    }
-
     final Map<String, Object> sanitized = new LinkedHashMap<>();
     source.forEach((final String key, final Object value) -> sanitized.put(key, sanitizeEntryValue(key, value)));
     return sanitized;
