@@ -78,6 +78,16 @@ public class NotificationPreferencesRepositoryAdapter
     return this.repository.existsByEventTypeAndChannelAndUser_EmailAndIsEnabledTrue(event, channel, to);
   }
 
+  @Override
+  @Transactional(readOnly = true)
+  public boolean isEnableByUserId(final NotificationEvents event, final NotificationsChannel channel,
+    final UUID userId) {
+    if (userId == null) {
+      return false;
+    }
+    return this.repository.existsByUser_IdAndEventTypeAndChannelAndIsEnabledTrue(userId, event, channel);
+  }
+
   /**
    * Retrieves all notification preferences belonging to the given user.
    *

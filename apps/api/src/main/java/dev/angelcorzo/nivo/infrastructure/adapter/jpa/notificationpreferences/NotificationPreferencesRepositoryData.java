@@ -47,6 +47,9 @@ public interface NotificationPreferencesRepositoryData extends JpaRepository<Not
   boolean existsByEventTypeAndChannelAndUser_EmailAndIsEnabledTrue(NotificationEvents eventType,
     NotificationsChannel channel, String email);
 
+  boolean existsByUser_IdAndEventTypeAndChannelAndIsEnabledTrue(UUID userId, NotificationEvents eventType,
+    NotificationsChannel channel);
+
   /**
    * Retrieves all notification preferences for the given user.
    *

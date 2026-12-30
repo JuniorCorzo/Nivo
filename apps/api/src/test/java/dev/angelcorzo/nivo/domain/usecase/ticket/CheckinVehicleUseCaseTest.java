@@ -152,6 +152,7 @@ class CheckinVehicleUseCaseTest {
       assertThat(ticket.getPhoneNumber()).isEqualTo(phoneNumber);
       assertThat(mockSlot.getStatus()).isEqualTo(SlotStatus.OCCUPIED);
       verify(unplatedTicketSequenceGateway, times(1)).nextTicketCode(any());
+      verify(ticketNotifier, times(1)).notifyTicketOpened(ticket);
     }
 
     @Test

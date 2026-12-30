@@ -7,7 +7,7 @@ import dev.angelcorzo.nivo.infrastructure.adapter.notifications.context.Notifica
 import dev.angelcorzo.nivo.infrastructure.adapter.notifications.context.NotificationExecutionContextHolder;
 import dev.angelcorzo.nivo.infrastructure.adapter.notifications.exceptions.NotificationDeliveryException;
 import dev.angelcorzo.nivo.infrastructure.adapter.notifications.exceptions.retrypredicates.EmailExceptionPredicate;
-import dev.angelcorzo.nivo.infrastructure.adapter.notifications.utils.EmailMaskUtils;
+import dev.angelcorzo.nivo.infrastructure.adapter.notifications.utils.RecipientMaskUtils;
 import dev.angelcorzo.nivo.infrastructure.adapter.notifications.valueobject.NotificationImmutableKey;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,7 +34,7 @@ public class NotificationProcessor {
 
     this.executionContextHolder.set(new NotificationExecutionContext(event.tenantId(), event.actorUserId()));
 
-    final String maskedTo = EmailMaskUtils.mask(event.to());
+    final String maskedTo = RecipientMaskUtils.mask(event.to(), event.channel());
     try {
       log.info("Processing notification event. eventType={}, channel={}, to={}", event.notificationEvent(),
         event.channel(), maskedTo);
@@ -44,9 +44,13 @@ public class NotificationProcessor {
 
       this.notificationTemplatesCache.getTemplate(key).ifPresent(template -> {
         log.debug("Template cache hit for key={}", key);
-        log.debug("Sending email using templateReference={} to={}", template.getTemplateReference(), maskedTo);
+        log.debug("Dispatching notification via channel={} templateReference={} to={}", event.channel(),
+          template.getTemplateReference(), maskedTo);
 
-        this.notificationGateway.sendEmail(template, event.to(), event.content());
+        switch (event.channel()) {
+          case EMAIL -> this.notificationGateway.sendEmail(template, event.to(), event.content());
+          case WHATSAPP -> this.notificationGateway.sendWhatsApp(template, event.to(), event.content());
+        }
       });
     } finally {
       this.executionContextHolder.clear();

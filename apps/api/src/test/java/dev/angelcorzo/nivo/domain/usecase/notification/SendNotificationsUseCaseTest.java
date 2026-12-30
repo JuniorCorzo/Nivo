@@ -44,9 +44,9 @@ class SendNotificationsUseCaseTest {
   @Test
   @DisplayName("Should send non-transactional notification when enabled in preferences")
   void shouldSendNonTransactionalNotificationWhenEnabled() {
-    UUID tenantId = UUID.randomUUID();
-    UUID actorId = UUID.randomUUID();
-    NotificationsData content = mock(NotificationsData.class);
+    final UUID tenantId = UUID.randomUUID();
+    final UUID actorId = UUID.randomUUID();
+    final NotificationsData content = mock(NotificationsData.class);
 
     when(notificationPreferencesRepository.isEnable(any(NotificationEvents.class), any(NotificationsChannel.class),
       anyString())).thenReturn(true);
@@ -54,6 +54,72 @@ class SendNotificationsUseCaseTest {
     useCase.send(NotificationEvents.TICKET_OPENED, NotificationsChannel.EMAIL, "user@example.com", content,
       tenantId, actorId);
 
+    verify(eventBus).publish(any(SendNotificationEvent.class));
+  }
+
+  @Test
+  @DisplayName("Should check preferences by recipientUserId for WHATSAPP when user is registered")
+  void shouldCheckPreferencesByRecipientUserIdForWhatsAppWhenUserIsRegistered() {
+    final UUID tenantId = UUID.randomUUID();
+    final UUID actorId = UUID.randomUUID();
+    final UUID recipientUserId = UUID.randomUUID();
+    final NotificationsData content = mock(NotificationsData.class);
+
+    when(notificationPreferencesRepository.isEnableByUserId(NotificationEvents.TICKET_OPENED,
+      NotificationsChannel.WHATSAPP, recipientUserId)).thenReturn(true);
+
+    useCase.send(NotificationEvents.TICKET_OPENED, NotificationsChannel.WHATSAPP, "+573001234567", content,
+      tenantId, actorId, recipientUserId);
+
+    verify(notificationPreferencesRepository).isEnableByUserId(NotificationEvents.TICKET_OPENED,
+      NotificationsChannel.WHATSAPP, recipientUserId);
+    verify(notificationPreferencesRepository, never()).isEnable(any(), any(), anyString());
+    verify(eventBus).publish(any(SendNotificationEvent.class));
+  }
+
+  @Test
+  @DisplayName("Should skip WHATSAPP when registered user disabled preference")
+  void shouldSkipWhatsAppWhenRegisteredUserDisabledPreference() {
+    final UUID tenantId = UUID.randomUUID();
+    final UUID actorId = UUID.randomUUID();
+    final UUID recipientUserId = UUID.randomUUID();
+    final NotificationsData content = mock(NotificationsData.class);
+
+    when(notificationPreferencesRepository.isEnableByUserId(NotificationEvents.TICKET_OPENED,
+      NotificationsChannel.WHATSAPP, recipientUserId)).thenReturn(false);
+
+    useCase.send(NotificationEvents.TICKET_OPENED, NotificationsChannel.WHATSAPP, "+573001234567", content,
+      tenantId, actorId, recipientUserId);
+
+    verify(eventBus, never()).publish(any());
+  }
+
+  @Test
+  @DisplayName("Should publish WHATSAPP for walk-in guest when recipientUserId is null")
+  void shouldPublishWhatsAppForWalkInGuestWhenRecipientUserIdIsNull() {
+    final UUID tenantId = UUID.randomUUID();
+    final UUID actorId = UUID.randomUUID();
+    final NotificationsData content = mock(NotificationsData.class);
+
+    useCase.send(NotificationEvents.TICKET_OPENED, NotificationsChannel.WHATSAPP, "+573001234567", content,
+      tenantId, actorId, null);
+
+    verifyNoInteractions(notificationPreferencesRepository);
+    verify(eventBus).publish(any(SendNotificationEvent.class));
+  }
+
+  @Test
+  @DisplayName("Should bypass preferences for transactional WHATSAPP events")
+  void shouldBypassPreferencesForTransactionalWhatsAppEvents() {
+    final UUID tenantId = UUID.randomUUID();
+    final UUID actorId = UUID.randomUUID();
+    final UUID recipientUserId = UUID.randomUUID();
+    final NotificationsData content = mock(NotificationsData.class);
+
+    useCase.send(NotificationEvents.PAYMENT_COMPLETED, NotificationsChannel.WHATSAPP, "+573001234567", content,
+      tenantId, actorId, recipientUserId);
+
+    verifyNoInteractions(notificationPreferencesRepository);
     verify(eventBus).publish(any(SendNotificationEvent.class));
   }
 }
