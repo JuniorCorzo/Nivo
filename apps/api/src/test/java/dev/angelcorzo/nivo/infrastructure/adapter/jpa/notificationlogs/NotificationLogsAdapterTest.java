@@ -5,6 +5,8 @@ import static org.mockito.Mockito.*;
 
 import dev.angelcorzo.nivo.domain.model.notificationlogs.NotificationLogs;
 import dev.angelcorzo.nivo.infrastructure.adapter.jpa.notificationlogs.mappers.NotificationLogsMapper;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -55,5 +57,18 @@ class NotificationLogsAdapterTest {
 
     assertThat(result).hasSize(1);
     assertThat(result.get(0)).isEqualTo(entity);
+  }
+
+  @Test
+  @DisplayName("Should delegate anonymization of notification logs older than cutoff")
+  void shouldAnonymizeOlderThanCutoff() {
+    final OffsetDateTime now = OffsetDateTime.of(2026, 12, 24, 3, 30, 0, 0, ZoneOffset.UTC);
+    final OffsetDateTime cutoff = now.minusDays(365);
+    when(this.repository.anonymizeOlderThan(cutoff, now)).thenReturn(5);
+
+    final int updated = this.adapter.anonymizeOlderThan(cutoff, now);
+
+    assertThat(updated).isEqualTo(5);
+    verify(this.repository).anonymizeOlderThan(cutoff, now);
   }
 }

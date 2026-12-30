@@ -86,4 +86,7 @@ public class NotificationLogsData {
   @Column(name = "created_at", updatable = false, columnDefinition = "TIMESTAMPTZ")
   @CreationTimestamp
   private OffsetDateTime createdAt;
+
+  @Column(name = "anonymized_at", columnDefinition = "TIMESTAMPTZ")
+  private OffsetDateTime anonymizedAt;
 }

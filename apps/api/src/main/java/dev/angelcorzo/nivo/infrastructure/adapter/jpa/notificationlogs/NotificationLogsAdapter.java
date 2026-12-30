@@ -4,6 +4,7 @@ import dev.angelcorzo.nivo.domain.model.notificationlogs.NotificationLogs;
 import dev.angelcorzo.nivo.domain.model.notificationlogs.gateways.NotificationLogsRepository;
 import dev.angelcorzo.nivo.infrastructure.adapter.jpa.helper.AdapterOperations;
 import dev.angelcorzo.nivo.infrastructure.adapter.jpa.notificationlogs.mappers.NotificationLogsMapper;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Repository;
@@ -72,5 +73,19 @@ public class NotificationLogsAdapter
   @Override
   public List<NotificationLogs> findAllByTenantId(UUID tenantId) {
     return super.toList(super.repository.findByTenant_Id(tenantId));
+  }
+
+  /**
+   * Anonymizes contact details and clears message/error payloads for notification logs created before {@code cutoff}.
+   *
+   * @param cutoff
+   *          exclusive upper bound for {@code created_at}
+   * @param anonymizedAt
+   *          timestamp recorded on newly anonymized rows
+   * @return number of rows anonymized
+   */
+  @Override
+  public int anonymizeOlderThan(final OffsetDateTime cutoff, final OffsetDateTime anonymizedAt) {
+    return super.repository.anonymizeOlderThan(cutoff, anonymizedAt);
   }
 }
