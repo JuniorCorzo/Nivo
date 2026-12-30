@@ -72,6 +72,11 @@ public class Users {
   private OffsetDateTime deletedAt;
 
   /**
+   * The timestamp when the soft-deleted user's personal data was anonymized. Null if not yet anonymized.
+   */
+  private OffsetDateTime anonymizedAt;
+
+  /**
    * Deactivates the user and records the actor who performed the action.
    *
    * @param actorId

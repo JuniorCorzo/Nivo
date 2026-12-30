@@ -1,6 +1,7 @@
 package dev.angelcorzo.nivo.domain.model.users.gateways;
 
 import dev.angelcorzo.nivo.domain.model.users.Users;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -135,4 +136,16 @@ public interface UsersRepository {
    * @return A list of {@link Users} entities belonging to the tenant.
    */
   List<Users> findAllByTenantId(UUID tenantId);
+
+  /**
+   * Anonymizes soft-deleted users whose {@code deleted_at} timestamp is on or before {@code cutoff} and that have not
+   * yet been anonymized.
+   *
+   * @param cutoff
+   *          Upper bound for {@code deleted_at} (inclusive).
+   * @param anonymizedAt
+   *          Timestamp recorded as {@code anonymized_at} and {@code updated_at}.
+   * @return The number of user rows anonymized.
+   */
+  int anonymizeDeletedUsersBefore(OffsetDateTime cutoff, OffsetDateTime anonymizedAt);
 }

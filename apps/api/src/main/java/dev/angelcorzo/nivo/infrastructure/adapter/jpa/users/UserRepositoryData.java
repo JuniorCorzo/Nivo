@@ -1,6 +1,7 @@
 package dev.angelcorzo.nivo.infrastructure.adapter.jpa.users;
 
 import dev.angelcorzo.nivo.domain.model.users.enums.Roles;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -111,4 +112,30 @@ public interface UserRepositoryData extends JpaRepository<UsersData, UUID> {
   @EntityGraph(attributePaths = {"tenant"})
   @Query("SELECT u FROM UsersData u WHERE u.tenant.id = :tenantId ORDER BY u.createdAt DESC")
   List<UsersData> findAllByTenantId(@Param("tenantId") UUID tenantId);
+
+  /**
+   * Anonymizes soft-deleted users whose {@code deleted_at} timestamp is on or before {@code cutoff} and that have not
+   * yet been anonymized. Uses a native query to bypass Hibernate's {@code @SQLRestriction("deleted_at IS NULL")}.
+   *
+   * @param cutoff
+   *          Upper bound for {@code deleted_at} (inclusive).
+   * @param anonymizedAt
+   *          Timestamp stored in {@code anonymized_at} and {@code updated_at}.
+   * @return The number of rows anonymized.
+   */
+  @Modifying(clearAutomatically = true, flushAutomatically = true)
+  @Query(value = """
+    UPDATE nivo.users
+    SET full_name = 'Deleted User',
+        email = 'deleted-' || id::text || '@anonymized.nivo.local',
+        contact_info = NULL,
+        anonymized_at = :anonymizedAt,
+        updated_at = :anonymizedAt
+    WHERE deleted_at IS NOT NULL
+      AND anonymized_at IS NULL
+      AND deleted_at <= :cutoff
+    """, nativeQuery = true)
+  int anonymizeDeletedUsersBefore(
+    @Param("cutoff") OffsetDateTime cutoff,
+    @Param("anonymizedAt") OffsetDateTime anonymizedAt);
 }

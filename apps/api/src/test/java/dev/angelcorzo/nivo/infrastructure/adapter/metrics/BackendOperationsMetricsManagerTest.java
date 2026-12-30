@@ -63,6 +63,18 @@ class BackendOperationsMetricsManagerTest {
   }
 
   @Test
+  @DisplayName("Contador de retención de usuarios: debe acumular solo conteos positivos sin tags de alta cardinalidad")
+  void shouldTrackUsersAnonymizedCounter() {
+    metricsManager.recordUsersAnonymized(0);
+    metricsManager.recordUsersAnonymized(-2);
+    metricsManager.recordUsersAnonymized(3);
+    metricsManager.recordUsersAnonymized(2);
+
+    assertThat(meterRegistry.get("users.retention.anonymized.total").counter().count()).isEqualTo(5.0);
+    assertThat(meterRegistry.get("users.retention.anonymized.total").counter().getId().getTags()).isEmpty();
+  }
+
+  @Test
   @DisplayName("Timers de base de datos y CSV: deben registrar latencias con tag de vista")
   void shouldRecordAnalyticsQueryAndCsvExportTimers() {
     metricsManager.recordAnalyticsQueryDuration("hourly", () -> {
