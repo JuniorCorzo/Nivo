@@ -9,22 +9,35 @@ public class NotificationDeliveryException extends AppException {
 
   private final int statusCode;
   private final String providerName;
+  private final boolean retryable;
 
-  public NotificationDeliveryException(int statusCode, String providerName, String message) {
-    super(message, statusCode, DEFAULT_ERROR_CODE);
-    this.statusCode = statusCode;
-    this.providerName = providerName;
+  public NotificationDeliveryException(final int statusCode, final String providerName, final String message) {
+    this(statusCode, providerName, message, isRetryableStatusCode(statusCode), null);
   }
 
   public NotificationDeliveryException(
-    int statusCode, String providerName, String message, Throwable cause) {
+    final int statusCode, final String providerName, final String message, final Throwable cause) {
+    this(statusCode, providerName, message, isRetryableStatusCode(statusCode), cause);
+  }
+
+  public NotificationDeliveryException(
+    final int statusCode,
+    final String providerName,
+    final String message,
+    final boolean retryable,
+    final Throwable cause) {
     super(message, statusCode, DEFAULT_ERROR_CODE, cause);
     this.statusCode = statusCode;
     this.providerName = providerName;
+    this.retryable = retryable;
   }
 
   public boolean isRetryable() {
-    return switch (this.statusCode) {
+    return this.retryable;
+  }
+
+  private static boolean isRetryableStatusCode(final int statusCode) {
+    return switch (statusCode) {
       case 429, 500, 502, 503, 504 -> true;
       default -> false;
     };
