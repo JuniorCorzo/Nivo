@@ -43,6 +43,7 @@ public class ParkingTickets {
 
   private SlotSnapshot slotSnapshot;
   private OffsetDateTime closedAt;
+  private OffsetDateTime anonymizedAt;
   private OffsetDateTime createdAt;
   private OffsetDateTime updatedAt;
   private OffsetDateTime deletedAt;

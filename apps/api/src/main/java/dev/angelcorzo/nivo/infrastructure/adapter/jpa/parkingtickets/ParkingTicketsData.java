@@ -89,6 +89,9 @@ public class ParkingTicketsData {
   @Column(name = "closed_at", columnDefinition = "TIMESTAMPTZ")
   private OffsetDateTime closedAt;
 
+  @Column(name = "anonymized_at", columnDefinition = "TIMESTAMPTZ")
+  private OffsetDateTime anonymizedAt;
+
   @Column(name = "created_at", columnDefinition = "TIMESTAMPTZ")
   @CreationTimestamp
   private OffsetDateTime createdAt;
