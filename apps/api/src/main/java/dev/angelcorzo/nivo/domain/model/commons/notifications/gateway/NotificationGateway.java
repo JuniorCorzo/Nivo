@@ -5,4 +5,8 @@ import dev.angelcorzo.nivo.domain.model.notificationtemplates.NotificationTempla
 
 public interface NotificationGateway {
   void sendEmail(NotificationTemplates template, String to, NotificationsData content);
+
+  default void sendWhatsApp(NotificationTemplates template, String to, NotificationsData content) {
+    throw new UnsupportedOperationException("WhatsApp notification provider is not wired yet");
+  }
 }
