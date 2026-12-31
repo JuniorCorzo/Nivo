@@ -41,6 +41,27 @@ class NotificationPreferencesRepositoryAdapterTest {
   }
 
   @Test
+  @DisplayName("Should check if notification is enabled by user ID")
+  void shouldCheckIsEnableByUserId() {
+    UUID userId = UUID.randomUUID();
+    when(repository.existsByUser_IdAndEventTypeAndChannelAndIsEnabledTrue(userId, NotificationEvents.TICKET_OPENED,
+      NotificationsChannel.WHATSAPP)).thenReturn(true);
+
+    boolean enabled = adapter.isEnableByUserId(NotificationEvents.TICKET_OPENED, NotificationsChannel.WHATSAPP, userId);
+
+    assertThat(enabled).isTrue();
+  }
+
+  @Test
+  @DisplayName("Should return false when checking notification preference with null user ID")
+  void shouldReturnFalseWhenUserIdIsNull() {
+    boolean enabled = adapter.isEnableByUserId(NotificationEvents.TICKET_OPENED, NotificationsChannel.WHATSAPP, null);
+
+    assertThat(enabled).isFalse();
+    verifyNoInteractions(repository);
+  }
+
+  @Test
   @DisplayName("Should find all preferences by user ID")
   void shouldFindAllByUserId() {
     UUID userId = UUID.randomUUID();

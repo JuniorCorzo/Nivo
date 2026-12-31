@@ -79,6 +79,31 @@ public class NotificationPreferencesRepositoryAdapter
   }
 
   /**
+   * Checks whether a notification preference is enabled for the given event type, delivery channel, and user ID.
+   *
+   * <p>
+   * Returns {@code false} immediately when {@code userId} is {@code null} to avoid issuing a lookup for anonymous or
+   * unresolved recipients (for example, WhatsApp dispatches without a linked user account).
+   *
+   * @param event
+   *          The {@link NotificationEvents} to evaluate.
+   * @param channel
+   *          The {@link NotificationsChannel} to evaluate.
+   * @param userId
+   *          The UUID of the target user, or {@code null}.
+   * @return {@code true} if an active preference record exists matching all criteria, {@code false} otherwise.
+   */
+  @Override
+  @Transactional(readOnly = true)
+  public boolean isEnableByUserId(final NotificationEvents event, final NotificationsChannel channel,
+    final UUID userId) {
+    if (userId == null) {
+      return false;
+    }
+    return this.repository.existsByUser_IdAndEventTypeAndChannelAndIsEnabledTrue(userId, event, channel);
+  }
+
+  /**
    * Retrieves all notification preferences belonging to the given user.
    *
    * @param userId
