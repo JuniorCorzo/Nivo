@@ -24,6 +24,7 @@ class MetaAppSecretProofGeneratorTest {
   void shouldReturnEmptyWhenMissingInputs() {
     assertThat(MetaAppSecretProofGenerator.generate("token", null)).isEmpty();
     assertThat(MetaAppSecretProofGenerator.generate("token", "   ")).isEmpty();
+    assertThat(MetaAppSecretProofGenerator.generate(null, "secret")).isEmpty();
     assertThat(MetaAppSecretProofGenerator.generate("", "secret")).isEmpty();
   }
 }

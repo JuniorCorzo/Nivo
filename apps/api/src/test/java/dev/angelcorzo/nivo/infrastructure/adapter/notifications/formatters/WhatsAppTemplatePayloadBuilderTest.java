@@ -156,14 +156,147 @@ class WhatsAppTemplatePayloadBuilderTest {
   }
 
   @Test
-  @DisplayName("Should reject template with blank templateReference")
-  void shouldRejectBlankTemplateReference() {
-    final NotificationTemplates template = NotificationTemplates.builder()
-      .templateReference("   ")
+  @DisplayName("Should reject null template, null reference, blank phone, and blank language code")
+  void shouldRejectInvalidBuildArguments() {
+    final NotificationTemplates validTemplate = NotificationTemplates.builder()
+      .templateReference("nivo_ticket_opened")
       .body("Hola {{userName}}.")
       .build();
+    final NotificationTemplates nullReferenceTemplate = NotificationTemplates.builder()
+      .templateReference(null)
+      .body("Hola.")
+      .build();
+    final NotificationTemplates blankReferenceTemplate = NotificationTemplates.builder()
+      .templateReference("   ")
+      .body("Hola.")
+      .build();
 
-    assertThatThrownBy(() -> this.builder.buildPayload(template, "573001234567", null, "es"))
+    assertThatThrownBy(() -> this.builder.buildPayload(null, "573001234567", null, "es"))
       .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> this.builder.buildPayload(nullReferenceTemplate, "573001234567", null, "es"))
+      .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> this.builder.buildPayload(blankReferenceTemplate, "573001234567", null, "es"))
+      .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> this.builder.buildPayload(validTemplate, null, null, "es"))
+      .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> this.builder.buildPayload(validTemplate, "   ", null, "es"))
+      .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> this.builder.buildPayload(validTemplate, "573001234567", null, null))
+      .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> this.builder.buildPayload(validTemplate, "573001234567", null, "   "))
+      .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  @DisplayName("Should omit components when template body is null or blank")
+  void shouldOmitComponentsWhenTemplateBodyIsNullOrBlank() {
+    final NotificationTemplates nullBody = NotificationTemplates.builder()
+      .templateReference("nivo_static_notice")
+      .body(null)
+      .build();
+    final NotificationTemplates blankBody = NotificationTemplates.builder()
+      .templateReference("nivo_static_notice")
+      .body("   ")
+      .build();
+
+    final Map<String, Object> nullPayload = this.builder.buildPayload(nullBody, "573001234567", null, "es");
+    final Map<String, Object> blankPayload = this.builder.buildPayload(blankBody, "573001234567", null, "es");
+
+    assertThat((Map<String, Object>) nullPayload.get("template")).doesNotContainKey("components");
+    assertThat((Map<String, Object>) blankPayload.get("template")).doesNotContainKey("components");
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  @DisplayName("Should resolve keys case-insensitively and fallback for null map, literal null, missing, and control-only values")
+  void shouldResolveCaseInsensitivelyAndFallbackEdgeValues() {
+    final NotificationTemplates template = NotificationTemplates.builder()
+      .templateReference("nivo_ticket_opened")
+      .body("A={{username}} B={{missing}} C={{literalNull}} D={{controlOnly}}.")
+      .build();
+
+    final NotificationsData edgeData = stubData(Map.of(
+      "userName", "Carlos",
+      "literalNull", " NULL ",
+      "controlOnly", "\n\t\r"));
+
+    final Map<String, Object> edgePayload = this.builder.buildPayload(template, "573001234567", edgeData, "es");
+    final List<Map<String, Object>> edgeParams = (List<Map<String, Object>>) ((List<Map<String, Object>>) ((Map<String, Object>) edgePayload
+      .get("template")).get("components"))
+      .getFirst()
+      .get("parameters");
+
+    assertThat(edgeParams).containsExactly(
+      Map.of("type", "text", "text", "Carlos"),
+      Map.of("type", "text", "text", "-"),
+      Map.of("type", "text", "text", "-"),
+      Map.of("type", "text", "text", "-"));
+
+    final NotificationsData nullMapData = stubData(null);
+    final Map<String, Object> nullMapPayload = this.builder.buildPayload(template, "573001234567", nullMapData, "es");
+    final List<Map<String, Object>> nullMapParams = (List<Map<String, Object>>) ((List<Map<String, Object>>) ((Map<String, Object>) nullMapPayload
+      .get("template")).get("components"))
+      .getFirst()
+      .get("parameters");
+
+    assertThat(nullMapParams).containsExactly(
+      Map.of("type", "text", "text", "-"),
+      Map.of("type", "text", "text", "-"),
+      Map.of("type", "text", "text", "-"),
+      Map.of("type", "text", "text", "-"));
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  @DisplayName("Should fallback to dash when truncation backs off before a lone high surrogate at budget 1")
+  void shouldFallbackWhenBudgetOneTruncatesSurrogatePair() {
+    final NotificationTemplates template = NotificationTemplates.builder()
+      .templateReference("nivo_ticket_opened")
+      .body("X".repeat(1023) + "{{userName}}")
+      .build();
+    final NotificationsData data = stubData(Map.of("userName", "\uD83D\uDE97"));
+
+    final Map<String, Object> payload = this.builder.buildPayload(template, "573001234567", data, "es");
+    final List<Map<String, Object>> params = (List<Map<String, Object>>) ((List<Map<String, Object>>) ((Map<String, Object>) payload
+      .get("template")).get("components"))
+      .getFirst()
+      .get("parameters");
+
+    assertThat(params).containsExactly(Map.of("type", "text", "text", "-"));
+  }
+
+  private static NotificationsData stubData(final Map<String, String> values) {
+    return new NotificationsData() {
+      @Override
+      public String companyName() {
+        return "Nivo";
+      }
+
+      @Override
+      public String supportUrl() {
+        return "";
+      }
+
+      @Override
+      public String socialUrl() {
+        return "";
+      }
+
+      @Override
+      public String unsubscribeUrl() {
+        return "";
+      }
+
+      @Override
+      public String companyAddress() {
+        return "";
+      }
+
+      @Override
+      public Map<String, String> toMap() {
+        return values;
+      }
+    };
   }
 }
