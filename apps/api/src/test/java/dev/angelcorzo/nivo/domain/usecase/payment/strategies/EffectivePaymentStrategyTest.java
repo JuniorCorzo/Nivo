@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import dev.angelcorzo.nivo.domain.model.commons.result.Result;
 import dev.angelcorzo.nivo.domain.model.parkingtickets.ParkingTickets;
+import dev.angelcorzo.nivo.domain.model.parkingtickets.enums.ParkingTicketStatus;
 import dev.angelcorzo.nivo.domain.model.parkingtickets.gateways.ParkingTicketsRepository;
 import dev.angelcorzo.nivo.domain.model.payments.Payments;
 import dev.angelcorzo.nivo.domain.model.payments.enums.PaymentStatus;
@@ -27,6 +28,7 @@ import dev.angelcorzo.nivo.domain.usecase.payment.strategies.commands.PaymentCom
 import dev.angelcorzo.nivo.domain.usecase.rate.dtos.PriceDetailed;
 import dev.angelcorzo.nivo.domain.usecase.rate.dtos.PriceLine;
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -72,6 +74,12 @@ class EffectivePaymentStrategyTest {
       UUID ticketId = UUID.randomUUID();
       BigDecimal amount = BigDecimal.valueOf(20000);
       ParkingTickets ticket = ParkingTickets.builder().id(ticketId).build();
+      ParkingTickets closedTicket = ParkingTickets.builder()
+        .id(ticketId)
+        .status(ParkingTicketStatus.CLOSED)
+        .closedAt(OffsetDateTime.now())
+        .totalToCharge(amount)
+        .build();
       PriceDetailed price = createSamplePriceDetailed(amount);
       PaymentCommand command = PaymentCommand.of(ticket, price,
         new NoSendCheckOut(ticketId, UUID.randomUUID(), PaymentsMethods.EFFECTIVE));
@@ -85,6 +93,7 @@ class EffectivePaymentStrategyTest {
         .build();
 
       when(paymentsRepository.processPayment(any(Payments.class))).thenReturn(Result.success(savedPayment));
+      when(parkingTicketsRepository.closeTicket(ticketId)).thenReturn(closedTicket);
 
       // Act
       Result<Payments, PaymentError> result = strategy.processPayment(command);
@@ -92,6 +101,7 @@ class EffectivePaymentStrategyTest {
       // Assert
       assertThat(result.isSuccess()).isTrue();
       assertThat(result.get()).isEqualTo(savedPayment);
+      assertThat(result.get().getParkingTicket()).isSameAs(closedTicket);
 
       verify(parkingTicketsRepository).prepareCheckout(eq(ticketId), argThat(a -> a.compareTo(amount) == 0));
       verify(parkingTicketsRepository).closeTicket(ticketId);
@@ -99,7 +109,7 @@ class EffectivePaymentStrategyTest {
         && t.getAmount().compareTo(amount) == 0 && t.getStatus() == TransactionStatus.APPROVED
         && "COP".equals(t.getCurrency()) && PaymentsMethods.EFFECTIVE.name().equals(t.getPaymentProvider())
         && ("EFF-" + savedPayment.getId()).equals(t.getSupplierRef())));
-      verify(ticketNotifier).notifyTicketClosed(ticket);
+      verify(ticketNotifier).notifyTicketClosed(closedTicket);
       verify(paymentNotifier).notifyPaymentCompleted(savedPayment);
     }
   }

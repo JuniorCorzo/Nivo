@@ -1,6 +1,7 @@
 package dev.angelcorzo.nivo.domain.usecase.payment.strategies;
 
 import dev.angelcorzo.nivo.domain.model.commons.result.Result;
+import dev.angelcorzo.nivo.domain.model.parkingtickets.ParkingTickets;
 import dev.angelcorzo.nivo.domain.model.parkingtickets.gateways.ParkingTicketsRepository;
 import dev.angelcorzo.nivo.domain.model.payments.Payments;
 import dev.angelcorzo.nivo.domain.model.payments.enums.PaymentsMethods;
@@ -43,7 +44,11 @@ public class EffectivePaymentStrategy implements PaymentStrategy {
     try {
       this.parkingTicketsRepository.prepareCheckout(payment.getParkingTicket().getId(), payment.getAmount());
 
-      this.parkingTicketsRepository.closeTicket(payment.getParkingTicket().getId());
+      final ParkingTickets closedTicket = this.parkingTicketsRepository.closeTicket(
+        payment.getParkingTicket().getId());
+      if (closedTicket != null) {
+        payment.setParkingTicket(closedTicket);
+      }
 
       return Result.success(payment);
     } catch (Exception e) {

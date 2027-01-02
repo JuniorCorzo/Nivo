@@ -199,6 +199,28 @@ class DefaultPaymentNotifierTest {
     }
 
     @Test
+    @DisplayName("Should fallback to EFF-<id> payment reference when externalPaymentId is missing on cash payment")
+    void shouldFallbackToEffReferenceForCashPayment() {
+      final UUID paymentId = UUID.randomUUID();
+      final Payments payment = Payments.builder()
+        .id(paymentId)
+        .tenant(tenant)
+        .user(user)
+        .amount(new BigDecimal("20000"))
+        .paymentMethod(PaymentsMethods.EFFECTIVE)
+        .paymentDate(OffsetDateTime.of(2026, 12, 23, 21, 45, 0, 0, ZoneOffset.UTC))
+        .build();
+
+      notifier.notifyPaymentCompleted(payment);
+
+      final ArgumentCaptor<PaymentCompletedData> dataCaptor = ArgumentCaptor.forClass(PaymentCompletedData.class);
+      verify(sendNotificationsUseCase).send(eq(NotificationEvents.PAYMENT_COMPLETED),
+        eq(NotificationsChannel.WHATSAPP), eq("+573009876543"), dataCaptor.capture(), eq(tenantId),
+        eq(userId), eq(userId));
+      assertThat(dataCaptor.getValue().paymentReference()).isEqualTo("EFF-" + paymentId);
+    }
+
+    @Test
     @DisplayName("Should not send notification when payment is null")
     void shouldNotSendNotificationWhenPaymentIsNull() {
       notifier.notifyPaymentCompleted(null);
