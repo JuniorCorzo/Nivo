@@ -105,7 +105,7 @@ class MetaWhatsAppProviderClientTest {
         "{\"messaging_product\":\"whatsapp\",\"messages\":[{\"id\":\"wamid.HBgMNTczMDAxMjM0NTY3\"}]}",
         MediaType.APPLICATION_JSON));
 
-    final String messageId = this.client.sendWhatsApp(template, "300-123-4567", data);
+    final String messageId = this.client.sendWhatsApp(template, "3001234567", data);
 
     assertThat(messageId).isEqualTo("wamid.HBgMNTczMDAxMjM0NTY3");
     this.mockServer.verify();
@@ -266,9 +266,9 @@ class MetaWhatsAppProviderClientTest {
     this.mockServer.expect(requestTo("https://graph.facebook.com/v22.0/106540352242922/messages"))
       .andRespond(withBadRequest()
         .contentType(MediaType.APPLICATION_JSON)
-        .body("{\"error\":{\"message\":\"Bad token test-system-token for +573001234567 and +57 300-123-4567\"}}"));
+        .body("{\"error\":{\"message\":\"Bad token test-system-token for +573001234567 and 573001234567\"}}"));
 
-    assertThatThrownBy(() -> this.client.sendWhatsApp(this.sampleTemplate(), "+57 300-123-4567", this.sampleData()))
+    assertThatThrownBy(() -> this.client.sendWhatsApp(this.sampleTemplate(), "+573001234567", this.sampleData()))
       .isInstanceOf(NotificationDeliveryException.class)
       .satisfies(ex -> {
         final NotificationDeliveryException deliveryEx = (NotificationDeliveryException) ex;
@@ -277,7 +277,7 @@ class MetaWhatsAppProviderClientTest {
         assertThat(deliveryEx.isRetryable()).isFalse();
         assertThat(deliveryEx.getMessage()).doesNotContain("test-system-token");
         assertThat(deliveryEx.getMessage()).doesNotContain("573001234567");
-        assertThat(deliveryEx.getMessage()).doesNotContain("+57 300-123-4567");
+        assertThat(deliveryEx.getMessage()).doesNotContain("+573001234567");
         assertThat(deliveryEx.getMessage()).contains("[REDACTED]");
         assertThat(deliveryEx.getMessage()).contains("***4567");
         assertThat(deliveryEx.getCause()).isNull();

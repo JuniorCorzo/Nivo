@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.angelcorzo.nivo.domain.model.commons.notifications.NotificationsData;
 import dev.angelcorzo.nivo.domain.model.commons.notifications.enums.NotificationsChannel;
+import dev.angelcorzo.nivo.domain.model.commons.notifications.exceptions.InvalidPhoneNumberException;
 import dev.angelcorzo.nivo.domain.model.notificationtemplates.NotificationTemplates;
 import dev.angelcorzo.nivo.infrastructure.adapter.notifications.config.MetaWhatsAppProperties;
 import dev.angelcorzo.nivo.infrastructure.adapter.notifications.enums.WhatsAppProviderType;
@@ -81,7 +82,7 @@ public class MetaWhatsAppProviderClient implements WhatsAppProviderClient {
         normalizedPhone,
         content,
         this.properties.getDefaultLanguage());
-    } catch (final IllegalArgumentException ex) {
+    } catch (final InvalidPhoneNumberException | IllegalArgumentException ex) {
       throw new NotificationDeliveryException(
         400,
         PROVIDER_NAME,
