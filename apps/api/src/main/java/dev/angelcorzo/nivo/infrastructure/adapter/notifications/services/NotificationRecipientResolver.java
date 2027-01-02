@@ -42,24 +42,32 @@ public class NotificationRecipientResolver {
   }
 
   private Optional<Users> resolveByPhone(final Users actorUser, final String recipient) {
-    final String normalizedRecipient = this.normalizeForComparison(recipient);
+    final Optional<String> normalizedRecipient = this.normalizeDestination(recipient);
     if (normalizedRecipient.isEmpty()) {
       return Optional.empty();
     }
 
+    final String targetDigits = normalizedRecipient.get();
     return Optional.ofNullable(actorUser)
       .map(Users::getContactInfo)
       .filter(Predicate.not(String::isBlank))
-      .map(this::normalizeForComparison)
-      .filter(contactDigits -> !contactDigits.isEmpty() && contactDigits.equals(normalizedRecipient))
+      .map(this::normalizeContactInfo)
+      .filter(contactDigits -> !contactDigits.isEmpty() && contactDigits.equals(targetDigits))
       .map(ignored -> actorUser);
   }
 
-  private String normalizeForComparison(final String rawPhone) {
+  private Optional<String> normalizeDestination(final String rawPhone) {
     try {
-      return PhoneNumberNormalizer.normalize(rawPhone, this.metaWhatsAppProperties.getDefaultCountryCode());
+      return Optional.of(PhoneNumberNormalizer.normalize(
+        rawPhone,
+        this.metaWhatsAppProperties.getDefaultCountryCode()));
     } catch (final InvalidPhoneNumberException | IllegalArgumentException ex) {
-      return NON_DIGITS.matcher(rawPhone).replaceAll("");
+      return Optional.empty();
     }
+  }
+
+  private String normalizeContactInfo(final String rawPhone) {
+    return this.normalizeDestination(rawPhone)
+      .orElseGet(() -> NON_DIGITS.matcher(rawPhone).replaceAll(""));
   }
 }

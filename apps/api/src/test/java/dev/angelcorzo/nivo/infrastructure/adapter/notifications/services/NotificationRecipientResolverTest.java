@@ -144,4 +144,18 @@ class NotificationRecipientResolverTest {
 
     assertThat(ref).isNull();
   }
+
+  @Test
+  @DisplayName("Should return null when WhatsApp destination is malformed even if digits match actor contactInfo")
+  void shouldReturnNullForMalformedWhatsAppDestination() {
+    final Users actor = Users.builder()
+      .id(UUID.randomUUID())
+      .email("actor@test.com")
+      .contactInfo("+573001234567")
+      .build();
+
+    final UserReference ref = resolver.resolve(actor, "573001234567x", NotificationsChannel.WHATSAPP);
+
+    assertThat(ref).isNull();
+  }
 }
