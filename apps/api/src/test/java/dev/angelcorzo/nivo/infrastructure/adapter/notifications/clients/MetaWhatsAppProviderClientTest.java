@@ -11,6 +11,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import java.io.IOException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.angelcorzo.nivo.domain.model.commons.notifications.NotificationsData;
 import dev.angelcorzo.nivo.domain.model.commons.notifications.enums.NotificationEvents;
@@ -241,14 +242,21 @@ class MetaWhatsAppProviderClientTest {
 
     this.mockServer.expect(requestTo(urlWithProof))
       .andRespond(request -> {
-        throw new ResourceAccessException("I/O error on POST request for \"" + urlWithProof + "\": timeout");
+        throw new ResourceAccessException(
+          "I/O error on POST request for \"" + urlWithProof + "\": timeout",
+          new IOException("Connection reset while calling " + urlWithProof));
       });
 
     assertThatThrownBy(() -> this.client.sendWhatsApp(this.sampleTemplate(), "+573001234567", this.sampleData()))
       .isInstanceOf(NotificationDeliveryException.class)
       .satisfies(ex -> {
-        assertThat(ex.getMessage()).doesNotContain(expectedProof);
-        assertThat(ex.getMessage()).contains("appsecret_proof=[REDACTED]");
+        final NotificationDeliveryException deliveryEx = (NotificationDeliveryException) ex;
+        assertThat(deliveryEx.getStatusCode()).isEqualTo(500);
+        assertThat(deliveryEx.getProviderName()).isEqualTo("META_WHATSAPP");
+        assertThat(deliveryEx.isRetryable()).isTrue();
+        assertThat(deliveryEx.getMessage()).doesNotContain(expectedProof);
+        assertThat(deliveryEx.getMessage()).contains("appsecret_proof=[REDACTED]");
+        assertThat(deliveryEx.getCause()).isNull();
       });
   }
 
@@ -263,11 +271,16 @@ class MetaWhatsAppProviderClientTest {
     assertThatThrownBy(() -> this.client.sendWhatsApp(this.sampleTemplate(), "+57 300-123-4567", this.sampleData()))
       .isInstanceOf(NotificationDeliveryException.class)
       .satisfies(ex -> {
-        assertThat(ex.getMessage()).doesNotContain("test-system-token");
-        assertThat(ex.getMessage()).doesNotContain("573001234567");
-        assertThat(ex.getMessage()).doesNotContain("+57 300-123-4567");
-        assertThat(ex.getMessage()).contains("[REDACTED]");
-        assertThat(ex.getMessage()).contains("***4567");
+        final NotificationDeliveryException deliveryEx = (NotificationDeliveryException) ex;
+        assertThat(deliveryEx.getStatusCode()).isEqualTo(400);
+        assertThat(deliveryEx.getProviderName()).isEqualTo("META_WHATSAPP");
+        assertThat(deliveryEx.isRetryable()).isFalse();
+        assertThat(deliveryEx.getMessage()).doesNotContain("test-system-token");
+        assertThat(deliveryEx.getMessage()).doesNotContain("573001234567");
+        assertThat(deliveryEx.getMessage()).doesNotContain("+57 300-123-4567");
+        assertThat(deliveryEx.getMessage()).contains("[REDACTED]");
+        assertThat(deliveryEx.getMessage()).contains("***4567");
+        assertThat(deliveryEx.getCause()).isNull();
       });
   }
 

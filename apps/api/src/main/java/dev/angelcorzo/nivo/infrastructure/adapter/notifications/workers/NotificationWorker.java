@@ -1,5 +1,6 @@
 package dev.angelcorzo.nivo.infrastructure.adapter.notifications.workers;
 
+import dev.angelcorzo.nivo.infrastructure.adapter.notifications.exceptions.NotificationDeliveryException;
 import dev.angelcorzo.nivo.infrastructure.adapter.notifications.processors.NotificationProcessor;
 import dev.angelcorzo.nivo.infrastructure.adapter.notifications.queues.SendNotificationQueue;
 import lombok.RequiredArgsConstructor;
@@ -63,11 +64,18 @@ public class NotificationWorker {
       try {
         log.debug("Waiting for notification event from queue");
         this.notificationProcessor.processEvent(queue.take());
-      } catch (InterruptedException e) {
+      } catch (final InterruptedException e) {
         log.warn("Notification event loop interrupted — shutting down worker");
         Thread.currentThread().interrupt();
         break;
-      } catch (Exception ex) {
+      } catch (final NotificationDeliveryException ex) {
+        log.error(
+          "Notification delivery failed in event loop. provider={}, status={}, retryable={}, message={}",
+          ex.getProviderName(),
+          ex.getStatusCode(),
+          ex.isRetryable(),
+          ex.getMessage());
+      } catch (final Exception ex) {
         log.error("Unhandled exception in notification event loop", ex);
       }
     }

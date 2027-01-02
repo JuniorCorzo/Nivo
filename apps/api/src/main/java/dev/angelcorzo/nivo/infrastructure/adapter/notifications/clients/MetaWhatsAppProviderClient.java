@@ -116,7 +116,7 @@ public class MetaWhatsAppProviderClient implements WhatsAppProviderClient {
         PROVIDER_NAME,
         "Meta WhatsApp API error " + statusCode + ": " + safeBody,
         retryable,
-        ex);
+        null);
     } catch (final RestClientException ex) {
       final String safeMessage = this.redactSecrets(ex.getMessage(), to, normalizedPhone, maskedPhone);
       log.error("Meta WhatsApp transport error for to={}: {}", maskedPhone, safeMessage);
@@ -125,7 +125,7 @@ public class MetaWhatsAppProviderClient implements WhatsAppProviderClient {
         PROVIDER_NAME,
         "Meta WhatsApp transport error: " + safeMessage,
         true,
-        ex);
+        null);
     }
   }
 
