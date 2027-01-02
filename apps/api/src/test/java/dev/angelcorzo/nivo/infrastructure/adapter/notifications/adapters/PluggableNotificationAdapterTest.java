@@ -8,7 +8,10 @@ import dev.angelcorzo.nivo.domain.model.commons.notifications.NotificationsData;
 import dev.angelcorzo.nivo.domain.model.commons.notifications.valueobjects.UserInvitedData;
 import dev.angelcorzo.nivo.domain.model.notificationtemplates.NotificationTemplates;
 import dev.angelcorzo.nivo.infrastructure.adapter.notifications.clients.EmailProviderClient;
+import dev.angelcorzo.nivo.infrastructure.adapter.notifications.clients.WhatsAppProviderClient;
 import dev.angelcorzo.nivo.infrastructure.adapter.notifications.enums.EmailProviderType;
+import dev.angelcorzo.nivo.infrastructure.adapter.notifications.enums.WhatsAppProviderType;
+import dev.angelcorzo.nivo.infrastructure.adapter.notifications.exceptions.NotificationDeliveryException;
 import dev.angelcorzo.nivo.infrastructure.adapter.notifications.services.NotificationsLoggerService;
 import java.util.List;
 import java.util.UUID;
@@ -28,6 +31,10 @@ class PluggableNotificationAdapterTest {
   @Mock
   private EmailProviderClient mockClient;
   @Mock
+  private WhatsAppProviderClient metaWhatsAppClient;
+  @Mock
+  private WhatsAppProviderClient mockWhatsAppClient;
+  @Mock
   private NotificationsLoggerService notificationsLoggerService;
 
   private NotificationTemplates template;
@@ -38,6 +45,8 @@ class PluggableNotificationAdapterTest {
   void setUp() {
     lenient().when(brevoClient.getProviderType()).thenReturn(EmailProviderType.BREVO);
     lenient().when(mockClient.getProviderType()).thenReturn(EmailProviderType.MOCK);
+    lenient().when(metaWhatsAppClient.getProviderType()).thenReturn(WhatsAppProviderType.META);
+    lenient().when(mockWhatsAppClient.getProviderType()).thenReturn(WhatsAppProviderType.MOCK);
 
     template = NotificationTemplates.builder()
       .id(UUID.randomUUID())
@@ -177,5 +186,122 @@ class PluggableNotificationAdapterTest {
       .hasMessageContaining("No EmailProviderClient registered for active provider: MOCK");
 
     verifyNoInteractions(notificationsLoggerService);
+  }
+
+  @Test
+  @DisplayName("Should delegate WhatsApp to META client and log success when configured with META")
+  void shouldDelegateWhatsAppToMetaWhenConfigured() {
+    final PluggableNotificationAdapter adapter = new PluggableNotificationAdapter(
+      List.of(brevoClient),
+      List.of(metaWhatsAppClient, mockWhatsAppClient),
+      "BREVO",
+      "META",
+      notificationsLoggerService);
+
+    assertThat(adapter.getActiveWhatsAppProvider()).isEqualTo(WhatsAppProviderType.META);
+
+    adapter.sendWhatsApp(template, "+573001234567", content);
+
+    verify(metaWhatsAppClient).sendWhatsApp(template, "+573001234567", content);
+    verify(notificationsLoggerService).registerLog(template, "+573001234567");
+    verify(mockWhatsAppClient, never()).sendWhatsApp(any(), any(), any());
+  }
+
+  @Test
+  @DisplayName("Should default WhatsApp provider to MOCK when blank")
+  void shouldDefaultWhatsAppToMockWhenBlank() {
+    final PluggableNotificationAdapter adapter = new PluggableNotificationAdapter(
+      List.of(brevoClient),
+      List.of(metaWhatsAppClient, mockWhatsAppClient),
+      "BREVO",
+      "   ",
+      notificationsLoggerService);
+
+    assertThat(adapter.getActiveWhatsAppProvider()).isEqualTo(WhatsAppProviderType.MOCK);
+
+    adapter.sendWhatsApp(template, "+573001234567", content);
+
+    verify(mockWhatsAppClient).sendWhatsApp(template, "+573001234567", content);
+    verify(notificationsLoggerService).registerLog(template, "+573001234567");
+  }
+
+  @Test
+  @DisplayName("Should fail fast with IllegalArgumentException when WhatsApp provider is unknown")
+  void shouldThrowWhenWhatsAppProviderIsUnknown() {
+    assertThatThrownBy(() -> new PluggableNotificationAdapter(
+      List.of(brevoClient),
+      List.of(metaWhatsAppClient, mockWhatsAppClient),
+      "BREVO",
+      "INVALID_WA",
+      notificationsLoggerService))
+      .isInstanceOf(IllegalArgumentException.class)
+      .hasMessageContaining("INVALID_WA");
+  }
+
+  @Test
+  @DisplayName("Should log error and rethrow when WhatsApp client throws exception")
+  void shouldLogErrorAndRethrowWhenWhatsAppClientFails() {
+    final RuntimeException error = new RuntimeException("Meta API error");
+    doThrow(error).when(metaWhatsAppClient).sendWhatsApp(template, "+573001234567", content);
+
+    final PluggableNotificationAdapter adapter = new PluggableNotificationAdapter(
+      List.of(brevoClient),
+      List.of(metaWhatsAppClient, mockWhatsAppClient),
+      "BREVO",
+      "META",
+      notificationsLoggerService);
+
+    assertThatThrownBy(() -> adapter.sendWhatsApp(template, "+573001234567", content))
+      .isSameAs(error);
+
+    verify(notificationsLoggerService).registerLog(template, "+573001234567", "Meta API error");
+    verify(notificationsLoggerService, never()).registerLog(template, "+573001234567");
+  }
+
+  @Test
+  @DisplayName("Should preserve retryable NotificationDeliveryException when FAILED log persistence fails")
+  void shouldPreserveDeliveryExceptionWhenFailureLogPersistenceFails() {
+    final NotificationDeliveryException deliveryError = new NotificationDeliveryException(
+      503, "META_WHATSAPP", "Meta WhatsApp API error 503: temporary", true, null);
+    doThrow(deliveryError).when(metaWhatsAppClient).sendWhatsApp(template, "+573001234567", content);
+    doThrow(new RuntimeException("Database unavailable"))
+      .when(notificationsLoggerService)
+      .registerLog(template, "+573001234567", "Meta WhatsApp API error 503: temporary");
+
+    final PluggableNotificationAdapter adapter = new PluggableNotificationAdapter(
+      List.of(brevoClient),
+      List.of(metaWhatsAppClient, mockWhatsAppClient),
+      "BREVO",
+      "META",
+      notificationsLoggerService);
+
+    assertThatThrownBy(() -> adapter.sendWhatsApp(template, "+573001234567", content))
+      .isSameAs(deliveryError)
+      .satisfies(ex -> assertThat(((NotificationDeliveryException) ex).isRetryable()).isTrue());
+
+    verify(notificationsLoggerService).registerLog(template, "+573001234567",
+      "Meta WhatsApp API error 503: temporary");
+    verify(notificationsLoggerService, never()).registerLog(template, "+573001234567");
+  }
+
+  @Test
+  @DisplayName("Should not throw or record FAILED log when SENT log persistence fails after WhatsApp delivery")
+  void shouldSwallowSuccessLogPersistenceFailureAfterWhatsAppDelivery() {
+    doThrow(new RuntimeException("Database unavailable"))
+      .when(notificationsLoggerService)
+      .registerLog(template, "+573001234567");
+
+    final PluggableNotificationAdapter adapter = new PluggableNotificationAdapter(
+      List.of(brevoClient),
+      List.of(metaWhatsAppClient, mockWhatsAppClient),
+      "BREVO",
+      "META",
+      notificationsLoggerService);
+
+    adapter.sendWhatsApp(template, "+573001234567", content);
+
+    verify(metaWhatsAppClient).sendWhatsApp(template, "+573001234567", content);
+    verify(notificationsLoggerService).registerLog(template, "+573001234567");
+    verify(notificationsLoggerService, never()).registerLog(eq(template), eq("+573001234567"), anyString());
   }
 }
