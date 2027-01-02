@@ -1,6 +1,7 @@
 package dev.angelcorzo.nivo.infrastructure.adapter.notifications.services;
 
 import dev.angelcorzo.nivo.domain.model.commons.notifications.enums.NotificationsChannel;
+import dev.angelcorzo.nivo.domain.model.commons.notifications.exceptions.InvalidPhoneNumberException;
 import dev.angelcorzo.nivo.domain.model.users.Users;
 import dev.angelcorzo.nivo.domain.model.users.gateways.UsersRepository;
 import dev.angelcorzo.nivo.domain.model.users.valueobject.UserReference;
@@ -57,7 +58,7 @@ public class NotificationRecipientResolver {
   private String normalizeForComparison(final String rawPhone) {
     try {
       return PhoneNumberNormalizer.normalize(rawPhone, this.metaWhatsAppProperties.getDefaultCountryCode());
-    } catch (final IllegalArgumentException ex) {
+    } catch (final InvalidPhoneNumberException | IllegalArgumentException ex) {
       return NON_DIGITS.matcher(rawPhone).replaceAll("");
     }
   }

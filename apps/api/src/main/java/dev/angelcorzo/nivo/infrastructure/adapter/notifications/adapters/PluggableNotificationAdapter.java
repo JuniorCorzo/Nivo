@@ -104,15 +104,39 @@ public class PluggableNotificationAdapter implements NotificationGateway {
     }
 
     log.debug("Delegating WhatsApp dispatch to provider={} for template={}", this.activeWhatsAppProvider,
-      template != null ? template.getTemplateReference() : "N/A");
+      resolveTemplateReference(template));
 
     try {
       client.sendWhatsApp(template, to, content);
-      this.notificationsLoggerService.registerLog(template, to);
     } catch (final Exception e) {
-      this.notificationsLoggerService.registerLog(template, to, e.getMessage());
+      this.registerFailureLogSafely(template, to, e);
       throw e;
     }
+
+    this.registerSuccessLogSafely(template, to);
+  }
+
+  private void registerSuccessLogSafely(final NotificationTemplates template, final String to) {
+    try {
+      this.notificationsLoggerService.registerLog(template, to);
+    } catch (final Exception logEx) {
+      log.error("Failed to persist SENT notification log for template={}",
+        resolveTemplateReference(template), logEx);
+    }
+  }
+
+  private void registerFailureLogSafely(
+    final NotificationTemplates template, final String to, final Exception deliveryEx) {
+    try {
+      this.notificationsLoggerService.registerLog(template, to, deliveryEx.getMessage());
+    } catch (final Exception logEx) {
+      log.error("Failed to persist FAILED notification log for template={}",
+        resolveTemplateReference(template), logEx);
+    }
+  }
+
+  private static String resolveTemplateReference(final NotificationTemplates template) {
+    return template != null ? template.getTemplateReference() : "N/A";
   }
 
   public EmailProviderType getActiveProvider() {

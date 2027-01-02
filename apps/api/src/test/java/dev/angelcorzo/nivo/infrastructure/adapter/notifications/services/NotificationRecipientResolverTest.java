@@ -115,8 +115,24 @@ class NotificationRecipientResolverTest {
   }
 
   @Test
-  @DisplayName("Should use configured default country code when resolving WhatsApp recipient")
+  @DisplayName("Should accept '+57' default country code when resolving Colombian WhatsApp recipient")
   void shouldUseConfiguredDefaultCountryCode() {
+    when(metaWhatsAppProperties.getDefaultCountryCode()).thenReturn("+57");
+    final Users actor = Users.builder()
+      .id(UUID.randomUUID())
+      .email("actor@test.com")
+      .contactInfo("+57 300-123-4567")
+      .build();
+
+    final UserReference ref = resolver.resolve(actor, "3001234567", NotificationsChannel.WHATSAPP);
+
+    assertThat(ref).isNotNull();
+    assertThat(ref.id()).isEqualTo(actor.getId());
+  }
+
+  @Test
+  @DisplayName("Should not match local phone when configured default country code is unsupported")
+  void shouldNotMatchLocalPhoneWhenDefaultCountryCodeIsUnsupported() {
     when(metaWhatsAppProperties.getDefaultCountryCode()).thenReturn("58");
     final Users actor = Users.builder()
       .id(UUID.randomUUID())
@@ -126,7 +142,6 @@ class NotificationRecipientResolverTest {
 
     final UserReference ref = resolver.resolve(actor, "3001234567", NotificationsChannel.WHATSAPP);
 
-    assertThat(ref).isNotNull();
-    assertThat(ref.id()).isEqualTo(actor.getId());
+    assertThat(ref).isNull();
   }
 }

@@ -11,6 +11,7 @@ import dev.angelcorzo.nivo.infrastructure.adapter.notifications.clients.EmailPro
 import dev.angelcorzo.nivo.infrastructure.adapter.notifications.clients.WhatsAppProviderClient;
 import dev.angelcorzo.nivo.infrastructure.adapter.notifications.enums.EmailProviderType;
 import dev.angelcorzo.nivo.infrastructure.adapter.notifications.enums.WhatsAppProviderType;
+import dev.angelcorzo.nivo.infrastructure.adapter.notifications.exceptions.NotificationDeliveryException;
 import dev.angelcorzo.nivo.infrastructure.adapter.notifications.services.NotificationsLoggerService;
 import java.util.List;
 import java.util.UUID;
@@ -255,5 +256,52 @@ class PluggableNotificationAdapterTest {
 
     verify(notificationsLoggerService).registerLog(template, "+573001234567", "Meta API error");
     verify(notificationsLoggerService, never()).registerLog(template, "+573001234567");
+  }
+
+  @Test
+  @DisplayName("Should preserve retryable NotificationDeliveryException when FAILED log persistence fails")
+  void shouldPreserveDeliveryExceptionWhenFailureLogPersistenceFails() {
+    final NotificationDeliveryException deliveryError = new NotificationDeliveryException(
+      503, "META_WHATSAPP", "Meta WhatsApp API error 503: temporary", true, null);
+    doThrow(deliveryError).when(metaWhatsAppClient).sendWhatsApp(template, "+573001234567", content);
+    doThrow(new RuntimeException("Database unavailable"))
+      .when(notificationsLoggerService)
+      .registerLog(template, "+573001234567", "Meta WhatsApp API error 503: temporary");
+
+    final PluggableNotificationAdapter adapter = new PluggableNotificationAdapter(
+      List.of(brevoClient),
+      List.of(metaWhatsAppClient, mockWhatsAppClient),
+      "BREVO",
+      "META",
+      notificationsLoggerService);
+
+    assertThatThrownBy(() -> adapter.sendWhatsApp(template, "+573001234567", content))
+      .isSameAs(deliveryError)
+      .satisfies(ex -> assertThat(((NotificationDeliveryException) ex).isRetryable()).isTrue());
+
+    verify(notificationsLoggerService).registerLog(template, "+573001234567",
+      "Meta WhatsApp API error 503: temporary");
+    verify(notificationsLoggerService, never()).registerLog(template, "+573001234567");
+  }
+
+  @Test
+  @DisplayName("Should not throw or record FAILED log when SENT log persistence fails after WhatsApp delivery")
+  void shouldSwallowSuccessLogPersistenceFailureAfterWhatsAppDelivery() {
+    doThrow(new RuntimeException("Database unavailable"))
+      .when(notificationsLoggerService)
+      .registerLog(template, "+573001234567");
+
+    final PluggableNotificationAdapter adapter = new PluggableNotificationAdapter(
+      List.of(brevoClient),
+      List.of(metaWhatsAppClient, mockWhatsAppClient),
+      "BREVO",
+      "META",
+      notificationsLoggerService);
+
+    adapter.sendWhatsApp(template, "+573001234567", content);
+
+    verify(metaWhatsAppClient).sendWhatsApp(template, "+573001234567", content);
+    verify(notificationsLoggerService).registerLog(template, "+573001234567");
+    verify(notificationsLoggerService, never()).registerLog(eq(template), eq("+573001234567"), anyString());
   }
 }
