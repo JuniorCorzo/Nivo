@@ -57,7 +57,7 @@ public class EffectivePaymentStrategy implements PaymentStrategy {
   }
 
   private void sendNotifications(Payments payment) {
-    this.ticketNotifier.notifyTicketClosed(payment.getParkingTicket());
+    this.ticketNotifier.notifyTicketClosed(payment.getParkingTicket(), false);
     this.paymentNotifier.notifyPaymentCompleted(payment);
   }
 

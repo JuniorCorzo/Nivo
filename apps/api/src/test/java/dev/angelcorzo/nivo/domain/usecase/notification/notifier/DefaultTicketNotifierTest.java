@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -126,7 +127,7 @@ class DefaultTicketNotifierTest {
       final ArgumentCaptor<TicketOpenedData> dataCaptor = ArgumentCaptor.forClass(TicketOpenedData.class);
       verify(sendNotificationsUseCase).send(eq(NotificationEvents.TICKET_OPENED), eq(NotificationsChannel.WHATSAPP),
         eq("+573001234567"), dataCaptor.capture(), eq(tenantId), eq(operatorId), isNull());
-      assertThat(dataCaptor.getValue().userName()).isEqualTo("Cliente");
+      assertThat(dataCaptor.getValue().userName()).isEmpty();
     }
 
     @Test
@@ -181,6 +182,27 @@ class DefaultTicketNotifierTest {
       assertThat(dataCaptor.getValue().resolutionSummary()).isEqualTo("Total: 12000 COP");
       assertThat(dataCaptor.getValue().ticketNumber()).isEqualTo("TCK-8F4A21BC");
       assertThat(dataCaptor.getValue().closedAt()).isEqualTo("23/12/2026 16:45");
+    }
+
+    @Test
+    @DisplayName("Should send only EMAIL and skip WHATSAPP when includeWhatsApp is false")
+    void shouldSkipWhatsAppWhenIncludeWhatsAppIsFalse() {
+      final ParkingTickets ticket = ParkingTickets.builder()
+        .id(ticketId)
+        .licensePlate("ABC-123")
+        .phoneNumber("+573009998877")
+        .totalToCharge(new BigDecimal("12000"))
+        .tenant(tenant)
+        .user(user)
+        .closedAt(OffsetDateTime.of(2026, 12, 23, 21, 45, 0, 0, ZoneOffset.UTC))
+        .build();
+
+      notifier.notifyTicketClosed(ticket, false);
+
+      verify(sendNotificationsUseCase).send(eq(NotificationEvents.TICKET_CLOSED), eq(NotificationsChannel.EMAIL),
+        eq("john@example.com"), any(TicketClosedData.class), eq(tenantId), eq(userId), eq(userId));
+      verify(sendNotificationsUseCase, never()).send(eq(NotificationEvents.TICKET_CLOSED),
+        eq(NotificationsChannel.WHATSAPP), any(), any(), any(), any(), any());
     }
 
     @Test

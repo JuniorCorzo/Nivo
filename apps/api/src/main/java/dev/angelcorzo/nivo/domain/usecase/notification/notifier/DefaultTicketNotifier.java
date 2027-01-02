@@ -47,6 +47,11 @@ public class DefaultTicketNotifier implements TicketNotifier {
 
   @Override
   public void notifyTicketClosed(final ParkingTickets ticket) {
+    this.notifyTicketClosed(ticket, true);
+  }
+
+  @Override
+  public void notifyTicketClosed(final ParkingTickets ticket, final boolean includeWhatsApp) {
     if (ticket == null || ticket.getTenant() == null) {
       return;
     }
@@ -57,6 +62,7 @@ public class DefaultTicketNotifier implements TicketNotifier {
       ticket.getTenant().id(),
       ticket.getUser(),
       ticket.getPhoneNumber(),
+      includeWhatsApp,
       this.authenticationContextGateway,
       () -> TicketClosedData.builder()
         .userName(NotificationDispatchSupport.resolveUserName(ticket.getUser()))

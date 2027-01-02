@@ -109,7 +109,7 @@ class EffectivePaymentStrategyTest {
         && t.getAmount().compareTo(amount) == 0 && t.getStatus() == TransactionStatus.APPROVED
         && "COP".equals(t.getCurrency()) && PaymentsMethods.EFFECTIVE.name().equals(t.getPaymentProvider())
         && ("EFF-" + savedPayment.getId()).equals(t.getSupplierRef())));
-      verify(ticketNotifier).notifyTicketClosed(closedTicket);
+      verify(ticketNotifier).notifyTicketClosed(closedTicket, false);
       verify(paymentNotifier).notifyPaymentCompleted(savedPayment);
     }
   }

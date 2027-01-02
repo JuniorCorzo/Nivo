@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -152,7 +153,7 @@ class DefaultPaymentNotifierTest {
   class NotifyPaymentCompleted {
 
     @Test
-    @DisplayName("Should send EMAIL and WHATSAPP with localized paymentMethod and Bogota paymentDate")
+    @DisplayName("Should send only EMAIL and skip WHATSAPP for EFFECTIVE cash payment")
     void shouldSendNotificationWhenPaymentAndUserArePresent() {
       final Payments payment = Payments.builder()
         .tenant(tenant)
@@ -169,9 +170,8 @@ class DefaultPaymentNotifierTest {
       verify(sendNotificationsUseCase).send(eq(NotificationEvents.PAYMENT_COMPLETED),
         eq(NotificationsChannel.EMAIL), eq("jane@example.com"), dataCaptor.capture(), eq(tenantId),
         eq(userId), eq(userId));
-      verify(sendNotificationsUseCase).send(eq(NotificationEvents.PAYMENT_COMPLETED),
-        eq(NotificationsChannel.WHATSAPP), eq("+573009876543"), any(PaymentCompletedData.class), eq(tenantId),
-        eq(userId), eq(userId));
+      verify(sendNotificationsUseCase, never()).send(eq(NotificationEvents.PAYMENT_COMPLETED),
+        eq(NotificationsChannel.WHATSAPP), any(), any(), any(), any(), any());
       assertThat(dataCaptor.getValue().paymentCurrency()).isEqualTo("COP");
       assertThat(dataCaptor.getValue().paymentMethod()).isEqualTo("Efectivo");
       assertThat(dataCaptor.getValue().paymentDate()).isEqualTo("23/12/2026 16:45");
@@ -215,8 +215,10 @@ class DefaultPaymentNotifierTest {
 
       final ArgumentCaptor<PaymentCompletedData> dataCaptor = ArgumentCaptor.forClass(PaymentCompletedData.class);
       verify(sendNotificationsUseCase).send(eq(NotificationEvents.PAYMENT_COMPLETED),
-        eq(NotificationsChannel.WHATSAPP), eq("+573009876543"), dataCaptor.capture(), eq(tenantId),
+        eq(NotificationsChannel.EMAIL), eq("jane@example.com"), dataCaptor.capture(), eq(tenantId),
         eq(userId), eq(userId));
+      verify(sendNotificationsUseCase, never()).send(eq(NotificationEvents.PAYMENT_COMPLETED),
+        eq(NotificationsChannel.WHATSAPP), any(), any(), any(), any(), any());
       assertThat(dataCaptor.getValue().paymentReference()).isEqualTo("EFF-" + paymentId);
     }
 

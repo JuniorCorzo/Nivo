@@ -71,6 +71,7 @@ public class DefaultPaymentNotifier implements PaymentNotifier {
     final String ticketPhone = payment.getParkingTicket() != null
       ? payment.getParkingTicket().getPhoneNumber()
       : null;
+    final boolean includeWhatsApp = payment.getPaymentMethod() != PaymentsMethods.EFFECTIVE;
 
     NotificationDispatchSupport.dispatch(
       this.sendNotificationsUseCase,
@@ -78,6 +79,7 @@ public class DefaultPaymentNotifier implements PaymentNotifier {
       payment.getTenant().id(),
       payment.getUser(),
       ticketPhone,
+      includeWhatsApp,
       this.authenticationContextGateway,
       () -> PaymentCompletedData.builder()
         .userName(NotificationDispatchSupport.resolveUserName(payment.getUser()))

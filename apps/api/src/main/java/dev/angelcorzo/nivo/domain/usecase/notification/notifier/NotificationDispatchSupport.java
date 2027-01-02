@@ -10,7 +10,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 final class NotificationDispatchSupport {
-  private static final String DEFAULT_GUEST_NAME = "Cliente";
+  private static final String EMPTY_GUEST_NAME = "";
 
   private NotificationDispatchSupport() {
     throw new UnsupportedOperationException("Utility class");
@@ -20,7 +20,7 @@ final class NotificationDispatchSupport {
     if (user != null && isNonBlank(user.fullName())) {
       return user.fullName();
     }
-    return DEFAULT_GUEST_NAME;
+    return EMPTY_GUEST_NAME;
   }
 
   static void dispatch(
@@ -31,12 +31,25 @@ final class NotificationDispatchSupport {
     final String ticketPhone,
     final AuthenticationContextGateway authenticationContextGateway,
     final Supplier<NotificationsData> contentSupplier) {
+    dispatch(sendNotificationsUseCase, event, tenantId, user, ticketPhone, true, authenticationContextGateway,
+      contentSupplier);
+  }
+
+  static void dispatch(
+    final SendNotificationsUseCase sendNotificationsUseCase,
+    final NotificationEvents event,
+    final UUID tenantId,
+    final UserReference user,
+    final String ticketPhone,
+    final boolean includeWhatsApp,
+    final AuthenticationContextGateway authenticationContextGateway,
+    final Supplier<NotificationsData> contentSupplier) {
     if (tenantId == null) {
       return;
     }
 
     final String email = resolveEmail(user);
-    final String phone = resolvePhone(ticketPhone, user);
+    final String phone = includeWhatsApp ? resolvePhone(ticketPhone, user) : null;
     if (email == null && phone == null) {
       return;
     }
