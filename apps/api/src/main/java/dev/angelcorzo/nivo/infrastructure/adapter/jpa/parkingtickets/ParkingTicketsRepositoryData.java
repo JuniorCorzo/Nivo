@@ -13,15 +13,15 @@ public interface ParkingTicketsRepositoryData extends JpaRepository<ParkingTicke
 
   Optional<ParkingTicketsData> findByTenant_IdAndId(UUID tenantId, UUID id);
 
-  @Modifying
+  @Modifying(clearAutomatically = true, flushAutomatically = true)
   @Query(value = "UPDATE nivo.parking_tickets SET total_to_charge = ?2, exit_time = CURRENT_TIMESTAMP WHERE id = ?1", nativeQuery = true)
   void prepareCheckout(UUID ticketId, BigDecimal amountToCharge);
 
-  @Modifying
+  @Modifying(clearAutomatically = true, flushAutomatically = true)
   @Query("UPDATE ParkingTicketsData p SET p.status = ?2 WHERE p.id = ?1")
   void changeStatus(UUID ticketId, ParkingTicketStatus status);
 
-  @Modifying
+  @Modifying(clearAutomatically = true, flushAutomatically = true)
   @Query(value = "UPDATE nivo.parking_tickets SET status = 'CLOSED', closed_at = CURRENT_TIMESTAMP WHERE id = ?1", nativeQuery = true)
   void closeTicket(UUID ticketId);
 
