@@ -7,4 +7,8 @@ public interface TicketNotifier {
   void notifyTicketOpened(ParkingTickets ticket);
 
   void notifyTicketClosed(ParkingTickets ticket);
+
+  default void notifyTicketClosed(final ParkingTickets ticket, final boolean includeWhatsApp) {
+    this.notifyTicketClosed(ticket);
+  }
 }

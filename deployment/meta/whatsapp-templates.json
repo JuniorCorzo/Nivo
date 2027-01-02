@@ -7,11 +7,10 @@
     "components": [
       {
         "type": "BODY",
-        "text": "Hola {{1}}, registramos el ingreso de tu vehículo {{2}} en {{3}} el {{4}}. Tu número de ticket es {{5}}. Puedes consultar tu comprobante en {{6}}. Gracias por usar nuestro servicio.",
+        "text": "Hola, registramos el ingreso de tu vehículo {{1}} en {{2}} el {{3}}. Tu número de ticket es {{4}}. Puedes consultar tu comprobante en {{5}}. Gracias por usar nuestro servicio.",
         "example": {
           "body_text": [
             [
-              "Carlos Gómez",
               "ABC123",
               "Nivo Parqueadero",
               "23/12/2026 14:30",
@@ -31,11 +30,10 @@
     "components": [
       {
         "type": "BODY",
-        "text": "Hola {{1}}, tu ticket {{2}} para el vehículo {{3}} en {{4}} fue cerrado el {{5}}. Resumen: {{6}}. Gracias por usar nuestro servicio.",
+        "text": "Hola, tu ticket {{1}} para el vehículo {{2}} en {{3}} fue cerrado el {{4}}. Resumen: {{5}}. Gracias por usar nuestro servicio.",
         "example": {
           "body_text": [
             [
-              "Carlos Gómez",
               "TCK-8F4A21",
               "ABC123",
               "Nivo Parqueadero",
@@ -55,11 +53,10 @@
     "components": [
       {
         "type": "BODY",
-        "text": "Hola {{1}}, tienes un pago pendiente en {{2}} por {{3}} {{4}} (Ref. {{5}}). Completa tu pago antes del {{6}} en el siguiente enlace: {{7}}. Gracias por usar nuestro servicio.",
+        "text": "Hola, tienes un pago pendiente en {{1}} por {{2}} {{3}} (Ref. {{4}}). Completa tu pago antes del {{5}} en el siguiente enlace: {{6}}. Gracias por usar nuestro servicio.",
         "example": {
           "body_text": [
             [
-              "Carlos Gómez",
               "Nivo Parqueadero",
               "12000",
               "COP",
@@ -80,15 +77,14 @@
     "components": [
       {
         "type": "BODY",
-        "text": "Hola {{1}}, tu pago en {{2}} fue confirmado. Monto: {{3}} en moneda {{4}}, medio de pago {{5}}, fecha {{6}}, referencia {{7}}. Comprobante registrado.",
+        "text": "Hola, tu pago en {{1}} fue confirmado. Monto: {{2}} en moneda {{3}}, medio de pago {{4}}, fecha {{5}}, referencia {{6}}. Comprobante registrado.",
         "example": {
           "body_text": [
             [
-              "Carlos Gómez",
               "Nivo Parqueadero",
               "12000",
               "COP",
-              "Efectivo",
+              "Link de pago",
               "23/12/2026 16:45",
               "PAY-90210"
             ]
